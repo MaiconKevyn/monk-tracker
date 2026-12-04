@@ -23,10 +23,9 @@ const iconCatalog = [
 ];
 
 const nav = [
-  ['diary', 'Diário', 'journal'],
-  ['habits', 'Hábitos', 'habits'],
+  ['diary', 'Diário', 'home'],
   ['history', 'Estatísticas', 'chart'],
-  ['sync', 'Sincronizar', 'sync']
+  ['settings', 'Ajustes', 'settings']
 ];
 
 const newId = () => crypto.randomUUID();
@@ -200,16 +199,10 @@ function header(title, action = '') {
   return '<div class="top"><h1 tabindex="-1">' + title + '</h1>' + action + '</div>';
 }
 
-function managedHabits(list) {
-  return '<div class="list">' + list.map(h => {
-    const glyph = icon(symbol(h));
-    const edit = 'edit:' + h.id;
-    const label = 'Editar ' + h.name;
-    const leading = isAndroid ? '<span class="symbol" aria-hidden="true">' + glyph + '</span>'
-      : iconBtn(edit, label, symbol(h), 'symbol');
-    return `<div class="row" data-habit="${h.id}">${leading}<div class="detail"><strong>${esc(h.name)}</strong>
-      <small>${detail(h)}</small></div>${iconBtn(edit, label, 'pen')}</div>`;
-  }).join('') + '</div>';
+function optionCard(action, label, glyph, description = '') {
+  return `<button type="button" class="option-card" data-act="${esc(action)}" data-cat="${glyph}">
+    <span class="option-symbol">${icon(glyph)}</span><span><strong>${esc(label)}</strong>
+    ${description ? '<small>' + esc(description) + '</small>' : ''}</span>${icon('right')}</button>`;
 }
 
 function dailyCard(h) {
@@ -266,35 +259,6 @@ function parseQuickHabit(raw) {
   return {id: newId(), habit: {name, type: 'check', goal: 1, unit: 'vez', icon: iconName}};
 }
 
-function quickAddBar(showAllChips = false) {
-  const existing = new Set(habits(data, today).map(h => h.id));
-  const remaining = presets.filter(p => !existing.has(p[0]));
-  const visible = showAllChips ? remaining : remaining.slice(0, 4);
-  const chips = visible.length
-    ? '<div class="quick-chips"><span class="quick-chips-label">1 toque:</span>' +
-      visible.map(([id, name, , , , glyph]) =>
-        '<button type="button" class="chip" data-act="preset:' + id + '">' + icon(glyph) + esc(name) + '</button>'
-      ).join('') + '</div>'
-    : '';
-  return `<div class="quick-add">
-    <form class="quick-add-form" id="quick-add-form">
-      <input name="quick" maxlength="80" autocomplete="off" placeholder="Novo hábito rápido (ex.: Ler 15 páginas, Meditar…)" aria-label="Adicionar hábito rápido">
-      <button type="submit" class="primary">${icon('plus')}Adicionar</button>
-    </form>
-    ${chips}
-    ${btn('new', 'Personalizar meta e ícone…', 'text-button quick-add-more', 'pen')}
-  </div>`;
-}
-
-function suggestions() {
-  const existing = new Set(habits(data, today).map(h => h.id));
-  const remaining = presets.filter(p => !existing.has(p[0]));
-  if (!remaining.length) return '';
-  return '<div class="section-head"><h2>Explorar hábitos</h2><small>1 toque para adicionar</small></div><div class="library">' + remaining.map(([id, name, type, goal, unit, glyph]) =>
-    '<button type="button" class="suggestion" data-act="preset:' + id + '">' + icon(glyph) + '<span><strong>' + esc(name) + '</strong><small>' + detail({type, goal, unit}) + '</small></span>' + icon('plus') + '</button>'
-  ).join('') + '</div>';
-}
-
 function week() {
   const period = Retiro.historyPeriod(selected, 'week');
   const {dates, rows} = Retiro.habitHistory(data, period, today);
@@ -324,10 +288,10 @@ function phoneCalendar() {
     (selected !== today ? btn('day:' + today, 'Voltar para hoje', 'secondary') : ''));
 }
 
-function phonePicker() {
+function addHabitDialog() {
   const known = new Set(habits(data, today).map(h => h.id));
   const options = presets.filter(p => !known.has(p[0])).map(([id, name, , , , glyph]) =>
-    btn('preset:' + id, esc(name), 'phone-option', glyph)).join('');
+    optionCard('preset:' + id, name, glyph)).join('');
   modal('Adicionar hábito', 'quick-add-form',
     '<label>Novo hábito<input name="quick" maxlength="80" placeholder="Ex.: Ler 10 páginas" autocomplete="off"></label>' +
     '<button class="primary" type="submit">Adicionar</button>' +
@@ -336,8 +300,14 @@ function phonePicker() {
 }
 
 function settingsScreen() {
-  return header('Ajustes') + '<div class="diary-settings">' + btn('appearance', 'Aparência', 'phone-option', 'sun') +
-    btn('focus', 'Ciclo de foco', 'phone-option', 'leaf') + btn('pairing', 'Sincronizar com o Mac', 'phone-option', 'sync') + '</div>';
+  return header('Ajustes') + '<div class="diary-settings">' + optionCard('appearance', 'Aparência', 'sun') +
+    optionCard('focus', 'Ciclo de foco', 'leaf', data.focus?.value?.name) +
+    optionCard('pairing', isMac ? 'Sincronizar com o Android' : 'Sincronizar com o Mac', 'sync') + '</div>';
+}
+
+function editRoutine() {
+  const options = habits(data, today).map(h => optionCard('edit:' + h.id, h.name, symbol(h))).join('');
+  modal('Editar rotina', 'routine-editor', options || btn('pick', 'Adicionar hábito', 'secondary', 'plus'));
 }
 
 function correctable(h) {
@@ -351,26 +321,15 @@ function diary() {
   const heading = current ? 'Hábitos de hoje' : 'Hábitos de ' + fmt(selected, {day:'numeric', month:'short'});
   const shortcut = current ? (list.length ? iconBtn('voice', 'Registrar por voz', 'mic') : '')
     : btn('day:' + today, 'Hoje', 'text-button');
-  const cycle = data.focus?.value;
-  const focus = !isAndroid ? btn('focus', cycle ? esc(cycle.name) : 'Definir meu ciclo', 'text-button', 'leaf') : '';
+  const add = btn('pick', 'Adicionar', 'secondary diary-add', 'plus', 'Adicionar hábito');
+  const editRoutineButton = current && list.length ? btn('routine', 'Editar rotina', 'text-button', 'pen') : '';
   const totals = list.some(correctable) ? btn('totals', 'Corrigir total', 'text-button', 'pen') : '';
   const cards = list.length ? '<div class="daily-cards">' + list.map(dailyCard).join('') + '</div>'
     : '<div class="stats-empty"><p>' + (current ? 'Qual hábito você quer começar?' : 'Nenhum hábito neste dia.') + '</p>' +
-      (current ? btn(isAndroid ? 'pick' : 'nav:habits', 'Adicionar hábito', 'secondary', 'plus') : '') + '</div>';
+      (current ? btn('pick', 'Adicionar hábito', 'primary', 'plus') : '') + '</div>';
   return `<div class="daily-view">${week()}<section class="daily-agenda"><div class="agenda-head"><h2>${heading}</h2>
-    ${list.length ? '<small aria-label="Hábitos concluídos">' + finished + '/' + list.length + '</small>' : ''}${shortcut}</div>${cards}
-    <div class="daily-footer">${totals}${focus}</div></section></div>`;
-}
-
-function manage() {
-  const list = habits(data, today);
-  if (isAndroid) return header('Hábitos', btn('pick', 'Adicionar', 'secondary', 'plus')) +
-    (list.length ? managedHabits(list) : '<p class="empty">Sua rotina começa com o primeiro hábito.</p>');
-  return header('Meus hábitos', btn('new', 'Criar hábito', 'primary', 'plus')) +
-    '<div class="manage-layout"><section><div class="section-head"><h2>Minha rotina</h2><small>' + list.length + ' ativos</small></div>' +
-    (list.length ? managedHabits(list) : '<p class="empty">Adicione uma sugestão ao lado ou crie seu próprio hábito abaixo.</p>') +
-    quickAddBar(false) +
-    '</section><section>' + suggestions() + '</section></div>';
+    ${list.length ? '<small aria-label="Hábitos concluídos">' + finished + '/' + list.length + '</small>' : ''}<div class="agenda-actions">${shortcut}${current && list.length ? add : ''}</div></div>${cards}
+    <div class="daily-footer">${editRoutineButton}${totals}</div></section></div>`;
 }
 
 const historyLabels = {
@@ -396,7 +355,7 @@ function todayRing(list) {
     const cat = h.id ? symbol(h) : 'spark';
     const [x, y] = point((start + end) / 2);
     const glyph = h.id && segments.length <= 10 ? `<svg x="${x-8}" y="${y-8}" width="16" height="16" viewBox="0 0 24 24" class="ring-glyph">${paths[cat]}</svg>` : '';
-    return `<g data-hue="${cat}" stroke-linecap="${segments.length <= 8 ? 'round' : 'butt'}"><path class="ring-track" d="${arc}"/>
+    return `<g data-cat="${cat}" stroke-linecap="${segments.length <= 8 ? 'round' : 'butt'}"><path class="ring-track" d="${arc}"/>
       ${ratio > 0 ? `<path class="ring-fill" d="${arc}" pathLength="1" stroke-dasharray="${ratio} 1"/>` : ''}${glyph}</g>`;
   }).join('');
   return `<div class="stats-ring"><svg viewBox="0 0 240 240" aria-hidden="true">${arcs}</svg>
@@ -405,12 +364,12 @@ function todayRing(list) {
 
 function todayStats() {
   const list = habits(data, today);
-  if (!list.length) return '<div class="stats-empty"><p>Nenhum hábito para hoje.</p>' + btn('nav:habits', 'Escolher hábitos', 'secondary') + '</div>';
+  if (!list.length) return '<div class="stats-empty"><p>Nenhum hábito para hoje.</p>' + btn('pick', 'Adicionar hábito', 'secondary', 'plus') + '</div>';
   const items = list.map(h => {
     const cat = symbol(h);
     const value = h.type === 'count' ? number(h.total) + ' / ' + number(h.goal) + ' ' + esc(h.unit)
       : h.total >= h.goal ? 'Feito' : 'Pendente';
-    return `<li data-hue="${cat}"><span class="stats-symbol">${icon(cat)}</span>
+    return `<li data-cat="${cat}"><span class="stats-symbol">${icon(cat)}</span>
       <span class="stats-name">${esc(h.name)}</span><span class="stats-value">${value}</span>
       <progress aria-label="Progresso de ${esc(h.name)}" value="${Math.min(h.total,h.goal)}" max="${h.goal}"></progress></li>`;
   }).join('');
@@ -438,7 +397,7 @@ function historyCards(period, layout) {
     const cat = symbol(row);
     const chart = layout === 'heat' ? `<div class="stats-map"><div class="map-labels" aria-hidden="true">${labels}</div><div class="heat-grid">${cells}</div></div>`
       : (layout === 'week' ? `<div class="week-labels" aria-hidden="true">${labels}</div>` : '') + `<div class="history-strip">${cells}</div>`;
-    return `<article class="history-card stats-card stats-${layout}" data-hue="${cat}"><div class="history-card-head"><span class="stats-symbol">${icon(cat)}</span><h2>${esc(row.name)}</h2>
+    return `<article class="history-card stats-card stats-${layout}" data-cat="${cat}"><div class="history-card-head"><span class="stats-symbol">${icon(cat)}</span><h2>${esc(row.name)}</h2>
       <small aria-label="${row.done} de ${row.eligible} dias com meta atingida">${row.done}/${row.eligible} dias</small></div>${chart}</article>`;
   }).join('');
   const legend = Object.entries(historyLabels).filter(([state]) => states.has(state)).map(([state, label]) =>
@@ -499,16 +458,15 @@ function render() {
   const restore = $('#main').contains(focused) ? focused.dataset.act : null;
   const wasHeading = focused.matches('h1');
   if (!$('nav').childElementCount) {
-    const destinations = isAndroid ? [['diary','Diário','home'], nav[1], nav[2], ['settings','Ajustes','settings']] : nav;
-    $('nav').innerHTML = destinations.map(([id, name, glyph], i) =>
+    $('nav').innerHTML = nav.map(([id, name, glyph], i) =>
       `<button type="button" data-act="nav:${id}" title="${name}${isMac ? ' · ⌘' + (i + 1) : ''}">${icon(glyph)}<span>${name}</span></button>`
     ).join('');
   }
   for (const item of $('nav').children) {
-    if (item.dataset.act === 'nav:' + (isAndroid && tab === 'sync' ? 'settings' : tab)) item.setAttribute('aria-current', 'page');
+    if (item.dataset.act === 'nav:' + (tab === 'sync' ? 'settings' : tab)) item.setAttribute('aria-current', 'page');
     else item.removeAttribute('aria-current');
   }
-  $('#main').innerHTML = tab === 'diary' ? diary() : tab === 'habits' ? manage() : tab === 'history' ? historyScreen() : tab === 'settings' ? settingsScreen() : connection();
+  $('#main').innerHTML = tab === 'diary' ? diary() : tab === 'history' ? historyScreen() : tab === 'settings' ? settingsScreen() : connection();
   if (restore && !dialog.open) {
     const replacement = actionElement(restore);
     (replacement && !replacement.disabled ? replacement : $('nav [aria-current]')).focus({preventScroll: true});
@@ -546,12 +504,8 @@ function edit(h) {
   editingId = h?.id || newId();
   const currentType = h ? Retiro.entryMode(h) : 'check';
   const currentIcon = h ? symbol(h) : 'spark';
-  const typeCards = [
-    ['check', 'Check diário', '1 toque para marcar', 'check'],
-    ['dose', 'Água / Doses', 'Somar +500 ml', 'water'],
-    ['target', 'Meta diária', 'Ex.: 10 pág, 30 min', 'book'],
-    ['avoid', 'Evitar no dia', 'Ex.: sem jogos', 'pause']
-  ];
+  const types = [['check','Check diário'], ['dose','Água / doses'], ['target','Meta diária'],
+    ['count','Quantidade diária'], ['avoid','Evitar no dia']];
   const goalChips = [
     ['10', 'páginas', '10 pág'],
     ['30', 'min', '30 min'],
@@ -563,31 +517,25 @@ function edit(h) {
     h ? 'Editar hábito' : 'Criar hábito',
     'habit-form',
     '<label>Nome<input autofocus required maxlength="80" name="name" value="' + esc(h?.name || '') + '" placeholder="Ex.: Caminhar no parque"></label>' +
-    (isAndroid ? '<label>Como registrar<select name="type">' +
-      [...typeCards, ['count', 'Quantidade diária']].map(([v,label]) =>
-        '<option value="' + v + '"' + (currentType === v ? ' selected' : '') + '>' + label + '</option>').join('') +
-      '</select></label>' : '<div><span class="field-label">Como registrar</span>' +
-    '<input type="hidden" name="type" value="' + esc(currentType === 'count' ? 'target' : currentType) + '">' +
-    '<div class="type-grid">' + typeCards.map(([v, label, sub, glyph]) =>
-      '<button type="button" class="type-card" data-pick-type="' + v + '" aria-pressed="' + ((currentType === 'count' ? 'target' : currentType) === v) + '">' + icon(glyph) + '<span>' + label + '<small>' + sub + '</small></span></button>'
-    ).join('') + '</div></div>') +
+    '<label>Como registrar<select name="type">' + types.map(([v, label]) =>
+      '<option value="' + v + '"' + (currentType === v ? ' selected' : '') + '>' + label + '</option>').join('') + '</select></label>' +
     '<div data-count><div class="goal-row"><label>Meta diária<input type="number" min="0.001" max="1000000" step="0.001" name="goal" required value="' + (h?.goal || 10) + '"></label>' +
     '<label>Unidade<input maxlength="24" name="unit" required value="' + esc(h?.unit || '') + '" placeholder="páginas, L, min…"></label></div>' +
     '<div class="goal-presets">' + goalChips.map(([g, u, txt]) =>
       '<button type="button" class="chip" data-goal-preset="' + g + '|' + u + '">' + txt + '</button>'
     ).join('') + '</div></div>' +
     '<label data-dose>Volume por toque (ml)<input type="number" name="doseMl" min="1" max="1000000" step="1" required value="' + (h?.doseMl ?? 500) + '"></label>' +
-    (isAndroid ? '<details><summary>Ícone e efeito visual</summary>' : '<div><span class="field-label">Ícone e efeito visual</span>') +
+    '<details><summary>Ícone e efeito visual</summary>' +
     '<input type="hidden" name="icon" value="' + esc(currentIcon) + '">' +
     '<div class="icon-picker">' + iconCatalog.map(([key, label]) =>
       '<button type="button" class="icon-pick" data-pick-icon="' + key + '" aria-pressed="' + (currentIcon === key) + '" aria-label="' + label + '" title="' + label + '">' + icon(key) + '</button>'
-    ).join('') + '</div>' + (isAndroid ? '</details>' : '</div>') +
+    ).join('') + '</div></details>' +
     save + (h ? btn('archive:' + h.id, 'Arquivar hábito', 'text-button') : '')
   );
-  typeFields();
+  typeFields(false);
 }
 
-function typeFields() {
+function typeFields(suggestDefaults = true) {
   const form = $('#habit-form');
   if (!form) return;
   const val = form.elements.type.value;
@@ -597,7 +545,7 @@ function typeFields() {
   doseLabel.hidden = !dose;
   doseLabel.style.display = dose ? '' : 'none';
   form.elements.doseMl.disabled = !dose;
-  if (dose) {
+  if (dose && suggestDefaults) {
     if (!form.elements.unit.value || !Retiro.volumeScale(form.elements.unit.value)) form.elements.unit.value = 'L';
     if (Number(form.elements.goal.value) === 10 || !form.elements.goal.value) form.elements.goal.value = 3;
   }
@@ -641,23 +589,6 @@ async function navigate(id) {
 
 document.addEventListener('click', e => {
   // Handle 1-tap pickers inside habit creation modal
-  const pickType = e.target.closest('[data-pick-type]');
-  if (pickType) {
-    const form = $('#habit-form');
-    if (form) {
-      form.elements.type.value = pickType.dataset.pickType;
-      form.querySelectorAll('[data-pick-type]').forEach(b => b.setAttribute('aria-pressed', String(b === pickType)));
-      if (pickType.dataset.pickType === 'dose') {
-        const waterBtn = form.querySelector('[data-pick-icon="water"]');
-        waterBtn?.click();
-      } else if (pickType.dataset.pickType === 'avoid') {
-        const pauseBtn = form.querySelector('[data-pick-icon="pause"]');
-        pauseBtn?.click();
-      }
-      typeFields();
-    }
-    return;
-  }
   const pickIcon = e.target.closest('[data-pick-icon]');
   if (pickIcon) {
     const form = $('#habit-form');
@@ -704,14 +635,15 @@ document.addEventListener('click', e => {
     return;
   }
   if (action === 'calendar') phoneCalendar();
-  if (action === 'pick') phonePicker();
+  if (action === 'pick') addHabitDialog();
+  if (action === 'routine') editRoutine();
   if (action === 'totals') {
     const options = habits(data, selected).filter(correctable);
     if (options.length === 1) openTotal(options[0]);
-    else modal('Corrigir total', 'choose-total', options.map(h => btn('log:' + h.id, esc(h.name), 'phone-option', symbol(h))).join(''));
+    else modal('Corrigir total', 'choose-total', options.map(h => optionCard('log:' + h.id, h.name, symbol(h))).join(''));
   }
   if (action === 'pairing') {dialog.close(); void navigate('sync');}
-  if (action === 'appearance') {dialog.close(); $('#open-appearance').click();}
+  if (action === 'appearance') {dialog.close(); window.openMonkAppearance();}
   if (action === 'voice') void openVoice();
   if (action === 'nav') void navigate(id);
   if (action === 'day' || action === 'week') {
@@ -732,7 +664,7 @@ document.addEventListener('click', e => {
     write('habit/' + id + '/' + today, record);
     const addedRow = $('[data-habit="' + id + '"] .symbol');
     if (addedRow) MonkFeedback.progress?.(addedRow, {habitKind: glyph});
-    if (isAndroid && dialog.open) dialog.close();
+    if (dialog.open) dialog.close();
     toast('Hábito adicionado · ' + name);
   }
   if (action === 'toggle') editingSeen = undefined;
@@ -750,9 +682,10 @@ document.addEventListener('click', e => {
 });
 
 document.addEventListener('change', e => {
-  if (isAndroid && e.target.matches('#habit-form select[name="type"]')) {
+  if (e.target.matches('#habit-form select[name="type"]')) {
     typeFields();
     if (e.target.value === 'dose') $('#habit-form [data-pick-icon="water"]')?.click();
+    if (e.target.value === 'avoid') $('#habit-form [data-pick-icon="pause"]')?.click();
   }
   if (e.target.id === 'history-date' && e.target.value && e.target.value <= today) { selected = e.target.value; if ($('#phone-calendar') && dialog.open) dialog.close(); render(); }
 });
@@ -770,7 +703,7 @@ document.addEventListener('submit', async e => {
     write('habit/' + id + '/' + today, habit);
     const addedRow = $('[data-habit="' + id + '"] .symbol');
     if (addedRow) MonkFeedback.progress?.(addedRow, {habitKind: habit.icon || 'spark'});
-    if (isAndroid && dialog.open) dialog.close();
+    if (dialog.open) dialog.close();
     toast('Hábito adicionado · ' + habit.name);
     return;
   }
@@ -832,7 +765,7 @@ window.dismissRetiro = () => {
   if ($('#voice-dialog').open) { $('#voice-dialog').close(); return true; }
   if ($('#appearance').open) { $('#appearance').close(); return true; }
   if (dialog.open) { dialog.close(); return true; }
-  if (tab !== 'diary') { void navigate(isAndroid && tab === 'sync' ? 'settings' : 'diary'); return true; }
+  if (tab !== 'diary') { void navigate(tab === 'sync' ? 'settings' : 'diary'); return true; }
   return false;
 };
 
@@ -888,7 +821,8 @@ function refresh() {
 
 window.MacRetiro?.onNavigate?.(destination => {
   if (document.querySelector('dialog[open]')) return;
-  if (destination === 'appearance') $('#open-appearance').click();
+  if (destination === 'appearance') window.openMonkAppearance();
+  else if (destination === 'sync') void navigate('sync');
   else if (nav.some(([id]) => id === destination)) void navigate(destination);
 });
 

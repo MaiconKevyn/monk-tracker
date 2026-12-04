@@ -4,15 +4,10 @@
   --space-5:1.5rem; --space-6:2rem; --space-7:3rem;
   --caption:.8125rem; --body:1rem; --section:clamp(1.2rem,1.7vw,1.55rem);
   --title:clamp(2rem,3.8vw,3.2rem); --control:2.5rem; --touch:max(48px,3rem);
-  --radius-control:8px; --radius-panel:14px; --icon:1.2rem;
+  --radius-control:12px; --radius-panel:16px; --icon:1.2rem;
   --panel-shadow:0 6px 24px rgb(0 0 0 / .11); --flat:none;
   --measure:86rem; --rail:12.5rem; --page-gutter:clamp(1.15rem,3.5vw,3.5rem);
 }
-:root[data-style="pixel"] {--radius-panel:4px;--radius-control:3px}
-:root[data-style="brisa"] {--radius-panel:16px;--radius-control:10px}
-:root[data-style="kintsugi"] {--radius-panel:12px;--radius-control:8px}
-:root[data-style="aurora"] {--radius-panel:16px;--radius-control:10px}
-
 button,input,select {font-size:var(--body)}
 svg {width:var(--icon);height:var(--icon)}
 :root button {min-height:var(--control)}
@@ -382,12 +377,7 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 :root[data-platform="android"] #notice:not(:empty) {bottom:calc(68px + env(safe-area-inset-bottom));pointer-events:none}
 
 /* Statistics share habit colours across the ring, weekly checks and calendar. */
-.stats-view {--hue:var(--accent);min-width:0}
-.stats-view [data-hue="water"],.stats-view [data-hue="moon"] {--hue:#609dcc}
-.stats-view [data-hue="book"],.stats-view [data-hue="sun"] {--hue:#d4a745}
-.stats-view [data-hue="fitness"],.stats-view [data-hue="journal"] {--hue:#d48a9b}
-.stats-view [data-hue="meditate"],.stats-view [data-hue="leaf"] {--hue:#9cb570}
-.stats-view [data-hue="study"],.stats-view [data-hue="pause"] {--hue:#a094c5}
+.stats-view {min-width:0}
 .stats-view .history-mode {width:100%;max-width:32rem;margin:0 auto 1.25rem}
 .stats-view .history-mode button {min-height:44px}
 .stats-view .history-mode button[aria-pressed="true"] {color:var(--paper);background:var(--ink)}
@@ -401,8 +391,8 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 .stats-ring {position:relative;width:min(72vw,17rem);margin:0 auto;aspect-ratio:1}
 .stats-ring > svg {display:block;width:100%;height:100%}
 .stats-ring path.ring-track,.stats-ring path.ring-fill {fill:none;stroke-width:22}
-.stats-ring .ring-track {stroke:color-mix(in srgb,var(--hue) 35%,var(--surface))}
-.stats-ring .ring-fill {stroke:var(--hue)}
+.stats-ring .ring-track {stroke:color-mix(in srgb,var(--card-tone) 35%,var(--surface))}
+.stats-ring .ring-fill {stroke:var(--card-tone)}
 .stats-ring .ring-glyph {width:16px;height:16px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .stats-ring > div {position:absolute;inset:0;display:grid;align-content:center;justify-items:center;pointer-events:none}
 .stats-ring strong {font:600 clamp(2.8rem,9vw,3.6rem)/1.1 system-ui,sans-serif;letter-spacing:-.07em}
@@ -411,15 +401,15 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 .stats-list {list-style:none;padding:0;margin:.6rem 0}
 .stats-list li {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.35rem .7rem;padding:.8rem 0;border-bottom:1px solid var(--rule)}
 .stats-list .stats-symbol {grid-row:span 2}
-.stats-symbol {width:32px;height:32px;display:grid;place-items:center;border-radius:9px;background:color-mix(in srgb,var(--hue) 25%,var(--surface));color:var(--ink)}
+.stats-symbol {width:32px;height:32px;display:grid;place-items:center;border-radius:9px;background:color-mix(in srgb,var(--card-tone) 25%,var(--surface));color:var(--ink)}
 .stats-symbol svg {width:19px;height:19px}
 .stats-name {font-weight:600;overflow-wrap:anywhere}
 .stats-value {text-align:end;max-width:9em;overflow-wrap:anywhere}
 .stats-list progress {grid-column:2/-1;appearance:none;width:100%;height:4px;border:0;overflow:hidden;background:var(--rule);border-radius:4px}
 .stats-list progress::-webkit-progress-bar {background:var(--rule)}
-.stats-list progress::-webkit-progress-value {background:var(--hue)}
-.stats-list progress::-moz-progress-bar {background:var(--hue)}
-.stats-card {--mark:var(--hue)}
+.stats-list progress::-webkit-progress-value {background:var(--card-tone)}
+.stats-list progress::-moz-progress-bar {background:var(--card-tone)}
+.stats-card {--mark:var(--card-tone)}
 .stats-card .history-card-head {margin-bottom:12px}
 .stats-card .history-card-head h2 {font-size:1rem}
 .stats-card .history-card-head small {white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -447,11 +437,14 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 }
 
 /* A calendar band, a tappable agenda, and persistent phone navigation. */
-.daily-view {--calendar:#264c40;--calendar-end:#315c4c;max-width:48rem;margin-inline:auto}
-[data-style="orbit"] .daily-view {--calendar:#233e50;--calendar-end:#2c505e}
-[data-style="brisa"] .daily-view {--calendar:#315442;--calendar-end:#47664c}
-[data-style="kintsugi"] .daily-view {--calendar:#4c3d32;--calendar-end:#655041}
-[data-style="aurora"] .daily-view {--calendar:#253956;--calendar-end:#2c575b}
+.daily-view {max-width:48rem;margin-inline:auto}
+:root {--calendar:#264c40;--calendar-end:#315c4c;--card-tone:#94b9a4;
+  --action-surface:color-mix(in srgb,var(--calendar-end) 12%,var(--surface))}
+
+:root[data-style="orbit"] {--calendar:#233e50;--calendar-end:#2c505e}
+:root[data-style="brisa"] {--calendar:#315442;--calendar-end:#47664c}
+:root[data-style="kintsugi"] {--calendar:#4c3d32;--calendar-end:#655041}
+:root[data-style="aurora"] {--calendar:#253956;--calendar-end:#2c575b}
 .diary-calendar {padding:16px 20px 22px;border-radius:16px;background:linear-gradient(105deg,var(--calendar),var(--calendar-end));color:#fbfaf4}
 .calendar-head,.agenda-head,.daily-footer {display:flex;align-items:center;gap:8px}
 .calendar-head {margin-bottom:10px}
@@ -475,17 +468,17 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 .agenda-head {min-height:48px;margin-bottom:6px}
 .agenda-head h2 {font:600 1.12rem/1.3 system-ui,sans-serif;letter-spacing:-.02em}
 .agenda-head small {color:var(--muted);font-variant-numeric:tabular-nums}
-.agenda-head button {margin-left:auto;background:transparent;border:0;box-shadow:none}
+.agenda-actions {display:flex;align-items:center;gap:4px;margin-left:auto}
 .daily-cards {display:grid;gap:9px}
-.daily-card {--card-tone:#94b9a4;display:grid;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:10px;padding:0;width:100%;color:var(--ink);text-align:start;font-family:inherit;box-shadow:none;border:0;background:transparent}
-.daily-card[data-cat="water"],.daily-card[data-cat="moon"] {--card-tone:#81b8c2}
-.daily-card[data-cat="fitness"],.daily-card[data-cat="journal"] {--card-tone:#c99585}
-.daily-card[data-cat="book"],.daily-card[data-cat="sun"] {--card-tone:#cab66c}
-.daily-card[data-cat="study"],.daily-card[data-cat="pause"] {--card-tone:#a79ac6}
+.daily-card {display:grid;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:10px;padding:0;width:100%;color:var(--ink);text-align:start;font-family:inherit;box-shadow:none;border:0;background:transparent}
+[data-cat="water"],[data-cat="moon"],[data-cat="sync"] {--card-tone:#81b8c2}
+[data-cat="fitness"],[data-cat="journal"] {--card-tone:#c99585}
+[data-cat="book"],[data-cat="sun"] {--card-tone:#cab66c}
+[data-cat="study"],[data-cat="pause"] {--card-tone:#a79ac6}
 .daily-check {display:grid;place-items:center;width:18px;height:18px;border:1.5px solid var(--muted);border-radius:50%}
 .daily-check svg {width:13px;height:13px}
 .daily-card[data-done="true"] .daily-check {background:var(--successInk);color:var(--success);border-color:transparent}
-.daily-tile {display:flex;min-width:0;min-height:78px;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-radius:15px;background:color-mix(in srgb,var(--card-tone) 31%,var(--surface))}
+.daily-tile {display:flex;min-width:0;min-height:78px;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-radius:var(--radius-panel);background:color-mix(in srgb,var(--card-tone) 31%,var(--surface))}
 .daily-copy {display:grid;gap:5px;overflow-wrap:anywhere}
 .daily-copy strong {font-size:1rem;line-height:1.3;font-weight:600}
 .daily-copy small {font-size:.81rem;font-weight:400;color:color-mix(in srgb,var(--ink) 80%,var(--surface))}
@@ -497,7 +490,7 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 :root[data-platform="android"] aside {display:contents}
 :root[data-platform="android"] aside :is(.brand,.aside-actions) {display:none}
 :root[data-platform="android"] .daily-view .diary-calendar {margin:-20px calc(-1 * var(--phone-gutter)) 0;border-radius:0;padding:12px var(--phone-gutter) 20px}
-:root[data-platform="android"] nav {grid-template-columns:repeat(4,minmax(0,1fr));padding:4px 6px max(4px,env(safe-area-inset-bottom))}
+:root[data-platform="android"] nav {grid-template-columns:repeat(3,minmax(0,1fr));padding:4px 6px max(4px,env(safe-area-inset-bottom))}
 :root[data-platform="android"] nav button {min-height:54px;gap:4px;font-size:.73rem}
 :root[data-platform="android"] nav button svg {width:21px;height:21px;padding:0;border-radius:0;background:transparent}
 :root[data-platform="android"] nav [aria-current="page"] svg {color:var(--ink);background:transparent;stroke-width:2.5}
@@ -506,4 +499,38 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 :root[data-platform="android"] .calendar-head h1 {font-size:1.22rem}
 @media(hover:hover) {
   .daily-card:hover .daily-tile {background:color-mix(in srgb,var(--card-tone) 43%,var(--surface))}
+}
+
+/* Shared controls and habit colours on the diary, statistics and settings screens. */
+:root[data-style] :is(.primary,.secondary,.iconbtn,.chip,.icon-pick,.mode-options label,.style-option,.text-button,input:not([type="checkbox"]):not([type="radio"]),select) {
+  border-radius:var(--radius-control);box-shadow:none
+}
+:root[data-style] .primary {background:var(--calendar);color:#fff;border:1px solid transparent}
+:root[data-style] .secondary,.agenda-actions .iconbtn {background:var(--action-surface);color:var(--ink);border:1px solid transparent}
+:root[data-style] dialog {border-color:var(--rule)}
+:root .top h1 {font:600 clamp(1.32rem,2vw,1.7rem)/1.25 system-ui,sans-serif;letter-spacing:-.025em}
+:root .config,.diary-settings,.stats-view,.top {width:100%;max-width:48rem;margin-inline:auto}
+:root .config {background:var(--action-surface);border:0}
+.agenda-head {flex-wrap:wrap}
+.agenda-actions .diary-add {font-size:.875rem;min-height:44px;padding:8px 12px}
+.daily-footer {justify-content:space-between;gap:6px}
+.daily-footer .text-button {padding-inline:8px}
+.diary-settings,.phone-options,#choose-total,#routine-editor {display:grid;gap:8px}
+.phone-options {margin-top:8px}
+.option-card {width:100%;display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:12px;text-align:left;
+  min-height:54px;padding:10px 14px;border-radius:var(--radius-panel);color:var(--ink);background:color-mix(in srgb,var(--card-tone) 31%,var(--surface))}
+.option-card strong,.option-card small {display:block;overflow-wrap:anywhere}
+.option-card strong {font-weight:600}
+.option-card small {color:var(--muted);margin-top:3px}
+.option-symbol {display:grid;place-items:center;width:36px;height:36px;border-radius:var(--radius-control);background:color-mix(in srgb,var(--card-tone) 49%,var(--surface))}
+.option-card>svg {width:16px;opacity:.7}
+dialog summary {cursor:pointer;min-height:44px;align-content:center;font-weight:600}
+.stats-view .stats-list {display:grid;gap:8px}
+.stats-view .stats-list li,:root .stats-card {padding:12px 14px;border:0;border-radius:var(--radius-panel);background:color-mix(in srgb,var(--card-tone) 24%,var(--surface))}
+.stats-metrics div {border:0;background:var(--action-surface)}
+.stats-view .history-mode [aria-pressed="true"] {background:var(--calendar);color:white}
+:root .voice-badge,:root #voice-viz,:root .voice-quick-form input {background:var(--action-surface);border-color:var(--rule);border-radius:var(--radius-control)}
+#appearance .style-option:has(input:checked),#appearance .mode-options label:has(input:checked) {background:var(--action-surface)}
+@media(hover:hover) {
+  :root .option-card:hover {background:color-mix(in srgb,var(--card-tone) 43%,var(--surface))}
 }

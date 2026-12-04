@@ -7,10 +7,12 @@ The interface is in Brazilian Portuguese. The labels below match what you’ll s
 ## A day with Monk
 
 - **Reading and walking.** Set a goal, such as 10 pages or a 30-minute walk. Tap anywhere on the habit card when you reach it. Tap again to undo the check. Select a date in the weekly calendar to review or update that day.
-- **Water.** Tap the water card in the diary or on the **Monk · Água** Android home-screen widget. Six taps meet a 3 L goal. You can change the serving size under **Hábitos** or choose **Corrigir total** below the cards to correct it. The widget saves each tap while the diary is closed and the app picks it up the next time you open it.
+- **Water.** Tap the water card in the diary or on the **Monk · Água** Android home-screen widget. Six taps meet a 3 L goal. You can change the serving size under **Diário → Editar rotina** or choose **Corrigir total** below the cards to correct it. The widget saves each tap while the diary is closed and the app picks it up the next time you open it.
 - **Voice & quick widgets.** Tap the microphone beside the daily habits on Android or Mac, the **Monk · Microfone rápido** widget, or the **Monk · Voz e Hábitos** home-screen panel and say *“Bebi 500 ml de água, fui à academia e li dez páginas.”* Monk adds the water, checks off the goals, shows the recognized transcript, and lets you **Desfazer** cleanly. You can also check off top habits directly from the home-screen widget.
 
-On Android, open **Hábitos → Adicionar** to add a habit by name, pick a suggestion, or set a custom goal. The bottom bar has four destinations: **Diário**, **Hábitos**, **Estatísticas**, and **Ajustes**. Open **Ajustes** for appearance, focus cycles, and Mac pairing. On the Mac, choose **Definir meu ciclo** to name your focus period and set its dates. **Estatísticas** has three views. **Hoje** shows progress toward each daily goal. **Semana** shows which days you met each goal. **Geral** shows lifetime totals, streaks, and a 12-week calendar for each habit. Choose **Consultar mês** to revisit earlier months. Under **Aparência**, each device can use **Monge Pixel**, **Órbita**, **Brisa**, **Kintsugi**, or **Aurora** in light or dark mode, each with its own artwork, custom per-habit visual effects, and synthesized sounds.
+On Android and Mac, open **Diário → Adicionar** to create a habit, choose a suggestion, or set a custom goal. Use **Editar rotina** below today's list to change a goal, edit a serving size, or archive a habit. Previous days keep their original goals. The navigation has three destinations on both platforms: **Diário**, **Estatísticas**, and **Ajustes**. Open **Ajustes** for appearance, focus cycles, and pairing.
+
+**Estatísticas** has three views. **Hoje** shows progress toward each daily goal. **Semana** shows which days you met each goal. **Geral** shows lifetime totals, streaks, and a 12-week calendar for each habit. Choose **Consultar mês** to revisit earlier months. Under **Aparência**, each device can use **Monge Pixel**, **Órbita**, **Brisa**, **Kintsugi**, or **Aurora** in light or dark mode, each with its own artwork, custom per-habit visual effects, and synthesized sounds.
 
 ## Run on a Mac
 
@@ -48,7 +50,7 @@ The installer uses `android/app/build/outputs/apk/debug/app-debug.apk`. Open the
 
 ## Pair the phone with the Mac
 
-1. Connect both devices to the same Wi-Fi network. Open **Sincronizar** on the Mac to see its address and pairing code.
+1. Connect both devices to the same Wi-Fi network. Open **Ajustes → Sincronizar com o Android** on the Mac to see its address and pairing code.
 2. Enter those values under **Ajustes → Sincronizar com o Mac** on Android and tap **Sincronizar agora**. Allow local network access if macOS asks.
 3. Keep Monk open on the Mac. When the Android app is in the foreground and the Mac is reachable, their diaries sync. You can keep logging offline between syncs.
 

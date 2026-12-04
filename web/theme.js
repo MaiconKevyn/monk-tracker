@@ -34,7 +34,6 @@
   apply();
   document.addEventListener('DOMContentLoaded', () => {
     const dialog = document.querySelector('#appearance');
-    const openBtn = document.querySelector('#open-appearance');
     if (window.AndroidRetiro) {
       const advanced = document.createElement('details');
       const summary = document.createElement('summary');
@@ -44,12 +43,12 @@
       effects.before(advanced);
       advanced.append(summary, effects, widgets);
     }
-    openBtn?.addEventListener('click', () => {
+    window.openMonkAppearance = () => {
       const widgetBox = document.querySelector('#android-widgets-box');
       if (widgetBox) widgetBox.hidden = !window.AndroidRetiro?.canPinWidget?.();
       dialog.showModal();
       dialog.querySelector('input[name="style"]:checked')?.focus();
-    });
+    };
     document.querySelector('#close-appearance')?.addEventListener('click', () => dialog.close());
     document.querySelector('#close-appearance-x')?.addEventListener('click', () => dialog.close());
     dialog.addEventListener('change', event => {

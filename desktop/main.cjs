@@ -56,7 +56,7 @@ else {
       win.loadFile(path.join(__dirname,'../web/index.html'));
       win.on('closed',()=>{win=null;});
     }
-    const destinations = [['Diário','diary','1'],['Hábitos','habits','2'],['Estatísticas','history','3'],
+    const destinations = [['Diário','diary','1'],['Estatísticas','history','2'],['Ajustes','settings','3'],
       ['Sincronizar','sync','4'],['Aparência','appearance',',']];
     const navigation = destinations.map(([label,id,key])=>({
       label, accelerator:'Command+'+key, click:()=>win?.webContents.send('navigate',id)
