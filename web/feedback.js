@@ -237,7 +237,7 @@
     const cy = rect.top + rect.height / 2;
     const palette = themePalette(style, habitKind);
     const pClass = themeParticleClass(style, habitKind);
-    const row = anchor.closest?.('.row');
+    const row = anchor.closest?.('.daily-tile, .row');
     const isStepped = style === 'pixel';
     const easing = isStepped ? 'steps(6,end)' : 'cubic-bezier(.16,.84,.3,1)';
 
