@@ -98,3 +98,12 @@ test('modelo aceita ícone opcional nos hábitos e rejeita ícone inválido',()=
   assert.equal(habits(ok,date)[0].icon,'meditate');
   assert.throws(()=>change({},'mac','habit/meditar/'+date,{name:'Meditar',type:'check',goal:1,unit:'vez',icon:'invalid-icon'}));
 });
+
+test('a transcrição da dieta marca uma vez e ignora uma negação', () => {
+  const {parseText, prepare} = require('../web/voice-model.js');
+  const diet = {id:'dieta', name:'Seguir a dieta', type:'check', goal:1, unit:'vez', total:0};
+  const decision = parseText('Segui a dieta hoje', [diet]);
+  assert.equal(prepare(decision, [diet], [diet])[0].event.id, 'dieta');
+  assert.ok(!prepare(decision, [diet], [{...diet, total:1}])[0].event);
+  assert.deepEqual(parseText('Não segui a dieta hoje', [diet]).actions, []);
+});

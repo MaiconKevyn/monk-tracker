@@ -58,6 +58,8 @@ Pairing uses an encrypted connection at the application level (AES-GCM) over loc
 
 ## Enable voice logging (optional)
 
+On Android, add a habit to your routine before recording it. For example, after adding **Seguir a dieta**, say *“segui a dieta hoje”* to check it off. Tap the microphone widget, allow microphone access if prompted, and speak when **Pode falar…** appears. You can also type the phrase in the same window. With no Gemini key, Monk uses the Android speech recognizer if available.
+
 Voice logging sends up to 15 seconds of audio and your active habit definitions to Gemini 3.1 Flash-Lite. The app validates the returned actions before updating the diary. It keeps the recording in memory. Google’s handling of the request depends on the API tier. [Gemini API terms](https://ai.google.dev/gemini-api/terms)
 
 For a personal installation, create two keys for the Gemini Developer API in your own Google project and restrict them to the Generative Language API. On the Mac, save each key as plain text in a separate private file under `~/Library/Application Support/retiro/`:

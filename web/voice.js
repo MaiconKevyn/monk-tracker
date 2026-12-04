@@ -61,6 +61,7 @@ function releaseCapture(s) {
   clearTimeout(s.timer);
   if (s.raf) cancelAnimationFrame(s.raf);
   s.raf = 0;
+  if (s.nativePending) window.AndroidRetiro?.cancelNativeSpeech?.(s.id);
   if (s.recognition) {
     try { s.recognition.onresult = null; s.recognition.onerror = null; s.recognition.onend = null; s.recognition.stop(); } catch {}
     s.recognition = null;
@@ -79,11 +80,12 @@ function stopSession() {
 }
 
 function openVoice(quick = false) {
-  if (voiceDialog.open) return;
+  if (voiceDialog.open && !quick) return;
+  stopSession();
   quickVoice = quick;
   if (quick) document.body.classList.add('quick-voice');
   if (voiceQuickInput) voiceQuickInput.value = '';
-  voiceDialog.showModal();
+  if (!voiceDialog.open) voiceDialog.showModal();
   const list = habits(data, day());
   if (!list.length) {
     voiceScreen('Adicione ao menos um hábito ao diário para começar.', '', false, 'idle');
@@ -260,7 +262,13 @@ const androidRequests = new Map();
 window.finishAndroidVoice = (id, response) => androidRequests.get(id)?.(response);
 window.finishAndroidNativeSpeech = (id, payload) => {
   const s = voiceSession;
-  if (!s || s.id !== id) return;
+  if (!s || s.id !== id || !s.nativePending) return;
+  if (payload?.ready) {
+    s.recording = true;
+    voiceScreen('Pode falar…', 'Cancelar', false, 'recording');
+    return;
+  }
+  s.nativePending = false;
   s.recording = false;
   if (payload?.error) {
     voiceScreen(payload.error, 'Tentar novamente', false, 'idle');
@@ -285,13 +293,9 @@ function recordLocalSpeech() {
   voiceSession = s;
 
   if (hasNativeAndroidSpeech()) {
-    voiceScreen('Pode falar…', 'Cancelar', false, 'recording');
-    const tick = () => {
-      if (voiceSession !== s || !s.recording) return;
-      setVizLevel(0.45 + 0.35 * Math.sin(performance.now() / 160));
-      s.raf = requestAnimationFrame(tick);
-    };
-    s.raf = requestAnimationFrame(tick);
+    s.nativePending = true;
+    s.recording = false;
+    voiceScreen('Preparando o microfone…', 'Cancelar', false, 'busy');
     AndroidRetiro.nativeSpeech(s.id);
     return;
   }
@@ -395,7 +399,10 @@ async function submitVoice(s, manual = false) {
 }
 
 recordButton.onclick = () => {
-  if (voiceSession?.recording) {
+  if (voiceSession?.nativePending) {
+    stopSession();
+    voiceScreen('Gravação cancelada.', 'Gravar novamente', false, 'idle');
+  } else if (voiceSession?.recording) {
     if (voiceSession.engine === 'local') {
       if (voiceSession.recognition) { try { voiceSession.recognition.stop(); } catch {} }
       else { stopSession(); voiceScreen('Gravação cancelada.', 'Gravar novamente', false, 'idle'); }

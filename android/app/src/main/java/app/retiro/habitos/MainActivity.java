@@ -35,7 +35,10 @@ public class MainActivity extends Activity {
     private PermissionRequest microphoneRequest;
     private String pendingNativeSpeechId;
     private SpeechRecognizer speechRecognizer;
-    private boolean pageReady, quickRequested;
+    private String listeningId;
+    private Runnable speechTimeout;
+    private boolean requestingSpeechPermission;
+    private boolean pageReady, quickRequested, resumed;
     private WebView web;
     private FrameLayout frame;
     private static final String ORIGIN = "https://appassets.androidplatform.net/";
@@ -147,11 +150,13 @@ public class MainActivity extends Activity {
             if (granted) microphoneRequest.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
             else microphoneRequest.deny();
             microphoneRequest = null;
-        } else if (code == 102 && pendingNativeSpeechId != null) {
+        } else if (code == 102) {
+            requestingSpeechPermission = false;
+            if (pendingNativeSpeechId == null) return;
             String id = pendingNativeSpeechId;
             pendingNativeSpeechId = null;
             if (granted) startNativeSpeech(id);
-            else deliverNativeSpeech(id, "{\"error\":\"Permissão de microfone negada.\"}");
+            else deliverNativeSpeech(id, "{\"error\":\"Permita o microfone em Configurações → Aplicativos → Monk Habit Tracker → Permissões.\"}");
         }
     }
 
@@ -162,8 +167,33 @@ public class MainActivity extends Activity {
         launchQuick();
     }
 
+    @Override
+    protected void onPostResume() {
+        super.onPostResume();
+        resumed = true;
+        launchQuick();
+    }
+
+    @Override
+    protected void onPause() {
+        resumed = false;
+        super.onPause();
+    }
+
+    @Override
+    protected void onStop() {
+        if (listeningId != null) finishSpeech(listeningId, "error", "Gravação interrompida.");
+        super.onStop();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (focused) launchQuick();
+    }
+
     private void launchQuick() {
-        if (pageReady && quickRequested) {
+        if (pageReady && quickRequested && resumed && hasWindowFocus()) {
             quickRequested = false;
             web.evaluateJavascript("openVoice(true)", null);
         }
@@ -176,45 +206,82 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void releaseRecognizer() {
+        listeningId = null;
+        if (speechTimeout != null) web.removeCallbacks(speechTimeout);
+        speechTimeout = null;
+        if (speechRecognizer != null) speechRecognizer.destroy();
+        speechRecognizer = null;
+    }
+
+    private void finishSpeech(String id, String field, String value) {
+        if (!id.equals(listeningId)) return;
+        releaseRecognizer();
+        deliverNativeSpeech(id, "{" + JSONObject.quote(field) + ":" + JSONObject.quote(value) + "}");
+    }
+
+    private String speechError(int code) {
+        switch (code) {
+            case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS:
+                return "Permita o microfone nas permissões do Monk e do serviço de voz do Android.";
+            case SpeechRecognizer.ERROR_AUDIO:
+            case SpeechRecognizer.ERROR_RECOGNIZER_BUSY:
+                return "O microfone está indisponível. Confira se o acesso ao microfone está ligado e tente novamente.";
+            case SpeechRecognizer.ERROR_NETWORK:
+            case SpeechRecognizer.ERROR_NETWORK_TIMEOUT:
+            case SpeechRecognizer.ERROR_SERVER:
+            case SpeechRecognizer.ERROR_SERVER_DISCONNECTED:
+                return "O serviço de voz não respondeu. Confira a conexão e tente novamente.";
+            case SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED:
+            case SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE:
+                return "Ative ou baixe o idioma português do Brasil no serviço de voz do Android.";
+            case SpeechRecognizer.ERROR_NO_MATCH:
+            case SpeechRecognizer.ERROR_SPEECH_TIMEOUT:
+                return "Não ouvi a frase. Tente falar novamente.";
+            default:
+                return "O serviço de voz do Android não conseguiu ouvir. Tente novamente ou digite a frase.";
+        }
+    }
+
     private void startNativeSpeech(String id) {
-        runOnUiThread(() -> {
-            if (isDestroyed()) return;
-            if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-                deliverNativeSpeech(id, "{\"error\":\"Reconhecimento de voz nativo indisponível neste aparelho.\"}");
+        if (isDestroyed()) return;
+        releaseRecognizer();
+        listeningId = id;
+        try {
+            if (SpeechRecognizer.isRecognitionAvailable(this)) {
+                speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
+            } else if (SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) {
+                speechRecognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(this);
+            } else {
+                finishSpeech(id, "error", "Ative um serviço de reconhecimento de voz no Android ou digite a frase abaixo.");
                 return;
             }
-            if (speechRecognizer != null) {
-                speechRecognizer.destroy();
-                speechRecognizer = null;
-            }
-            speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
             speechRecognizer.setRecognitionListener(new RecognitionListener() {
-                @Override public void onReadyForSpeech(Bundle params) {}
+                @Override public void onReadyForSpeech(Bundle params) {
+                    if (id.equals(listeningId)) deliverNativeSpeech(id, "{\"ready\":true}");
+                }
                 @Override public void onBeginningOfSpeech() {}
                 @Override public void onRmsChanged(float rmsdB) {}
                 @Override public void onBufferReceived(byte[] buffer) {}
                 @Override public void onEndOfSpeech() {}
                 @Override public void onPartialResults(Bundle partialResults) {}
                 @Override public void onEvent(int eventType, Bundle params) {}
-                @Override public void onError(int error) {
-                    deliverNativeSpeech(id, "{\"error\":\"Não ouvi a frase. Tente falar mais perto do microfone.\"}");
-                }
+                @Override public void onError(int error) { finishSpeech(id, "error", speechError(error)); }
                 @Override public void onResults(Bundle results) {
                     ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                    String text = (matches != null && !matches.isEmpty()) ? matches.get(0) : "";
-                    try {
-                        deliverNativeSpeech(id, new JSONObject().put("text", text).toString());
-                    } catch (Exception e) {
-                        deliverNativeSpeech(id, "{\"error\":\"Falha ao ler a fala.\"}");
-                    }
+                    finishSpeech(id, "text", matches != null && !matches.isEmpty() ? matches.get(0) : "");
                 }
             });
             Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR");
             intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+            speechTimeout = () -> finishSpeech(id, "error", "O serviço de voz não respondeu. Toque para tentar novamente.");
+            web.postDelayed(speechTimeout, 35000);
             speechRecognizer.startListening(intent);
-        });
+        } catch (RuntimeException e) {
+            finishSpeech(id, "error", "Não foi possível iniciar o serviço de voz do Android. Confira as permissões do microfone.");
+        }
     }
 
     static byte[] crypt(int mode, String code, String direction, byte[] iv, byte[] input) throws Exception {
@@ -378,12 +445,23 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public boolean voiceReady() { return !voiceKey().isEmpty(); }
         @JavascriptInterface public void nativeSpeech(String id) {
-            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                startNativeSpeech(id);
-            } else {
-                pendingNativeSpeechId = id;
-                runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 102));
-            }
+            runOnUiThread(() -> {
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                    startNativeSpeech(id);
+                } else {
+                    pendingNativeSpeechId = id;
+                    if (!requestingSpeechPermission) {
+                        requestingSpeechPermission = true;
+                        requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 102);
+                    }
+                }
+            });
+        }
+        @JavascriptInterface public void cancelNativeSpeech(String id) {
+            runOnUiThread(() -> {
+                if (id.equals(pendingNativeSpeechId)) pendingNativeSpeechId = null;
+                if (id.equals(listeningId)) releaseRecognizer();
+            });
         }
         @JavascriptInterface public void finishQuick() { runOnUiThread(() -> moveTaskToBack(true)); }
         @JavascriptInterface public void voice(String id, String payload) {
@@ -423,10 +501,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         worker.shutdownNow();
         voiceWorker.shutdownNow();
-        if (speechRecognizer != null) {
-            speechRecognizer.destroy();
-            speechRecognizer = null;
-        }
+        releaseRecognizer();
         web.removeJavascriptInterface("AndroidRetiro");
         web.destroy();
         super.onDestroy();
