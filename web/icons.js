@@ -24,7 +24,7 @@ const paths = {
   mic:'<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/>',
   calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v5m10-5v5M3 11h18"/>',
   widget:'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/>',
-  flame:'<path d="M12 2.5c1.5 3 5 5.4 5 10a5 5 0 0 1-10 0c0-2.1 1-3.8 2.2-5.2.3 1.4 1.2 2.2 2.1 2.2-.5-2.3-.4-4.7.7-7z"/>'
+  flame:'<path fill="#ff9b57" stroke="none" d="M13.4 1.4c1.1 4.5 5.3 5.9 5 10.3 1.1-.7 1.7-1.9 1.8-3.1 2.1 2.6 2.6 6.1 1 9.2-1.6 3.2-5.2 5.1-9.1 5.1-5.5 0-9.4-3.5-9.4-8.5 0-3.4 2-6.1 5-8.4-.5 2.5-.1 4 1.3 5.2 0-3.5 3.5-5.3 4.4-9.8Z"/><path fill="#ffe396" stroke="none" d="M13.2 12.2c.6 2.3 3.5 3.8 3.5 6.1 0 2.1-1.8 3.8-4.3 3.8-2.6 0-4.5-1.6-4.5-3.9 0-1.5.7-2.7 2-3.8-.1 1.4.3 2.1 1 2.5.1-1.7 1.5-2.9 2.3-4.7Z"/>'
 };
 function icon(name) {
   return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (paths[name] || paths.spark) + '</svg>';

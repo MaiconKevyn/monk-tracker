@@ -6,7 +6,7 @@ The interface is in Brazilian Portuguese. The labels below match what you’ll s
 
 ## A day with Monk
 
-- **Reading and walking.** Set a goal, such as 10 pages or a 30-minute walk. Tap anywhere on the habit card when you reach it. Tap again to undo the check. Select a date in the weekly calendar to review or update that day.
+- **Reading and walking.** Set a goal, such as 10 pages or a 30-minute walk. Tap anywhere on the habit card when you reach it. Tap again to undo the check. Select a date in the weekly calendar to review or update that day. A flame marks each day you met all its goals.
 - **Water.** Tap the water card in the diary or on the **Monk · Água** Android home-screen widget. Six taps meet a 3 L goal. You can change the serving size under **Diário → Editar rotina** or choose **Corrigir total** below the cards to correct it. The widget saves each tap while the diary is closed and the app picks it up the next time you open it.
 - **Voice & quick widgets.** Tap the microphone beside the daily habits on Android or Mac, the **Monk · Microfone rápido** widget, or the **Monk · Voz e Hábitos** home-screen panel and say *“Bebi 500 ml de água, fui à academia e li dez páginas.”* Monk adds the water, checks off the goals, shows the recognized transcript, and lets you **Desfazer** cleanly. You can also check off top habits directly from the home-screen widget.
 

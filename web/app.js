@@ -268,9 +268,17 @@ function week() {
     if (states.length && states.every(state => state === 'done')) dot = 'done';
     else if (states.some(state => state === 'done' || state === 'partial')) dot = 'partial';
     else if (d === today) dot = 'today-ring';
-    return '<button type="button" class="day" aria-pressed="' + (d === selected) + '" data-act="day:' + d + '" ' + (d > today ? 'disabled' : '') + ' aria-label="' + fmt(d, {dateStyle: 'full'}) + '">' +
-      '<b>' + Number(d.slice(-2)) + '</b><small>' + fmt(d, {weekday: 'short'}).replace('.', '') + '</small>' +
-      '<i class="day-dot ' + dot + '" aria-hidden="true"></i></button>';
+    const complete = dot === 'done';
+    const label = fmt(d, {dateStyle:'full'}) + (complete ? ' · Todas as metas atingidas' : '');
+    // A visible day just changed. Opening or revisiting a completed week stays quiet.
+    const ignite = complete && document.querySelector(`.diary-calendar [data-act="day:${d}"] .day-dot`);
+    const mark = complete
+      ? `<span class="day-flame${ignite ? ' ignite' : ''}">${icon('flame')}</span>`
+      : `<i class="day-dot ${dot}"></i>`;
+    return `<button type="button" class="day" aria-pressed="${d === selected}" data-act="day:${d}"
+      ${d > today ? 'disabled' : ''} aria-label="${label}" title="${label}">
+      <b>${Number(d.slice(-2))}</b><small>${fmt(d, {weekday:'short'}).replace('.', '')}</small>
+      <span class="day-status" aria-hidden="true">${mark}</span></button>`;
   }).join('');
   const month = fmt(selected, {month:'long', year:'numeric'}).replace(' de ', ' ');
   return '<section class="diary-calendar"><div class="calendar-head"><h1 tabindex="-1">' +

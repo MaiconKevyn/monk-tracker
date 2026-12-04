@@ -146,3 +146,12 @@
   button:not(:disabled):active {translate:none}
   #fx-layer {display:none}
 }
+
+@media (prefers-reduced-motion:no-preference) {
+  :root[data-effects="on"] .day-flame.ignite {transform-origin:50% 90%;animation:day-flame-in 480ms ease-out}
+  @keyframes day-flame-in {
+    0% {opacity:.35;transform:scale(.65)}
+    55% {opacity:1;transform:scale(1.22) rotate(-7deg)}
+    100% {transform:scale(1)}
+  }
+}

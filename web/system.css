@@ -191,7 +191,6 @@ svg {width:var(--icon);height:var(--icon)}
 :root .day small {font-family:inherit;font-size:11px;text-transform:none}
 :root .day b {font-family:inherit;font-size:16px}
 .day-dot {width:6px;height:6px;border-radius:50%;background:transparent;margin-top:1px}
-.day-dot.done {background:var(--accent)}
 .day-dot.partial {border:1.5px solid var(--accent);background:transparent}
 .day-dot.today-ring {background:var(--muted);opacity:.45}
 
@@ -461,8 +460,10 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 :root .diary-calendar .day :is(b,small) {color:inherit}
 .diary-calendar .day small {opacity:.85}
 .diary-calendar .day:disabled {opacity:.6}
+.day-status {display:grid;place-items:center;height:16px}
+.day-flame,.day-flame svg {display:block;width:17px;height:17px}
 .diary-calendar .day-dot {width:4px;height:4px;margin:0}
-.diary-calendar .day-dot.done,.diary-calendar .day-dot.today-ring {background:#fff}
+.diary-calendar .day-dot.today-ring {background:#fff}
 .diary-calendar .day-dot.partial {border-color:#fff}
 .daily-agenda {margin-top:14px}
 .agenda-head {min-height:48px;margin-bottom:6px}
