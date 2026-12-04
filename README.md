@@ -8,9 +8,9 @@ The interface is in Brazilian Portuguese. The labels below match what you’ll s
 
 - **Reading and walking.** Set a goal, such as 10 pages or a 30-minute walk. Tap **Marcar** when you reach it. Tap **Feito** to undo the check.
 - **Water.** Tap **+500 ml** in the diary or on the **Monk · Água** Android home-screen widget. Six taps meet a 3 L goal. You can change the serving size under **Hábitos** or tap the daily total to correct it. The widget saves each tap while the diary is closed and the app picks it up the next time you open it.
-- **Voice & quick widgets.** Tap **Falar hábito**, the **Monk · Microfone rápido** widget, or the **Monk · Voz e Hábitos** home-screen panel and say *“Bebi 500 ml de água, fui à academia e li dez páginas.”* Monk adds the water, checks off the goals, shows the recognized transcript, and lets you **Desfazer** cleanly. You can also check off top habits directly from the home-screen widget or add habits in 1 tap from the inline quick-add bar.
+- **Voice & quick widgets.** Tap **Falar** on Android or **Falar hábito** on the Mac, the **Monk · Microfone rápido** widget, or the **Monk · Voz e Hábitos** home-screen panel and say *“Bebi 500 ml de água, fui à academia e li dez páginas.”* Monk adds the water, checks off the goals, shows the recognized transcript, and lets you **Desfazer** cleanly. You can also check off top habits directly from the home-screen widget.
 
-Use **Hábitos** to customize your routine and **Definir meu ciclo** to give your focus period a name and dates. **Histórico** shows a weekly or monthly view. Under **Aparência**, each device can use **Monge Pixel**, **Órbita**, **Brisa**, **Kintsugi**, or **Aurora** in light or dark mode, each with its own artwork, custom per-habit visual effects, and synthesized sounds.
+On Android, open **Hábitos → Adicionar** to add a habit by name, pick a suggestion, or set a custom goal. The **Ajustes** button in the top corner opens appearance, focus cycle, and Mac pairing. On the Mac, choose **Definir meu ciclo** to name your focus period and set its dates. **Histórico** shows a weekly or monthly view. Under **Aparência**, each device can use **Monge Pixel**, **Órbita**, **Brisa**, **Kintsugi**, or **Aurora** in light or dark mode, each with its own artwork, custom per-habit visual effects, and synthesized sounds.
 
 ## Run on a Mac
 
@@ -49,7 +49,7 @@ The installer uses `android/app/build/outputs/apk/debug/app-debug.apk`. Open the
 ## Pair the phone with the Mac
 
 1. Connect both devices to the same Wi-Fi network. Open **Sincronizar** on the Mac to see its address and pairing code.
-2. Enter those values under **Sincronizar** on Android and tap **Sincronizar agora**. Allow local network access if macOS asks.
+2. Enter those values under **Ajustes → Sincronizar com o Mac** on Android and tap **Sincronizar agora**. Allow local network access if macOS asks.
 3. Keep Monk open on the Mac. When the Android app is in the foreground and the Mac is reachable, their diaries sync. You can keep logging offline between syncs.
 
 Pairing uses an encrypted connection at the application level (AES-GCM) over local TCP port 43821. Keep the pairing code private. If the Mac’s local IP address changes, update it on the phone.

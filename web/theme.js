@@ -35,6 +35,15 @@
   document.addEventListener('DOMContentLoaded', () => {
     const dialog = document.querySelector('#appearance');
     const openBtn = document.querySelector('#open-appearance');
+    if (window.AndroidRetiro) {
+      const advanced = document.createElement('details');
+      const summary = document.createElement('summary');
+      const widgets = dialog.querySelector('#android-widgets-box');
+      summary.textContent = window.AndroidRetiro.canPinWidget?.() ? 'Sons, efeitos e widgets' : 'Sons e efeitos';
+      const effects = dialog.querySelector('.feedback-options');
+      effects.before(advanced);
+      advanced.append(summary, effects, widgets);
+    }
     openBtn?.addEventListener('click', () => {
       const widgetBox = document.querySelector('#android-widgets-box');
       if (widgetBox) widgetBox.hidden = !window.AndroidRetiro?.canPinWidget?.();

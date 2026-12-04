@@ -312,3 +312,71 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
   .history-tools {display:grid;grid-template-columns:minmax(11rem,16rem) 1fr;align-items:center;gap:var(--space-5)}
   .history-period {justify-self:end;min-width:min(100%,18rem);margin:0}
 }
+
+/* The phone diary keeps logging in the foreground. */
+#phone-settings-button {display:none}
+:root[data-platform="android"] {
+  --phone-gutter:clamp(16px,5vw,24px);
+}
+:root[data-platform="android"] aside {
+  position:static;display:flex;flex-direction:row;align-items:center;justify-content:space-between;
+  inset:auto;width:auto;padding:4px var(--phone-gutter);border:0;border-bottom:1px solid var(--rule);background:var(--paper)
+}
+:root[data-platform="android"] .brand {gap:8px;padding:0}
+:root[data-platform="android"] .brandmark {width:32px;height:32px;box-shadow:none}
+:root[data-platform="android"] .brandmark img {width:26px;height:auto}
+:root[data-platform="android"] .wordmark {font-size:23px}
+:root[data-platform="android"] .wordmark small {font-size:8px}
+:root[data-platform="android"] .aside-actions {margin:0}
+:root[data-platform="android"] #phone-settings-button {display:grid;place-items:center;width:48px;height:48px;padding:0}
+:root[data-platform="android"] #open-appearance {display:none}
+:root[data-platform="android"] nav {
+  position:fixed;inset:auto 0 0;z-index:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;
+  margin:0;padding:4px var(--phone-gutter) max(4px,env(safe-area-inset-bottom));gap:0;
+  background:var(--surface);border:0;border-top:1px solid var(--rule)
+}
+:root[data-platform="android"] nav button {
+  display:flex;min-width:0;min-height:52px;align-items:center;justify-content:center;flex-direction:column;
+  padding:2px;gap:3px;color:var(--muted);background:transparent;border:0;box-shadow:none;font:500 12px/1.2 system-ui,sans-serif
+}
+:root[data-platform="android"] nav button svg {box-sizing:content-box;width:20px;height:20px;padding:3px 14px}
+:root[data-platform="android"] nav [aria-current="page"] {color:var(--ink);font-weight:650}
+:root[data-platform="android"] nav [aria-current="page"] svg {background:var(--selected);color:var(--selectedInk);border-radius:20px}
+:root[data-platform="android"] main {max-width:42rem;margin:0 auto;padding:20px var(--phone-gutter) calc(5.5rem + env(safe-area-inset-bottom))}
+:root[data-platform="android"] .top {align-items:center;justify-content:space-between;margin-bottom:16px;gap:8px}
+:root[data-platform="android"] h1 {font-size:2rem}
+.phone-date-label {color:var(--muted);font-size:.875rem;line-height:1.4}
+.phone-date {color:var(--muted);padding:0;width:48px;height:48px;display:grid;place-items:center;overflow:hidden}
+.phone-progress {display:grid;grid-template-columns:minmax(0,1fr) 31%;background:var(--surface);border:1px solid var(--rule);border-radius:var(--radius-panel);overflow:hidden}
+.phone-progress>div:first-child {padding:16px 18px;display:grid;gap:4px;align-content:center}
+.phone-progress small {color:var(--muted);overflow-wrap:anywhere}
+.phone-progress strong {font-size:1.25rem;line-height:1.2}
+.phone-progress progress {margin-top:6px;width:100%;height:5px;accent-color:var(--accent)}
+.phone-progress .scene,.phone-empty .scene {min-height:0;border:0;background-position:center;background-size:cover}
+.phone-progress .scene {min-height:84px}
+:root[data-platform="android"] .phone-section {align-items:center;margin:18px 0 8px}
+:root[data-platform="android"] .phone-voice {min-height:48px}
+:root[data-platform="android"] .list {background:transparent;border:0;border-block:1px solid var(--rule);border-radius:0}
+:root[data-platform="android"] .row {
+  display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:10px;
+  min-height:70px;padding:10px 0;background:transparent
+}
+:root[data-platform="android"] .row .symbol {width:32px;min-width:0;height:32px;min-height:0;border:0;background:var(--soft);color:var(--ink)}
+:root[data-platform="android"] .row .detail {align-self:center}
+:root[data-platform="android"] .row .row-pill {min-width:88px;min-height:48px;justify-content:center;align-items:center;padding:6px 9px}
+:root[data-platform="android"] .row .water-total {min-height:32px;margin:0;padding:0;text-align:start}
+:root[data-platform="android"] .row .progressLine {margin-top:0}
+:root[data-platform="android"] .row .iconbtn {display:grid;place-items:center;width:48px;height:48px;padding:0}
+.phone-empty {display:grid;justify-items:center;gap:8px;text-align:center;padding:28px 12px}
+.phone-empty .scene {width:120px;height:88px;border-radius:var(--radius-panel);margin-bottom:12px}
+.phone-empty h2 {font:600 1.35rem/1.3 system-ui,sans-serif}
+.phone-empty p {color:var(--muted)}
+.phone-empty .primary {margin-top:12px}
+:root[data-platform="android"] dialog {margin:auto auto 0;width:min(100%,38rem);max-height:92dvh;border-radius:var(--radius-panel) var(--radius-panel) 0 0;padding:20px var(--phone-gutter);overflow-y:auto}
+:root[data-platform="android"] dialog summary {min-height:48px;padding:12px 0;cursor:pointer;font-weight:600}
+:root[data-platform="android"] dialog .goal-presets {display:none}
+:root[data-platform="android"] .phone-option {display:flex;align-items:center;justify-content:flex-start;gap:12px;text-align:start;min-height:48px;border-bottom:1px solid var(--rule)}
+.phone-options {display:grid}
+:root[data-platform="android"] #phone-settings {gap:0}
+:root[data-platform="android"] .theme-grid .swatches {display:none}
+:root[data-platform="android"] #notice:not(:empty) {bottom:calc(68px + env(safe-area-inset-bottom));pointer-events:none}

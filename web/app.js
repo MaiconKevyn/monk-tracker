@@ -39,6 +39,7 @@ let historyDate = today;
 let syncStatus = '', pairingInfo;
 const dialog = $('#dialog');
 const isMac = Boolean(window.MacRetiro);
+const isAndroid = Boolean(window.AndroidRetiro);
 document.documentElement.dataset.platform = isMac ? 'mac' : window.AndroidRetiro ? 'android' : 'web';
 let modalOrigin;
 
@@ -221,14 +222,14 @@ function habitRows(list, manage) {
     } else if (mode === 'count') {
       action = '<div class="row-actions">' +
         '<button type="button" class="secondary row-pill ' + (checked ? 'done' : '') + '" data-act="toggle:' + h.id + '" aria-label="Marcar ' + esc(h.name) + '" aria-pressed="' + checked + '">' + icon(checked ? 'check' : 'plus') + (checked ? 'Feito' : 'Concluir') + '</button>' +
-        iconBtn('log:' + h.id, 'Informar quantidade de ' + h.name, 'pen', 'iconbtn row-quick-inc') +
+        (isAndroid ? '' : iconBtn('log:' + h.id, 'Informar quantidade de ' + h.name, 'pen', 'iconbtn row-quick-inc')) +
         '</div>';
     } else {
       action = '<button type="button" class="secondary row-pill ' + (checked ? 'done' : '') + '" data-act="toggle:' + h.id + '" aria-label="Marcar ' + esc(h.name) + '" aria-pressed="' + checked + '">' + icon(checked ? 'check' : 'plus') + (checked ? 'Feito' : 'Marcar') + '</button>';
     }
 
     return '<div class="row' + (!manage && checked ? ' is-done' : '') + '" data-habit="' + h.id + '">' +
-      symBtn +
+      (isAndroid ? '<span class="symbol" aria-hidden="true">' + icon(cat) + '</span>' : symBtn) +
       '<div class="detail"><strong>' + esc(h.name) + '</strong><small>' + info + '</small>' +
       (!manage && (mode === 'count' || mode === 'dose')
         ? '<progress class="progressLine" aria-label="Progresso" max="' + h.goal + '" value="' + Math.min(h.total, h.goal) + '"></progress>'
@@ -350,8 +351,55 @@ function hero(list, run) {
   </section>`;
 }
 
+function phoneDiary(list) {
+  const currentDay = selected === today;
+  const calendar = iconBtn('calendar', 'Escolher dia', 'calendar', 'phone-date');
+  const heading = '<p class="phone-date-label">' + fmt(selected, {weekday:'long', day:'numeric', month:'long'}) + '</p>' +
+    header(currentDay ? 'Hoje' : 'Diário', calendar);
+  if (!list.length) {
+    if (!currentDay) return heading + '<p class="empty">Nenhum hábito programado para este dia.</p>' + btn('day:' + today, 'Voltar para hoje');
+    return heading + '<section class="phone-empty"><div class="scene" aria-hidden="true"></div><h2>Seu primeiro hábito</h2>' +
+      '<p>Escolha o que você quer acompanhar.</p>' + btn('pick', 'Adicionar hábito', 'primary', 'plus') + '</section>';
+  }
+  const finished = list.filter(h => h.total >= h.goal).length;
+  const cycle = data.focus?.value;
+  const inCycle = cycle && cycle.start <= selected && selected <= cycle.end;
+  const summary = '<div class="phone-progress"><div><small>' + (inCycle ? esc(cycle.name) : 'Progresso do dia') +
+    '</small><strong>' + finished + ' de ' + list.length + ' feitos</strong><progress aria-label="Hábitos concluídos" value="' +
+    finished + '" max="' + list.length + '"></progress></div><div class="scene" aria-hidden="true"></div></div>';
+  const voice = currentDay ? btn('voice', 'Falar', 'secondary phone-voice', 'mic', 'Registrar hábitos por voz') :
+    btn('day:' + today, 'Hoje', 'secondary');
+  return heading + summary + '<section><div class="section-head phone-section"><h2>Minha rotina</h2>' + voice +
+    '</div>' + habitRows(list, false) + '</section>';
+}
+
+function phoneCalendar() {
+  const run = streak(data, selected);
+  const sequence = run ? '<p class="sub">' + run + (run === 1 ? ' dia de sequência' : ' dias de sequência') + '</p>' : '';
+  modal('Escolher dia', 'phone-calendar', week() + '<label>Ir para a data<input type="date" id="history-date" max="' +
+    today + '" value="' + selected + '"></label>' + sequence +
+    (selected !== today ? btn('day:' + today, 'Voltar para hoje', 'secondary') : ''));
+}
+
+function phonePicker() {
+  const known = new Set(habits(data, today).map(h => h.id));
+  const options = presets.filter(p => !known.has(p[0])).map(([id, name, , , , glyph]) =>
+    btn('preset:' + id, esc(name), 'phone-option', glyph)).join('');
+  modal('Adicionar hábito', 'quick-add-form',
+    '<label>Novo hábito<input name="quick" maxlength="80" placeholder="Ex.: Ler 10 páginas" autocomplete="off"></label>' +
+    '<button class="primary" type="submit">Adicionar</button>' +
+    (options ? '<details><summary>Escolher uma sugestão</summary><div class="phone-options">' + options + '</div></details>' : '') +
+    btn('new', 'Personalizar meta', 'text-button', 'pen'));
+}
+
+function phoneSettings() {
+  modal('Ajustes', 'phone-settings', btn('appearance', 'Aparência', 'phone-option', 'sun') +
+    btn('focus', 'Ciclo de foco', 'phone-option', 'leaf') + btn('pairing', 'Sincronizar com o Mac', 'phone-option', 'sync'));
+}
+
 function diary() {
   const list = habits(data, selected);
+  if (isAndroid) return phoneDiary(list);
   const run = streak(data, selected);
   const finished = list.length && list.every(h => h.total >= h.goal);
   const achievement = run ? '<p class="streak">' + icon('flame') + (finished ? 'Rotina concluída · ' : '') + run + (run === 1 ? ' dia de sequência' : ' dias de sequência') + '</p>' : '';
@@ -369,6 +417,8 @@ function diary() {
 
 function manage() {
   const list = habits(data, today);
+  if (isAndroid) return header('Hábitos', btn('pick', 'Adicionar', 'secondary', 'plus')) +
+    (list.length ? habitRows(list, true) : '<p class="empty">Sua rotina começa com o primeiro hábito.</p>');
   return header('Meus hábitos', btn('new', 'Criar hábito', 'primary', 'plus')) +
     '<div class="manage-layout"><section><div class="section-head"><h2>Minha rotina</h2><small>' + list.length + ' ativos</small></div>' +
     (list.length ? habitRows(list, true) : '<p class="empty">Adicione uma sugestão ao lado ou crie seu próprio hábito abaixo.</p>') +
@@ -438,7 +488,7 @@ function updateFab() {
   const fab = $('#fab-voice');
   if (!fab) return;
   const list = habits(data, today);
-  fab.hidden = !(tab === 'diary' && selected === today && list.length > 0);
+  fab.hidden = isAndroid || !(tab === 'diary' && selected === today && list.length > 0);
 }
 
 function render() {
@@ -446,7 +496,8 @@ function render() {
   const restore = $('#main').contains(focused) ? focused.dataset.act : null;
   const wasHeading = focused.matches('h1');
   if (!$('nav').childElementCount) {
-    $('nav').innerHTML = nav.map(([id, name, glyph], i) =>
+    if (isAndroid) $('#phone-settings-button').innerHTML = icon('settings');
+    $('nav').innerHTML = nav.filter(([id]) => !isAndroid || id !== 'sync').map(([id, name, glyph], i) =>
       `<button type="button" data-act="nav:${id}" title="${name}${isMac ? ' · ⌘' + (i + 1) : ''}">${icon(glyph)}<span>${name}</span></button>`
     ).join('');
   }
@@ -456,7 +507,7 @@ function render() {
   }
   $('#main').innerHTML = tab === 'diary' ? diary() : tab === 'habits' ? manage() : tab === 'history' ? historyScreen() : connection();
   updateFab();
-  if (restore) {
+  if (restore && !dialog.open) {
     const replacement = actionElement(restore);
     (replacement && !replacement.disabled ? replacement : $('nav [aria-current]')).focus({preventScroll: true});
   }
@@ -510,22 +561,25 @@ function edit(h) {
     h ? 'Editar hábito' : 'Criar hábito',
     'habit-form',
     '<label>Nome<input autofocus required maxlength="80" name="name" value="' + esc(h?.name || '') + '" placeholder="Ex.: Caminhar no parque"></label>' +
-    '<div><span class="field-label">Como registrar</span>' +
+    (isAndroid ? '<label>Como registrar<select name="type">' +
+      [...typeCards, ['count', 'Quantidade diária']].map(([v,label]) =>
+        '<option value="' + v + '"' + (currentType === v ? ' selected' : '') + '>' + label + '</option>').join('') +
+      '</select></label>' : '<div><span class="field-label">Como registrar</span>' +
     '<input type="hidden" name="type" value="' + esc(currentType === 'count' ? 'target' : currentType) + '">' +
     '<div class="type-grid">' + typeCards.map(([v, label, sub, glyph]) =>
       '<button type="button" class="type-card" data-pick-type="' + v + '" aria-pressed="' + ((currentType === 'count' ? 'target' : currentType) === v) + '">' + icon(glyph) + '<span>' + label + '<small>' + sub + '</small></span></button>'
-    ).join('') + '</div></div>' +
+    ).join('') + '</div></div>') +
     '<div data-count><div class="goal-row"><label>Meta diária<input type="number" min="0.001" max="1000000" step="0.001" name="goal" required value="' + (h?.goal || 10) + '"></label>' +
     '<label>Unidade<input maxlength="24" name="unit" required value="' + esc(h?.unit || '') + '" placeholder="páginas, L, min…"></label></div>' +
     '<div class="goal-presets">' + goalChips.map(([g, u, txt]) =>
       '<button type="button" class="chip" data-goal-preset="' + g + '|' + u + '">' + txt + '</button>'
     ).join('') + '</div></div>' +
     '<label data-dose>Volume por toque (ml)<input type="number" name="doseMl" min="1" max="1000000" step="1" required value="' + (h?.doseMl ?? 500) + '"></label>' +
-    '<div><span class="field-label">Ícone e efeito visual</span>' +
+    (isAndroid ? '<details><summary>Ícone e efeito visual</summary>' : '<div><span class="field-label">Ícone e efeito visual</span>') +
     '<input type="hidden" name="icon" value="' + esc(currentIcon) + '">' +
     '<div class="icon-picker">' + iconCatalog.map(([key, label]) =>
       '<button type="button" class="icon-pick" data-pick-icon="' + key + '" aria-pressed="' + (currentIcon === key) + '" aria-label="' + label + '" title="' + label + '">' + icon(key) + '</button>'
-    ).join('') + '</div></div>' +
+    ).join('') + '</div>' + (isAndroid ? '</details>' : '</div>') +
     save + (h ? btn('archive:' + h.id, 'Arquivar hábito', 'text-button') : '')
   );
   typeFields();
@@ -634,11 +688,20 @@ document.addEventListener('click', e => {
     (replacement.disabled ? document.querySelector('[data-act="historyStep:previous"]') : replacement).focus({preventScroll: true});
     return;
   }
+  if (action === 'calendar') phoneCalendar();
+  if (action === 'pick') phonePicker();
+  if (action === 'settings') phoneSettings();
+  if (action === 'pairing') {dialog.close(); void navigate('sync');}
+  if (action === 'appearance') {dialog.close(); $('#open-appearance').click();}
   if (action === 'voice') void openVoice();
   if (action === 'nav') void navigate(id);
   if (action === 'day' || action === 'week') {
     selected = action === 'day' ? id : offset(selected, Number(id));
     if (selected > today) selected = today;
+    if (dialog.open && $('#phone-calendar')) {
+      if (action === 'day') dialog.close();
+      else phoneCalendar();
+    }
     render();
   }
   if (action === 'new') edit();
@@ -653,6 +716,7 @@ document.addEventListener('click', e => {
     write('habit/' + id + '/' + today, record);
     const addedRow = $('[data-habit="' + id + '"] .symbol');
     if (addedRow) MonkFeedback.progress?.(addedRow, {habitKind: glyph});
+    if (isAndroid && dialog.open) dialog.close();
     toast('Hábito adicionado · ' + name);
   }
   if (action === 'toggle') editingSeen = undefined;
@@ -675,7 +739,11 @@ document.addEventListener('click', e => {
 });
 
 document.addEventListener('change', e => {
-  if (e.target.id === 'history-date' && e.target.value && e.target.value <= today) { selected = e.target.value; render(); }
+  if (isAndroid && e.target.matches('#habit-form select[name="type"]')) {
+    typeFields();
+    if (e.target.value === 'dose') $('#habit-form [data-pick-icon="water"]')?.click();
+  }
+  if (e.target.id === 'history-date' && e.target.value && e.target.value <= today) { selected = e.target.value; if ($('#phone-calendar') && dialog.open) dialog.close(); render(); }
 });
 
 document.addEventListener('submit', async e => {
@@ -691,6 +759,7 @@ document.addEventListener('submit', async e => {
     write('habit/' + id + '/' + today, habit);
     const addedRow = $('[data-habit="' + id + '"] .symbol');
     if (addedRow) MonkFeedback.progress?.(addedRow, {habitKind: habit.icon || 'spark'});
+    if (isAndroid && dialog.open) dialog.close();
     toast('Hábito adicionado · ' + habit.name);
     return;
   }
