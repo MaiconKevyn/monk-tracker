@@ -1,32 +1,128 @@
-/* Keep feedback local to the gesture. Durations are single-shot, in ms. */
+/* Personalized visual & tactile feedback per theme and habit. */
 :root {
-  --motion-enter:140ms;
-  --motion-complete:180ms;
-  --motion-control:100ms;
+  --motion-enter:150ms;
+  --motion-complete:220ms;
+  --motion-control:110ms;
   --motion-curve:cubic-bezier(.2,.8,.2,1);
-  --motion-confirm-from:scale(.98);
+  --motion-confirm-from:scale(.93);
 }
 :root[data-style="pixel"] {
-  --motion-enter:100ms;
-  --motion-complete:160ms;
+  --motion-enter:105ms;
+  --motion-complete:170ms;
   --motion-curve:steps(3,end);
-  --motion-confirm-from:translateY(2px);
+  --motion-confirm-from:translateY(2px) scale(.96);
 }
 :root[data-style="orbit"] {
   --motion-curve:cubic-bezier(.19,.85,.24,1);
-  --motion-confirm-from:scale(.975);
+  --motion-confirm-from:scale(.94);
 }
 :root[data-style="brisa"] {
-  --motion-enter:165ms;
-  --motion-complete:220ms;
+  --motion-enter:175ms;
+  --motion-complete:240ms;
   --motion-curve:cubic-bezier(.22,.68,.28,1);
-  --motion-confirm-from:translateY(3px);
+  --motion-confirm-from:translateY(3px) scale(.97);
 }
+:root[data-style="kintsugi"] {
+  --motion-enter:185ms;
+  --motion-complete:260ms;
+  --motion-curve:cubic-bezier(.25,.75,.3,1);
+  --motion-confirm-from:scale(.95);
+}
+:root[data-style="aurora"] {
+  --motion-enter:190ms;
+  --motion-complete:270ms;
+  --motion-curve:cubic-bezier(.18,.88,.32,1);
+  --motion-confirm-from:scale(.93);
+}
+
+/* FX Overlay Layer */
+#fx-layer {
+  position:fixed; inset:0; pointer-events:none; z-index:999; overflow:hidden;
+}
+.fx-item {
+  position:absolute; pointer-events:none; will-change:transform,opacity;
+  --fx-color:var(--accent);
+}
+.fx-ring {
+  width:28px; height:28px; border-radius:50%;
+  border:2px solid var(--fx-color);
+  box-shadow:0 0 10px color-mix(in srgb,var(--fx-color) 45%,transparent);
+}
+.fx-ring-water {
+  border-width:2.5px;
+  background:radial-gradient(circle,color-mix(in srgb,var(--fx-color) 16%,transparent),transparent 70%);
+}
+.fx-ring-soft {
+  border-width:1.5px;
+  background:radial-gradient(circle,color-mix(in srgb,var(--fx-color) 12%,transparent),transparent 65%);
+}
+.fx-ring-bold {border-width:3px}
+.fx-ring-orbit {
+  width:38px; height:18px; border-width:1.5px;
+}
+.fx-shield {
+  width:26px; height:26px; border-radius:5px;
+  border:2px solid var(--fx-color);
+  background:color-mix(in srgb,var(--fx-color) 18%,transparent);
+}
+.fx-drop {
+  width:8px; height:10px;
+  background:var(--fx-color);
+  border-radius:50% 50% 50% 50% / 65% 65% 35% 35%;
+  box-shadow:0 0 6px color-mix(in srgb,var(--fx-color) 60%,transparent);
+}
+.fx-pixel {
+  width:7px; height:7px; border-radius:0;
+  background:var(--fx-color);
+}
+.fx-dot {
+  width:7px; height:7px; border-radius:50%;
+  background:var(--fx-color);
+  box-shadow:0 0 8px color-mix(in srgb,var(--fx-color) 70%,transparent);
+}
+.fx-leaf {
+  width:10px; height:7px;
+  border-radius:100% 0 100% 0;
+  background:var(--fx-color);
+}
+.fx-flake {
+  width:8px; height:5px;
+  border-radius:1px 4px 1px 4px;
+  background:linear-gradient(135deg,#fff4c4,var(--fx-color));
+  box-shadow:0 0 8px color-mix(in srgb,var(--fx-color) 70%,transparent);
+}
+.fx-star {
+  width:10px; height:10px;
+  background:var(--fx-color);
+  clip-path:polygon(50% 0%,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0% 50%,38% 38%);
+  box-shadow:0 0 10px var(--fx-color);
+}
+.fx-spark {
+  width:11px; height:3px; border-radius:3px;
+  background:var(--fx-color);
+  box-shadow:0 0 8px color-mix(in srgb,var(--fx-color) 65%,transparent);
+}
+.fx-ray {
+  width:3px; height:14px; border-radius:3px;
+  background:linear-gradient(to top,transparent,var(--fx-color));
+}
+.fx-celebrate {width:10px; height:10px}
+.fx-sweep {
+  position:absolute; pointer-events:none; border-radius:var(--radius-control);
+  background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--fx-color) 28%,transparent) 50%,transparent);
+}
+.fx-sweep-kintsugi {
+  background:linear-gradient(90deg,transparent,rgba(232,185,84,.18) 38%,rgba(255,244,196,.55) 50%,rgba(232,185,84,.18) 62%,transparent);
+}
+.fx-sweep-aurora {
+  background:linear-gradient(90deg,transparent,rgba(86,240,200,.24) 35%,rgba(192,132,252,.32) 60%,transparent);
+}
+
 #appearance [hidden] {display:none}
-#appearance .mode-options {grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#appearance .mode-options {grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #appearance .mode-options label {justify-content:center;padding-inline:4px;gap:5px;flex-wrap:wrap}
 #appearance .feedback-option {justify-content:space-between;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:transparent}
-#feedback-audio {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:8px 10px}
+#feedback-audio {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px;padding:10px 4px 4px}
 #appearance .volume-label {grid-column:1/-1;justify-content:space-between;border:0;background:transparent;padding:0;min-height:0}
 #feedback-level {font-variant-numeric:tabular-nums;color:var(--muted)}
 #appearance #feedback-volume {width:100%;height:44px;margin:0;min-width:0;padding:0;background:transparent}
@@ -34,16 +130,19 @@
 #appearance #preview-sound {font-size:.875rem}
 :root[data-effects="off"] .scene {display:none}
 :root[data-effects="off"] .hero {grid-template-columns:minmax(0,1fr)}
+:root[data-effects="off"] #fx-layer {display:none}
+
 @media(prefers-reduced-motion:no-preference) {
   :root[data-effects="on"] dialog[open] {animation:monk-dialog-in var(--motion-enter) var(--motion-curve)}
   :root[data-effects="on"] #notice:not(:empty) {animation:monk-notice-in var(--motion-enter) var(--motion-curve)}
-  :root[data-effects="on"] :is(.history-mode button,.primary,.secondary,.day,nav button) {
-    transition:background-color var(--motion-control) ease-out,border-color var(--motion-control) ease-out;
+  :root[data-effects="on"] :is(.history-mode button,.primary,.secondary,.day,nav button,.chip,.type-card,.icon-pick,.row,.header-mic) {
+    transition:background-color var(--motion-control) ease-out,border-color var(--motion-control) ease-out,transform var(--motion-control) ease-out,box-shadow var(--motion-control) ease-out;
   }
 }
-@keyframes monk-dialog-in {from {transform:translateY(3px)} to {transform:none}}
-@keyframes monk-notice-in {from {opacity:0} to {opacity:1}}
+@keyframes monk-dialog-in {from {transform:translateY(6px);opacity:0} to {transform:none;opacity:1}}
+@keyframes monk-notice-in {from {opacity:0;transform:translate(-50%,6px)} to {opacity:1;transform:translate(-50%,0)}}
 :root[data-effects="off"] button:not(:disabled):active {translate:none}
 @media(prefers-reduced-motion:reduce) {
   button:not(:disabled):active {translate:none}
+  #fx-layer {display:none}
 }

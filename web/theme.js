@@ -2,7 +2,7 @@
   const system = matchMedia('(prefers-color-scheme: dark)');
   const styleKey = 'monk.style';
   const modeKey = 'monk.theme'; // Preserve the mode chosen in earlier versions.
-  const styles = ['pixel', 'orbit', 'brisa'];
+  const styles = ['pixel', 'orbit', 'brisa', 'kintsugi', 'aurora'];
   const modes = ['light', 'dark'];
 
   function apply() {
@@ -16,32 +16,52 @@
     root.dataset.effects = localStorage.getItem('monk.effects') === 'off' ? 'off' : 'on';
     if (document.readyState === 'loading') return;
 
-    const paper = getComputedStyle(root).getPropertyValue('--paper').trim();
+    const computed = getComputedStyle(root);
+    const paper = computed.getPropertyValue('--paper').trim();
+    const surface = computed.getPropertyValue('--surface').trim();
+    const accent = computed.getPropertyValue('--accent').trim();
+    const ink = computed.getPropertyValue('--ink').trim();
     document.querySelector('meta[name="theme-color"]').content = paper;
     for (const choice of document.querySelectorAll('#appearance input[type="radio"]')) {
       const selected = choice.name === 'style' ? root.dataset.style : (explicit ? mode : 'system');
       choice.checked = choice.value === selected;
     }
     window.AndroidRetiro?.appearance?.(root.dataset.theme === 'dark', paper);
+    window.AndroidRetiro?.widgetTheme?.(root.dataset.style, root.dataset.theme === 'dark', surface, accent, ink);
     window.MacRetiro?.appearance?.(explicit ? mode : 'system');
   }
 
   apply();
   document.addEventListener('DOMContentLoaded', () => {
     const dialog = document.querySelector('#appearance');
-    document.querySelector('#open-appearance').addEventListener('click', () => {
+    const openBtn = document.querySelector('#open-appearance');
+    openBtn?.addEventListener('click', () => {
+      const widgetBox = document.querySelector('#android-widgets-box');
+      if (widgetBox) widgetBox.hidden = !window.AndroidRetiro?.canPinWidget?.();
       dialog.showModal();
-      dialog.querySelector('input[name="style"]:checked').focus();
+      dialog.querySelector('input[name="style"]:checked')?.focus();
     });
-    document.querySelector('#close-appearance').addEventListener('click', () => dialog.close());
+    document.querySelector('#close-appearance')?.addEventListener('click', () => dialog.close());
+    document.querySelector('#close-appearance-x')?.addEventListener('click', () => dialog.close());
     dialog.addEventListener('change', event => {
       const {name, value} = event.target;
-      if (name === 'style' && styles.includes(value)) localStorage.setItem(styleKey, value);
+      if (name === 'style' && styles.includes(value)) {
+        localStorage.setItem(styleKey, value);
+        apply();
+        window.MonkFeedback?.preview?.(event.target.closest('label'), 'spark');
+        return;
+      }
       if (name === 'theme') {
         if (modes.includes(value)) localStorage.setItem(modeKey, value);
         else localStorage.removeItem(modeKey);
+        apply();
       }
-      if (name === 'theme' || name === 'style') apply();
+    });
+    dialog.addEventListener('click', event => {
+      const pinBtn = event.target.closest('[data-pin-widget]');
+      if (!pinBtn) return;
+      const kind = pinBtn.dataset.pinWidget;
+      window.AndroidRetiro?.pinWidget?.(kind);
     });
     apply();
   });

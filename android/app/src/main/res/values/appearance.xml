@@ -1,7 +1,21 @@
 <resources>
     <color name="widget_surface">#F8F7F1</color>
     <color name="widget_text">#23313B</color>
-    <color name="widget_muted">#465A65</color>
-    <string name="voice_action">Registrar por voz</string>
+    <color name="widget_muted">#526670</color>
+    <color name="widget_accent">#2E5D68</color>
+    <color name="widget_on_accent">#FFFFFF</color>
+    <color name="widget_pill">#E7E5DC</color>
+    <color name="widget_done">#2D6A4F</color>
+    <string name="voice_action">Falar hábito</string>
+    <string name="voice_subtitle">Toque e diga o que fez</string>
     <string name="voice_action_description">Registrar hábito por voz</string>
+    <string name="quick_widget_name">Monk · Voz e Hábitos</string>
+    <string name="quick_widget_header">Monk · Hoje</string>
+    <string name="quick_widget_mic">Falar</string>
+    <string name="quick_widget_empty">Abra o Monk para adicionar hábitos</string>
+    <string name="quick_widget_preview_1">Beber água</string>
+    <string name="quick_widget_preview_2">Ler um livro</string>
+    <string name="quick_widget_preview_3">Ir à academia</string>
+    <string name="quick_widget_done">✓ Feito</string>
+    <string name="quick_widget_mark">Marcar</string>
 </resources>

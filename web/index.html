@@ -8,34 +8,72 @@
 <aside>
   <div class="brand"><span class="brandmark"><img src="assets/monkey.png" alt="" width="36" height="32"></span><span class="wordmark">Monk <small>Habit Tracker</small></span></div>
   <nav aria-label="Principal"></nav>
-  <button id="open-appearance" type="button" aria-haspopup="dialog" aria-controls="appearance"><span class="appearance-symbol" aria-hidden="true"></span>Aparência</button>
+  <div class="aside-actions">
+    <button id="fab-voice" class="header-mic" type="button" data-act="voice" aria-label="Registrar hábito por voz" title="Registrar por voz" hidden>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></svg>
+    </button>
+    <button id="open-appearance" type="button" aria-haspopup="dialog" aria-controls="appearance"><span class="appearance-symbol" aria-hidden="true"></span>Aparência</button>
+  </div>
 </aside>
-<main id="main"></main><dialog id="dialog" aria-labelledby="modal-title"><div id="panel"></div></dialog>
+<main id="main"></main>
+<dialog id="dialog" aria-labelledby="modal-title"><div id="panel"></div></dialog>
 <dialog id="voice-dialog" aria-labelledby="voice-title">
-  <h2 id="voice-title">Registrar por voz</h2><p id="voice-status" role="status"></p>
-  <div class="pair-actions"><button type="button" id="voice-submit" class="primary">Gravar</button>
-  <button type="button" id="voice-undo" hidden>Desfazer</button><button type="button" id="voice-close">Fechar</button></div>
+  <div class="voice-head">
+    <span class="voice-badge" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></svg>
+    </span>
+    <div>
+      <h2 id="voice-title">Registrar por voz</h2>
+      <p id="voice-hint" class="voice-hint">Ex.: “Bebi 500 ml de água, fui à academia e li 10 páginas”</p>
+    </div>
+  </div>
+  <div id="voice-viz" class="voice-viz" data-active="off" aria-hidden="true">
+    <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+  </div>
+  <p id="voice-transcript" class="voice-transcript" hidden></p>
+  <p id="voice-status" role="status"></p>
+  <div class="pair-actions">
+    <button type="button" id="voice-submit" class="primary">Gravar</button>
+    <button type="button" id="voice-undo" class="secondary" hidden>Desfazer</button>
+    <button type="button" id="voice-close" class="secondary">Fechar</button>
+  </div>
+  <form id="voice-quick-form" class="voice-quick-form">
+    <input id="voice-quick-input" type="text" placeholder="Ou digite rápido: 500 ml água, academia…" autocomplete="off" aria-label="Comando rápido por texto">
+    <button type="submit" class="secondary">Aplicar</button>
+  </form>
 </dialog>
 <dialog id="appearance" aria-labelledby="appearance-title">
-  <h2 id="appearance-title">Aparência</h2>
-  <fieldset><legend>Estilo</legend>
-    <label class="style-option"><span class="sample sample-pixel" aria-hidden="true"></span>Monge Pixel<input type="radio" name="style" value="pixel"></label>
-    <label class="style-option"><span class="sample sample-orbit" aria-hidden="true"></span>Órbita<input type="radio" name="style" value="orbit"></label>
-    <label class="style-option"><span class="sample sample-brisa" aria-hidden="true"></span>Brisa<input type="radio" name="style" value="brisa"></label>
+  <div class="modal-head"><h2 id="appearance-title">Aparência</h2><button id="close-appearance-x" type="button" class="iconbtn" aria-label="Fechar"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12m0-12L6 18"/></svg></button></div>
+  <fieldset><legend>Tema</legend>
+    <div class="theme-grid">
+      <label class="style-option"><span class="sample sample-pixel" aria-hidden="true"></span><span class="style-meta"><strong>Monge Pixel</strong><small>Santuário retrô · 8-bit</small></span><span class="swatches" aria-hidden="true"><i class="sw-pixel-1"></i><i class="sw-pixel-2"></i><i class="sw-pixel-3"></i></span><input type="radio" name="style" value="pixel"></label>
+      <label class="style-option"><span class="sample sample-orbit" aria-hidden="true"></span><span class="style-meta"><strong>Órbita</strong><small>Trajetórias · Instrumento</small></span><span class="swatches" aria-hidden="true"><i class="sw-orbit-1"></i><i class="sw-orbit-2"></i><i class="sw-orbit-3"></i></span><input type="radio" name="style" value="orbit"></label>
+      <label class="style-option"><span class="sample sample-brisa" aria-hidden="true"></span><span class="style-meta"><strong>Brisa</strong><small>Botânico · Editorial</small></span><span class="swatches" aria-hidden="true"><i class="sw-brisa-1"></i><i class="sw-brisa-2"></i><i class="sw-brisa-3"></i></span><input type="radio" name="style" value="brisa"></label>
+      <label class="style-option"><span class="sample sample-kintsugi" aria-hidden="true"></span><span class="style-meta"><strong>Kintsugi</strong><small>Cerâmica &amp; ouro japonês</small></span><span class="swatches" aria-hidden="true"><i class="sw-kintsugi-1"></i><i class="sw-kintsugi-2"></i><i class="sw-kintsugi-3"></i></span><input type="radio" name="style" value="kintsugi"></label>
+      <label class="style-option"><span class="sample sample-aurora" aria-hidden="true"></span><span class="style-meta"><strong>Aurora</strong><small>Noite nórdica · Luz polar</small></span><span class="swatches" aria-hidden="true"><i class="sw-aurora-1"></i><i class="sw-aurora-2"></i><i class="sw-aurora-3"></i></span><input type="radio" name="style" value="aurora"></label>
+    </div>
   </fieldset>
   <fieldset><legend>Modo</legend><div class="mode-options">
     <label><input type="radio" name="theme" value="system">Sistema</label>
     <label><input type="radio" name="theme" value="light">Claro</label>
     <label><input type="radio" name="theme" value="dark">Escuro</label>
   </div></fieldset>
-  <fieldset class="feedback-options"><legend>Feedback</legend>
-    <label class="feedback-option">Efeitos visuais<input type="checkbox" id="feedback-effects"></label>
+  <fieldset class="feedback-options"><legend>Efeitos e Sons</legend>
+    <label class="feedback-option">Efeitos visuais personalizados<input type="checkbox" id="feedback-effects"></label>
     <label class="feedback-option" hidden id="feedback-haptics-row">Vibração<input type="checkbox" id="feedback-haptics"></label>
-    <label class="feedback-option">Sons de conclusão<input type="checkbox" id="feedback-sound" aria-controls="feedback-audio"></label>
+    <label class="feedback-option">Sons do tema e hábitos<input type="checkbox" id="feedback-sound" aria-controls="feedback-audio"></label>
     <div id="feedback-audio" hidden>
       <label class="volume-label" for="feedback-volume">Volume <output id="feedback-level" for="feedback-volume"></output></label>
       <input id="feedback-volume" type="range" min="0" max="100" step="5">
-      <button type="button" id="preview-sound" class="secondary">Ouvir exemplo</button>
+      <button type="button" id="preview-sound" class="secondary">Testar efeito e som</button>
+    </div>
+  </fieldset>
+  <fieldset id="android-widgets-box" class="widget-pin-box" hidden><legend>Widgets na tela inicial</legend>
+    <p class="sub">Adicione atalhos para falar ou marcar hábitos com 1 toque:</p>
+    <div class="widget-pin-actions">
+      <button type="button" class="secondary" data-pin-widget="voice">Microfone rápido</button>
+      <button type="button" class="secondary" data-pin-widget="quick">Painel Voz + Hábitos</button>
+      <button type="button" class="secondary" data-pin-widget="water">Água +500 ml</button>
     </div>
   </fieldset>
   <button id="close-appearance" class="primary" type="button">Concluir</button>

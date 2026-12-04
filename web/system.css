@@ -1,43 +1,218 @@
-/* Shared geometry. Themes own the palette and display face in themes.css. */
+/* Shared geometry & elevated UX/UI components. Themes own the palette and display face in themes.css. */
 :root {
   --space-1:.25rem; --space-2:.5rem; --space-3:.75rem; --space-4:1rem;
   --space-5:1.5rem; --space-6:2rem; --space-7:3rem;
   --caption:.8125rem; --body:1rem; --section:clamp(1.2rem,1.7vw,1.55rem);
-  --title:clamp(2rem,3.8vw,3.25rem); --control:2.5rem; --touch:max(48px,3rem);
-  --radius-control:6px; --radius-panel:12px; --icon:1.2rem;
-  --panel-shadow:0 2px 6px rgb(0 0 0 / .09); --flat:none;
-  --measure:86rem; --rail:12rem; --page-gutter:clamp(1.15rem,3.5vw,3.5rem);
+  --title:clamp(2rem,3.8vw,3.2rem); --control:2.5rem; --touch:max(48px,3rem);
+  --radius-control:8px; --radius-panel:14px; --icon:1.2rem;
+  --panel-shadow:0 6px 24px rgb(0 0 0 / .11); --flat:none;
+  --measure:86rem; --rail:12.5rem; --page-gutter:clamp(1.15rem,3.5vw,3.5rem);
 }
 :root[data-style="pixel"] {--radius-panel:4px;--radius-control:3px}
-:root[data-style="brisa"] {--radius-panel:15px;--radius-control:8px}
-:root[data-style="orbit"][data-theme="dark"] {
-  --paper:#101b24;--sidebar:#121f29;--surface:#192b37;--rule:#304450;
-  --accent:#adddf4;--gold:#adddf4;--actionInk:#112634;--selected:#253e4c;--selectedInk:#dcf2ff;
-}
+:root[data-style="brisa"] {--radius-panel:16px;--radius-control:10px}
+:root[data-style="kintsugi"] {--radius-panel:12px;--radius-control:8px}
+:root[data-style="aurora"] {--radius-panel:16px;--radius-control:10px}
+
 button,input,select {font-size:var(--body)}
 svg {width:var(--icon);height:var(--icon)}
 :root button {min-height:var(--control)}
 :root :is(.secondary,.primary,.cycle-button,.date-control,.iconbtn,input,select,nav button,.day) {
   border-radius:var(--radius-control);box-shadow:var(--flat)
 }
-:root :is(.list,.hero,.library .suggestion,.config,.history-card) {border-radius:var(--radius-panel);box-shadow:var(--flat)}
+:root :is(.list,.hero,.library .suggestion,.config,.history-card,.quick-add) {border-radius:var(--radius-panel);box-shadow:var(--flat)}
 :root :is(.list,.hero) {overflow:hidden}
 :root h1 {font-size:var(--title);line-height:1.08}
 :root .section-head h2,:root .config h2,:root .modal-head h2,:root dialog>h2 {
   font:600 var(--section)/1.2 system-ui,sans-serif;letter-spacing:-.025em
 }
-:root .eyebrow,:root .cycle .eyebrow {font:550 var(--caption)/1.4 system-ui,sans-serif;letter-spacing:0;text-transform:none}
+:root .eyebrow,:root .cycle .eyebrow {font:600 var(--caption)/1.4 system-ui,sans-serif;letter-spacing:.01em;text-transform:none}
 :root .eyebrow {margin-bottom:var(--space-1)}
 :root .section-head {gap:var(--space-3);align-items:baseline;margin:var(--space-5) 0 var(--space-3)}
-:root .section-head small {font:500 var(--caption)/1.4 system-ui,sans-serif}
+:root .section-head small {font:550 var(--caption)/1.4 system-ui,sans-serif}
 :root .top {margin-bottom:var(--space-5);flex-wrap:wrap}
 :root aside {border-width:1px}
 :root main {max-width:var(--measure);container-type:inline-size}
 :root .secondary {border-color:var(--rule)}
 :root .list {border:1px solid var(--rule);background:var(--surface)}
-.row {gap:var(--space-3);padding:var(--space-3) var(--space-4)}
-:root .symbol {background:none;color:var(--accent);width:1.6rem}
-.row .progressLine {margin-top:var(--space-2);height:4px;max-width:10rem}
+
+/* Elevated habit rows with semantic category badges */
+.row {gap:var(--space-3);padding:12px 15px;position:relative;transition:background-color .16s ease}
+.row.is-done {background:color-mix(in srgb,var(--success) 32%,var(--surface))}
+.row.is-done .detail strong {opacity:.88}
+.row-actions {display:flex;align-items:center;gap:6px;flex:none}
+:root .symbol {
+  width:40px;height:40px;border-radius:var(--radius-control);flex:none;
+  display:grid;place-items:center;border:1px solid transparent;padding:0;min-width:40px;min-height:40px;
+  background:var(--soft);color:var(--accent);
+}
+.symbol[data-cat="water"] {background:color-mix(in srgb,#0ea5e9 15%,var(--surface));color:#0284c7}
+.symbol[data-cat="book"] {background:color-mix(in srgb,#f59e0b 16%,var(--surface));color:#b45309}
+.symbol[data-cat="fitness"] {background:color-mix(in srgb,#f97316 16%,var(--surface));color:#c2410c}
+.symbol[data-cat="sun"] {background:color-mix(in srgb,#eab308 18%,var(--surface));color:#a16207}
+.symbol[data-cat="meditate"],.symbol[data-cat="leaf"] {background:color-mix(in srgb,#10b981 15%,var(--surface));color:#047857}
+.symbol[data-cat="study"] {background:color-mix(in srgb,#6366f1 15%,var(--surface));color:#4338ca}
+.symbol[data-cat="pause"] {background:color-mix(in srgb,#8b5cf6 15%,var(--surface));color:#6d28d9}
+.symbol[data-cat="journal"] {background:color-mix(in srgb,#f43f5e 14%,var(--surface));color:#be123c}
+.symbol[data-cat="moon"] {background:color-mix(in srgb,#3b82f6 15%,var(--surface));color:#1d4ed8}
+
+:root[data-theme="dark"] .symbol[data-cat="water"] {background:color-mix(in srgb,#38bdf8 18%,var(--surface));color:#7dd3fc}
+:root[data-theme="dark"] .symbol[data-cat="book"] {background:color-mix(in srgb,#fbbf24 18%,var(--surface));color:#fcd34d}
+:root[data-theme="dark"] .symbol[data-cat="fitness"] {background:color-mix(in srgb,#fb923c 18%,var(--surface));color:#fdba74}
+:root[data-theme="dark"] .symbol[data-cat="sun"] {background:color-mix(in srgb,#facc15 18%,var(--surface));color:#fde047}
+:root[data-theme="dark"] .symbol[data-cat="meditate"],:root[data-theme="dark"] .symbol[data-cat="leaf"] {background:color-mix(in srgb,#34d399 18%,var(--surface));color:#6ee7b7}
+:root[data-theme="dark"] .symbol[data-cat="study"] {background:color-mix(in srgb,#818cf8 20%,var(--surface));color:#a5b4fc}
+:root[data-theme="dark"] .symbol[data-cat="pause"] {background:color-mix(in srgb,#a78bfa 18%,var(--surface));color:#c4b5fd}
+:root[data-theme="dark"] .symbol[data-cat="journal"] {background:color-mix(in srgb,#fb7185 18%,var(--surface));color:#fda4af}
+:root[data-theme="dark"] .symbol[data-cat="moon"] {background:color-mix(in srgb,#60a5fa 18%,var(--surface));color:#93c5fd}
+
+.row .progressLine {
+  margin-top:6px;height:6px;max-width:11rem;border-radius:99px;
+  appearance:none;-webkit-appearance:none;border:0;background:var(--soft);overflow:hidden;
+}
+.row .progressLine::-webkit-progress-bar {background:var(--soft);border-radius:99px}
+.row .progressLine::-webkit-progress-value {background:var(--accent);border-radius:99px;transition:width .24s ease}
+.row .progressLine::-moz-progress-bar {background:var(--accent);border-radius:99px}
+.row:has(.symbol[data-cat="water"]) .progressLine::-webkit-progress-value {background:#0ea5e9}
+:root[data-theme="dark"] .row:has(.symbol[data-cat="water"]) .progressLine::-webkit-progress-value {background:#38bdf8}
+.row-pill {padding:7px 13px;font-size:14px;white-space:nowrap}
+.row-pill.done {border-color:color-mix(in srgb,var(--successInk) 28%,transparent)}
+.row-quick-inc {min-width:40px;padding:7px 10px;font-size:13px}
+
+/* Routine Action Toolbar (Voice + Quick Add) */
+.routine-toolbar {display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.voice-trigger {
+  flex:1;min-width:170px;justify-content:center;gap:8px;padding:9px 14px;
+  background:var(--soft);border:1px solid var(--edge);color:var(--ink);font-weight:650;
+}
+.voice-trigger svg {color:var(--accent)}
+
+/* Zero-friction inline Quick-Add card */
+.quick-add {
+  margin-top:12px;padding:12px 13px;background:var(--surface);border:1px solid var(--rule);
+  display:grid;gap:10px;
+}
+.quick-add-form {display:flex;gap:8px;align-items:center}
+.quick-add-form input {
+  flex:1;min-width:0;min-height:42px;padding:8px 12px;background:var(--paper);
+  border:1px solid var(--rule);font-size:15px;
+}
+.quick-add-form input:focus {border-color:var(--accent)}
+.quick-add-form button {flex:none;padding:8px 14px;min-height:42px;font-size:14px}
+.quick-chips {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.quick-chips-label {font-size:12px;color:var(--muted);font-weight:600;margin-right:2px}
+.chip {
+  display:inline-flex;align-items:center;gap:5px;padding:5px 10px;min-height:34px;
+  font-size:13px;font-weight:600;border-radius:999px;
+  background:var(--paper);border:1px solid var(--rule);color:var(--ink);
+}
+.chip svg {width:14px;height:14px;color:var(--accent)}
+.chip:not(:disabled):hover {background:var(--soft);border-color:var(--edge)}
+.quick-add-more {justify-self:start;font-size:13px;min-height:34px;padding:4px 2px}
+
+/* Redesigned Habit Creation Modal: 1-tap Type Cards, Icon Picker, Goal Chips */
+.type-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.type-card {
+  display:flex;align-items:center;gap:8px;padding:10px;min-height:50px;text-align:left;
+  background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius-control);
+  font-size:13px;font-weight:600;cursor:pointer;
+}
+.type-card span {display:grid;gap:1px}
+.type-card small {font-size:11px;font-weight:500;color:var(--muted)}
+.type-card[aria-pressed="true"] {
+  background:var(--soft);border-color:var(--accent);color:var(--ink);
+  box-shadow:inset 0 0 0 1px var(--accent);
+}
+.type-card svg {width:18px;height:18px;color:var(--accent)}
+.field-label {font-size:13px;font-weight:650;color:var(--muted);margin-bottom:6px;display:block}
+.icon-picker {display:flex;flex-wrap:wrap;gap:6px}
+.icon-pick {
+  width:40px;height:40px;min-width:40px;min-height:40px;padding:0;
+  display:grid;place-items:center;border-radius:var(--radius-control);
+  background:var(--paper);border:1px solid var(--rule);color:var(--muted);
+}
+.icon-pick[aria-pressed="true"] {
+  background:var(--soft);border-color:var(--accent);color:var(--accent);
+  box-shadow:inset 0 0 0 1px var(--accent);
+}
+.goal-row {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.goal-presets {display:flex;flex-wrap:wrap;gap:6px}
+.goal-presets .chip {font-size:12px;min-height:32px;padding:4px 9px}
+
+/* Header Mobile Quick-Mic Button (clean zero-overlap mobile voice access) */
+.aside-actions {margin-top:auto;display:flex;align-items:center;gap:6px}
+.header-mic {
+  display:none;align-items:center;justify-content:center;
+  min-width:40px;min-height:40px;padding:6px;border-radius:999px;
+  background:var(--soft);color:var(--accent);border:1px solid var(--edge);
+}
+.header-mic[hidden] {display:none !important}
+@media(max-width:740px) {
+  .aside-actions {margin-top:0}
+  .header-mic:not([hidden]) {display:inline-flex}
+}
+
+/* Voice Dialog Upgrades: Waveform + Transcript + Offline Quick Text */
+.voice-head {display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.voice-badge {
+  width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;
+  background:var(--soft);color:var(--accent);border:1px solid var(--edge);
+}
+.voice-hint {font-size:12px;color:var(--muted);margin-top:2px;line-height:1.35}
+.voice-viz {
+  display:flex;align-items:center;justify-content:center;gap:6px;height:46px;
+  padding:8px 12px;margin:8px 0 12px;border-radius:var(--radius-control);
+  background:var(--paper);border:1px solid var(--rule);
+}
+.voice-viz span {
+  display:block;width:5px;height:30px;border-radius:99px;background:var(--accent);
+  transform:scaleY(.18);transition:transform 75ms linear,opacity 160ms ease;opacity:.45;
+}
+.voice-viz[data-active="on"] {border-color:var(--accent);background:color-mix(in srgb,var(--soft) 65%,var(--paper))}
+.voice-viz[data-active="on"] span {opacity:1}
+.voice-transcript {
+  padding:9px 12px;margin:0 0 10px;border-radius:var(--radius-control);
+  background:var(--soft);color:var(--ink);font-size:14px;font-style:italic;
+  border-left:3px solid var(--accent);
+}
+#voice-status {margin:6px 0 16px;color:var(--muted);line-height:1.5;font-size:15px}
+#voice-status[data-phase="recording"] {color:var(--accent);font-weight:650}
+#voice-status[data-phase="done"] {color:var(--ink);font-weight:550}
+#voice-status[data-phase="busy"]::before {
+  content:"";display:inline-block;margin-right:var(--space-2);width:.65em;height:.65em;
+  border:2px dotted currentColor;border-radius:50%;vertical-align:middle;
+}
+.voice-quick-form {
+  display:flex;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--rule);
+}
+.voice-quick-form input {flex:1;min-width:0;min-height:40px;font-size:14px;padding:6px 10px}
+.voice-quick-form button {flex:none;min-height:40px;font-size:13px;padding:6px 12px}
+
+/* Week Strip with Daily Completion Dots */
+:root .week {display:block;border:0;padding:0;margin-top:var(--space-3);background:none}
+.week-tools strong {margin-right:auto;font-weight:600;font-size:var(--caption);font-variant-numeric:tabular-nums}
+.week-tools .iconbtn {background:transparent;border-color:transparent}
+:root .days {border-block:1px solid var(--rule);margin-top:var(--space-1);padding-block:6px;gap:2px}
+:root .day {box-shadow:none;padding:6px 2px;gap:2px;position:relative}
+:root .day small {font-family:inherit;font-size:11px;text-transform:none}
+:root .day b {font-family:inherit;font-size:16px}
+.day-dot {width:6px;height:6px;border-radius:50%;background:transparent;margin-top:1px}
+.day-dot.done {background:var(--accent)}
+.day-dot.partial {border:1.5px solid var(--accent);background:transparent}
+.day-dot.today-ring {background:var(--muted);opacity:.45}
+
+/* Hero & Cycle */
+:root .hero {margin:0;background:var(--hero);border-width:1px}
+:root .cycle {padding:var(--space-4)}
+:root .cycle-dates {max-width:34ch}
+:root .cycle-button {font-size:var(--caption)}
+.hero-badges {display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.streak-pill {
+  display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;
+  font-size:11px;font-weight:700;background:rgb(255 255 255 / .14);color:inherit;
+}
+:is([data-style="orbit"],[data-style="brisa"]) .streak-pill {background:var(--soft);color:var(--accent)}
+.streak-pill svg {width:12px;height:12px}
+
 :root .suggestion {background:var(--surface);gap:var(--space-3);padding:var(--space-3);align-items:center}
 :root .suggestion>svg:first-child {background:transparent;color:var(--accent);width:var(--icon);height:var(--icon);padding:0}
 .suggestion small,.row small,.history-dates,.history-legend {font-size:var(--caption)}
@@ -45,17 +220,6 @@ svg {width:var(--icon);height:var(--icon)}
 .routine-actions {margin-top:var(--space-3)}
 .diary-cycle,.diary-routine,.manage-layout>section {min-width:0}
 .diary-routine>.section-head:first-child,.manage-layout>section>.section-head:first-child {margin-top:0}
-:root .hero {margin:0;background:var(--hero);border-width:1px}
-:root .cycle {padding:var(--space-4)}
-:root .cycle-dates {max-width:34ch}
-:root .cycle-button {font-size:var(--caption)}
-:root .week {display:block;border:0;padding:0;margin-top:var(--space-3);background:none}
-.week-tools strong {margin-right:auto;font-weight:550;font-size:var(--caption);font-variant-numeric:tabular-nums}
-.week-tools .iconbtn {background:transparent;border-color:transparent}
-:root .days {border-block:1px solid var(--rule);margin-top:var(--space-1);padding-block:var(--space-1);gap:0}
-:root .day {box-shadow:none}
-:root .day small {font-family:inherit;font-size:var(--caption);text-transform:none}
-:root .day b {font-family:inherit}
 :root .history-view {max-width:none}
 .history-tools,.history-cards {margin-bottom:var(--space-4)}
 :root .history-mode {background:var(--sidebar);border-color:var(--rule)}
@@ -70,16 +234,13 @@ svg {width:var(--icon);height:var(--icon)}
 .pair-values dd {margin:var(--space-1) 0 var(--space-4)}
 .pair-values code {display:block;border-radius:var(--radius-control)}
 .config .status:empty {display:none}
-:root dialog {width:min(30rem,calc(100% - 2rem));padding:var(--space-5);border:1px solid var(--rule);
+:root dialog {width:min(31rem,calc(100% - 2rem));padding:var(--space-5);border:1px solid var(--rule);
   border-radius:var(--radius-panel);box-shadow:var(--panel-shadow);overscroll-behavior:contain}
-:root dialog::backdrop {background:rgb(11 16 23 / .58)}
+:root dialog::backdrop {background:rgb(11 16 23 / .62);backdrop-filter:blur(3px)}
 dialog form {gap:var(--space-4)}
 dialog .modal-head {gap:var(--space-3)}
 dialog input,dialog select,.config input {width:100%;max-width:100%}
 :root dialog input:is([type="radio"],[type="checkbox"]) {width:1rem}
-#voice-status {margin:var(--space-3) 0 var(--space-5);color:var(--muted)}
-#voice-status[data-phase="recording"] {color:var(--accent);font-weight:650}
-#voice-status[data-phase="busy"]::before {content:"";display:inline-block;margin-right:var(--space-2);width:.65em;height:.65em;border:2px dotted currentColor;border-radius:50%}
 #archive-form .primary {background:var(--ink);color:var(--paper)}
 :root #notice:not(:empty) {border-radius:var(--radius-control);box-shadow:var(--panel-shadow)}
 :root h1:focus {outline:0}
@@ -96,28 +257,28 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 @container (min-width:44rem) {
   .diary-layout,.manage-layout {display:grid;grid-template-columns:minmax(18rem,.9fr) minmax(20rem,1.1fr);gap:var(--space-6);align-items:start}
   .diary-routine {margin:0}
-  .diary-cycle .hero {grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr)}
+  .diary-cycle .hero {grid-template-columns:minmax(0,1.25fr) minmax(0,.85fr)}
   .manage-layout {grid-template-columns:1fr 1fr}
 }
 @media(max-width:740px) {
   :root aside {padding:var(--space-2) var(--space-4)}
-  :root main {padding:var(--space-5) var(--space-4) calc(5.5rem + env(safe-area-inset-bottom))}
+  :root main {padding:var(--space-4) var(--space-4) calc(6.5rem + env(safe-area-inset-bottom))}
   nav {border-top:1px solid var(--rule);gap:var(--space-1)}
   :root nav button {border:0;box-shadow:none;font-size:.75rem}
   :root nav [aria-current="page"] {background:transparent;color:var(--accent)}
   nav [aria-current="page"] svg {box-sizing:content-box;background:var(--selected);padding:2px 15px;border-radius:20px}
   .diary-routine,.manage-layout>section+section {margin-top:var(--space-5)}
-  :root .hero .scene {min-height:8rem}
+  :root .hero .scene {min-height:8.5rem}
   :root .history-period {margin:var(--space-2) 0}
   .history-tools {margin-bottom:var(--space-2)}
   :root .config {padding:var(--space-4)}
   .routine-actions {justify-content:space-between}
 }
-/* Pointer size is independent of orientation and viewport width. */
 @media(pointer:coarse) {
   :root {--control:var(--touch)}
   :root button,:root .iconbtn,:root .date-control,:root .week-tools button,:root .row button {min-height:var(--touch);min-width:var(--touch)}
-  :root .days {grid-template-columns:repeat(7,minmax(var(--touch),1fr));overflow-x:auto}
+  :root .chip,:root .icon-pick {min-height:40px;min-width:40px}
+  :root .days {grid-template-columns:repeat(7,minmax(42px,1fr));overflow-x:auto}
   :root input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),:root select {min-height:var(--touch)}
   :root .history-period {grid-template-columns:var(--touch) 1fr var(--touch)}
 }
@@ -127,8 +288,9 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 }
 @media(max-width:395px) {
   :root .library {grid-template-columns:1fr}
-  .row {padding:var(--space-2);gap:var(--space-2)}
+  .row {padding:10px;gap:9px}
   .top .date-control {min-width:0}
+  .type-grid {grid-template-columns:1fr}
 }
 @media(max-width:740px) {
   :root[data-platform="mac"] aside {display:grid;grid-template-columns:1fr auto;gap:var(--space-2)}
@@ -139,7 +301,6 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
   :root[data-platform="mac"] nav [aria-current="page"] svg {box-sizing:border-box;padding:0;background:none}
   :root[data-platform="mac"] main {padding-bottom:var(--space-6)}
 }
-.voice-action {margin-bottom:var(--space-3)}
 @container (min-width:44rem) {
   .history-cards {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -147,7 +308,6 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
   .first-use {display:flex;flex-direction:column;gap:var(--space-5)}
   .first-use .diary-routine {order:-1;margin:0}
 }
-
 @container (min-width:35rem) {
   .history-tools {display:grid;grid-template-columns:minmax(11rem,16rem) 1fr;align-items:center;gap:var(--space-5)}
   .history-period {justify-self:end;min-width:min(100%,18rem);margin:0}

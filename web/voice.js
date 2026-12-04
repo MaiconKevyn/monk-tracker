@@ -1,157 +1,450 @@
 'use strict';
-const voiceDialog=$('#voice-dialog'), voiceStatus=$('#voice-status'), recordButton=$('#voice-submit');
-const undoButton=$('#voice-undo');
-let voiceSession, quickVoice=false;
-const disclosure='O Gemini recebe sua gravação e os nomes, metas, doses, tipos e unidades dos hábitos ativos. Na faixa gratuita, o Google pode usar esse conteúdo para melhorar seus produtos.';
+const voiceDialog = $('#voice-dialog');
+const voiceStatus = $('#voice-status');
+const voiceTranscript = $('#voice-transcript');
+const voiceViz = $('#voice-viz');
+const voiceHint = $('#voice-hint');
+const voiceQuickForm = $('#voice-quick-form');
+const voiceQuickInput = $('#voice-quick-input');
+const recordButton = $('#voice-submit');
+const undoButton = $('#voice-undo');
+let voiceSession, quickVoice = false;
+const disclosure = 'O Gemini recebe sua gravação e os nomes, metas, doses, tipos e unidades dos hábitos ativos. Na faixa gratuita, o Google pode usar esse conteúdo para melhorar seus produtos.';
 
-function voiceScreen(message,button='',undo=false,phase='idle') {
-  voiceStatus.dataset.phase=phase;
-  voiceStatus.textContent=message;
-  recordButton.textContent=button;
-  recordButton.hidden=!button;
-  undoButton.hidden=!undo;
+const SpeechAPI = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+
+function hasGeminiVoice() {
+  if (window.MacRetiro) return true;
+  if (window.AndroidRetiro) return Boolean(AndroidRetiro.voiceReady?.());
+  return false;
 }
+
+function hasNativeAndroidSpeech() {
+  return Boolean(window.AndroidRetiro?.nativeSpeech);
+}
+
+function setVizLevel(level) {
+  if (!voiceViz) return;
+  const bars = voiceViz.children;
+  const clamped = Math.max(0.08, Math.min(1, level));
+  const weights = [0.45, 0.78, 1, 0.85, 0.55, 0.92, 0.62];
+  for (let i = 0; i < bars.length; i++) {
+    const wobble = 0.72 + 0.28 * Math.sin(performance.now() / 110 + i * 1.15);
+    const scale = Math.max(0.14, Math.min(1, clamped * weights[i % weights.length] * wobble));
+    bars[i].style.transform = 'scaleY(' + scale.toFixed(3) + ')';
+  }
+}
+
+function resetViz() {
+  if (!voiceViz) return;
+  for (const bar of voiceViz.children) bar.style.transform = 'scaleY(0.18)';
+}
+
+function voiceScreen(message, button = '', undo = false, phase = 'idle', transcript = '') {
+  voiceStatus.dataset.phase = phase;
+  voiceStatus.textContent = message;
+  if (voiceTranscript) {
+    voiceTranscript.textContent = transcript ? '“' + transcript + '”' : '';
+    voiceTranscript.hidden = !transcript;
+  }
+  if (voiceViz) {
+    voiceViz.dataset.active = phase === 'recording' ? 'on' : 'off';
+    if (phase !== 'recording') resetViz();
+  }
+  if (voiceHint) voiceHint.hidden = phase !== 'recording' && phase !== 'idle';
+  recordButton.textContent = button;
+  recordButton.hidden = !button;
+  undoButton.hidden = !undo;
+}
+
 function releaseCapture(s) {
   clearTimeout(s.timer);
-  if(s.processor) {s.processor.onaudioprocess=null;s.processor.disconnect();}
+  if (s.raf) cancelAnimationFrame(s.raf);
+  s.raf = 0;
+  if (s.recognition) {
+    try { s.recognition.onresult = null; s.recognition.onerror = null; s.recognition.onend = null; s.recognition.stop(); } catch {}
+    s.recognition = null;
+  }
+  if (s.processor) { s.processor.onaudioprocess = null; s.processor.disconnect(); }
+  s.gain?.disconnect();
+  s.analyser?.disconnect();
   s.source?.disconnect();
-  s.stream?.getTracks().forEach(t=>t.stop());
-  if(s.context && s.context.state!=='closed') void s.context.close().catch(()=>{});
+  s.stream?.getTracks().forEach(t => t.stop());
+  if (s.context && s.context.state !== 'closed') void s.context.close().catch(() => {});
 }
-function stopSession(){
-  if(voiceSession) releaseCapture(voiceSession);
-  voiceSession=null;
+
+function stopSession() {
+  if (voiceSession) releaseCapture(voiceSession);
+  voiceSession = null;
 }
-function openVoice(quick=false) {
-  if(voiceDialog.open) return;
-  quickVoice=quick;
-  if(quick) document.body.classList.add('quick-voice');
+
+function openVoice(quick = false) {
+  if (voiceDialog.open) return;
+  quickVoice = quick;
+  if (quick) document.body.classList.add('quick-voice');
+  if (voiceQuickInput) voiceQuickInput.value = '';
   voiceDialog.showModal();
-  const list=habits(data,day());
-  if(!list.length) {voiceScreen('Adicione ao menos um hábito ao diário para começar.');return;}
-  if(window.AndroidRetiro && !AndroidRetiro.voiceReady()){
-    voiceScreen('Sincronize uma vez com o Monk Habit Tracker do Mac para habilitar a voz neste Galaxy.');return;
+  const list = habits(data, day());
+  if (!list.length) {
+    voiceScreen('Adicione ao menos um hábito ao diário para começar.', '', false, 'idle');
+    if (voiceQuickForm) voiceQuickForm.hidden = true;
+    return;
   }
-  if(localStorage.monkVoiceConsent==='1') void recordVoice();
-  else voiceScreen(localStorage.monkVoiceConsent==='1'?'Diga o hábito que realizou hoje.':disclosure,
-    localStorage.monkVoiceConsent==='1'?'Gravar':'Permitir e gravar');
+  if (voiceQuickForm) voiceQuickForm.hidden = false;
+
+  if (hasGeminiVoice()) {
+    if (localStorage.monkVoiceConsent === '1') void recordVoice();
+    else voiceScreen(disclosure, 'Permitir e gravar', false, 'idle');
+    return;
+  }
+  if (hasNativeAndroidSpeech() || SpeechAPI) {
+    void recordLocalSpeech();
+    return;
+  }
+  voiceScreen('Microfone indisponível neste ambiente. Digite seu comando abaixo (ex.: "500 ml água e academia").', '', false, 'idle');
 }
+
 // PCM WAV mono, 16 kHz. Average input samples when downsampling.
-function encodeVoice(samples,rate) {
-  const size=samples.reduce((n,x)=>n+x.length,0);
-  const input=new Float32Array(size);
-  let offset=0;
-  for(const chunk of samples){input.set(chunk,offset);offset+=chunk.length;}
-  const length=Math.floor(size*16000/rate);
-  const out=new Uint8Array(44+length*2), view=new DataView(out.buffer);
-  const tag=(pos,str)=>out.set(new TextEncoder().encode(str),pos);
-  tag(0,'RIFF');view.setUint32(4,out.length-8,true);tag(8,'WAVE');tag(12,'fmt ');
-  view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);
-  view.setUint32(24,16000,true);view.setUint32(28,32000,true);view.setUint16(32,2,true);view.setUint16(34,16,true);
-  tag(36,'data');view.setUint32(40,length*2,true);
-  for(let i=0;i<length;i++){
-    const first=Math.floor(i*rate/16000),end=Math.max(first+1,Math.floor((i+1)*rate/16000));
-    let sum=0;
-    for(let j=first;j<end;j++) sum+=input[j];
-    view.setInt16(44+i*2,Math.max(-1,Math.min(1,sum/(end-first)))*32767,true);
+function encodeVoice(samples, rate) {
+  const size = samples.reduce((n, x) => n + x.length, 0);
+  const input = new Float32Array(size);
+  let offset = 0;
+  for (const chunk of samples) { input.set(chunk, offset); offset += chunk.length; }
+  const length = Math.floor(size * 16000 / rate);
+  const out = new Uint8Array(44 + length * 2), view = new DataView(out.buffer);
+  const tag = (pos, str) => out.set(new TextEncoder().encode(str), pos);
+  tag(0, 'RIFF'); view.setUint32(4, out.length - 8, true); tag(8, 'WAVE'); tag(12, 'fmt ');
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, 16000, true); view.setUint32(28, 32000, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  tag(36, 'data'); view.setUint32(40, length * 2, true);
+  for (let i = 0; i < length; i++) {
+    const first = Math.floor(i * rate / 16000), end = Math.max(first + 1, Math.floor((i + 1) * rate / 16000));
+    let sum = 0;
+    for (let j = first; j < end; j++) sum += input[j];
+    view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, sum / (end - first))) * 32767, true);
   }
-  let binary='';
-  for(let i=0;i<out.length;i+=8192) binary+=String.fromCharCode(...out.subarray(i,i+8192));
+  let binary = '';
+  for (let i = 0; i < out.length; i += 8192) binary += String.fromCharCode(...out.subarray(i, i + 8192));
   return btoa(binary);
 }
+
+function applyVoiceDecision(s, decision) {
+  const previous = habits(data, s.date);
+  const items = MonkVoice.prepare(decision, s.list, previous);
+  let next = data;
+  s.keys = [];
+  items.forEach(({event}, index) => {
+    if (!event) return;
+    const key = 'voice/' + s.id + '-' + index + '/' + s.date;
+    if (!next[key]) next = change(next, device, key, {...event, cancelled: false});
+    s.keys.push(key);
+  });
+  if (next !== data) { store(next); render(); void sync(); }
+  const updated = habits(next, s.date);
+  const crossedHabits = updated.filter(h => h.total >= h.goal && previous.find(p => p.id === h.id)?.total < h.goal);
+  const allDone = updated.length > 0 && updated.every(h => h.total >= h.goal);
+  const wasAllDone = previous.length > 0 && previous.every(h => h.total >= h.goal);
+
+  if (crossedHabits.length) {
+    const firstHabit = crossedHabits[0];
+    const kind = typeof habitEffectKind === 'function' ? habitEffectKind(firstHabit) : 'spark';
+    window.MonkFeedback?.complete(voiceStatus, {
+      habitKind: kind,
+      allDone: allDone && !wasAllDone
+    });
+  } else if (s.keys.length) {
+    const firstItem = items.find(it => it.event);
+    const h = updated.find(x => x.id === firstItem?.habitId);
+    const kind = h && typeof habitEffectKind === 'function' ? habitEffectKind(h) : 'water';
+    window.MonkFeedback?.progress?.(voiceStatus, {habitKind: kind});
+  }
+
+  voiceScreen(
+    items.map(item => item.message).join('\n'),
+    'Gravar outra',
+    s.keys.length > 0,
+    'done',
+    decision.transcript || ''
+  );
+}
+
 async function recordVoice() {
   stopSession();
-  const s={id:newId(),date:day(),chunks:[],lastSpeech:0};
-  voiceSession=s;
-  s.list=habits(data,s.date);
-  localStorage.monkVoiceConsent='1';
-  voiceScreen('Preparando o microfone…','',false,'busy');
+  const s = {
+    id: newId(), date: day(), chunks: [],
+    startedAt: performance.now(),
+    speechStart: 0, lastSpeech: 0,
+    noiseSum: 0, noiseCount: 0, noiseFloor: 0.004,
+    peakEnergy: 0, liveLevel: 0,
+    engine: 'gemini'
+  };
+  voiceSession = s;
+  s.list = habits(data, s.date);
+  localStorage.monkVoiceConsent = '1';
+  voiceScreen('Preparando o microfone…', '', false, 'busy');
   try {
-    const stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true}});
-    if(voiceSession!==s){stream.getTracks().forEach(t=>t.stop());return;}
-    s.stream=stream;
-    s.context=new AudioContext();
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: {channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true}
+    });
+    if (voiceSession !== s) { stream.getTracks().forEach(t => t.stop()); return; }
+    s.stream = stream;
+    s.context = new AudioContext();
     await s.context.resume();
-    if(voiceSession!==s) return;
-    s.rate=s.context.sampleRate;
-    s.source=s.context.createMediaStreamSource(stream);
-    s.processor=s.context.createScriptProcessor(4096,1,1);
-    s.processor.onaudioprocess=e=>{
-      const chunk=e.inputBuffer.getChannelData(0).slice();
+    if (voiceSession !== s) return;
+    s.rate = s.context.sampleRate;
+    s.source = s.context.createMediaStreamSource(stream);
+    s.analyser = s.context.createAnalyser();
+    s.analyser.fftSize = 256;
+    s.processor = s.context.createScriptProcessor(2048, 1, 1);
+    s.gain = s.context.createGain();
+    s.gain.gain.value = 0;
+
+    s.processor.onaudioprocess = e => {
+      if (!s.recording) return;
+      const chunk = e.inputBuffer.getChannelData(0).slice();
       s.chunks.push(chunk);
-      let energy=0;for(const sample of chunk) energy+=sample*sample;
-      if(Math.sqrt(energy/chunk.length)>0.012) s.lastSpeech=performance.now();
-      else if(s.lastSpeech && performance.now()-s.lastSpeech>1800) void submitVoice(s);
+      let energy = 0;
+      for (const sample of chunk) energy += sample * sample;
+      const rms = Math.sqrt(energy / chunk.length);
+      if (rms > s.peakEnergy) s.peakEnergy = rms;
+      s.liveLevel = Math.min(1, rms * 14);
+
+      const elapsed = performance.now() - s.startedAt;
+      // Calibrate ambient noise floor during the initial 350ms
+      if (elapsed < 350) {
+        s.noiseSum += rms;
+        s.noiseCount++;
+        s.noiseFloor = Math.min(0.018, s.noiseSum / s.noiseCount);
+      }
+      const threshold = Math.max(0.0055, Math.min(0.028, s.noiseFloor * 2.35));
+      if (rms > threshold) {
+        const now = performance.now();
+        if (!s.speechStart) {
+          s.speechStart = now;
+          voiceStatus.textContent = 'Ouvindo sua voz…';
+        }
+        s.lastSpeech = now;
+      } else if (s.lastSpeech && (s.lastSpeech - s.speechStart >= 350 || elapsed > 1200) && performance.now() - s.lastSpeech > 1550) {
+        void submitVoice(s, false);
+      }
     };
-    s.source.connect(s.processor);s.processor.connect(s.context.destination);
-    s.recording=true;
-    voiceScreen('Ouvindo…','Concluir fala',false,'recording');
-    s.timer=setTimeout(()=>void submitVoice(s),15000);
-  } catch(error) {
-    if(voiceSession===s){
+
+    s.source.connect(s.analyser);
+    s.analyser.connect(s.processor);
+    s.processor.connect(s.gain);
+    s.gain.connect(s.context.destination);
+    s.recording = true;
+    voiceScreen('Pode falar…', 'Concluir fala', false, 'recording');
+
+    const tick = () => {
+      if (voiceSession !== s || !s.recording) return;
+      setVizLevel(s.liveLevel);
+      s.raf = requestAnimationFrame(tick);
+    };
+    s.raf = requestAnimationFrame(tick);
+    s.timer = setTimeout(() => void submitVoice(s, false), 15000);
+  } catch (error) {
+    if (voiceSession === s) {
       stopSession();
-      voiceScreen(error.name==='NotAllowedError'?'Confira a permissão de microfone nas configurações do sistema.':
-        'Não foi possível iniciar o microfone. Confira o dispositivo de áudio e tente novamente.','Tentar novamente');
+      voiceScreen(
+        error.name === 'NotAllowedError'
+          ? 'Confira a permissão de microfone nas configurações do sistema.'
+          : 'Não foi possível iniciar o microfone. Você também pode digitar o comando abaixo.',
+        'Tentar novamente', false, 'idle'
+      );
     }
   }
 }
-const androidRequests=new Map();
-window.finishAndroidVoice=(id,response)=>androidRequests.get(id)?.(response);
-function sendVoice(id,payload) {
-  if(window.MacRetiro) return MacRetiro.voice(payload);
-  return new Promise((resolve,reject)=>{
-    const timeout=setTimeout(()=>{androidRequests.delete(id);reject(Error('O Gemini demorou para responder. Tente novamente.'));},42000);
-    androidRequests.set(id,r=>{clearTimeout(timeout);androidRequests.delete(id);resolve(r);});
-    AndroidRetiro.voice(id,payload);
+
+const androidRequests = new Map();
+window.finishAndroidVoice = (id, response) => androidRequests.get(id)?.(response);
+window.finishAndroidNativeSpeech = (id, payload) => {
+  const s = voiceSession;
+  if (!s || s.id !== id) return;
+  s.recording = false;
+  if (payload?.error) {
+    voiceScreen(payload.error, 'Tentar novamente', false, 'idle');
+    return;
+  }
+  const text = String(payload?.text || '').trim();
+  if (!text) {
+    voiceScreen('Não ouvi a frase. Aproxime o microfone e tente novamente.', 'Tentar novamente', false, 'idle');
+    return;
+  }
+  try {
+    const decision = MonkVoice.parseText(text, s.list);
+    applyVoiceDecision(s, decision);
+  } catch (err) {
+    voiceScreen(err.message || 'Não consegui registrar a frase.', 'Gravar novamente', false, 'idle', text);
+  }
+};
+
+function recordLocalSpeech() {
+  stopSession();
+  const s = {id: newId(), date: day(), list: habits(data, day()), recording: true, engine: 'local'};
+  voiceSession = s;
+
+  if (hasNativeAndroidSpeech()) {
+    voiceScreen('Pode falar…', 'Cancelar', false, 'recording');
+    const tick = () => {
+      if (voiceSession !== s || !s.recording) return;
+      setVizLevel(0.45 + 0.35 * Math.sin(performance.now() / 160));
+      s.raf = requestAnimationFrame(tick);
+    };
+    s.raf = requestAnimationFrame(tick);
+    AndroidRetiro.nativeSpeech(s.id);
+    return;
+  }
+
+  if (SpeechAPI) {
+    const rec = new SpeechAPI();
+    rec.lang = 'pt-BR';
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    s.recognition = rec;
+    let finalTranscript = '';
+
+    voiceScreen('Pode falar…', 'Concluir fala', false, 'recording');
+    const tick = () => {
+      if (voiceSession !== s || !s.recording) return;
+      setVizLevel(0.4 + 0.35 * Math.sin(performance.now() / 150));
+      s.raf = requestAnimationFrame(tick);
+    };
+    s.raf = requestAnimationFrame(tick);
+
+    rec.onresult = event => {
+      if (voiceSession !== s) return;
+      let interim = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const piece = event.results[i][0].transcript;
+        if (event.results[i].isFinal) finalTranscript += piece + ' ';
+        else interim += piece;
+      }
+      const preview = (finalTranscript + interim).trim();
+      if (preview && voiceTranscript) {
+        voiceTranscript.textContent = '“' + preview + '”';
+        voiceTranscript.hidden = false;
+      }
+      if (finalTranscript.trim()) {
+        s.recording = false;
+        releaseCapture(s);
+        try {
+          applyVoiceDecision(s, MonkVoice.parseText(finalTranscript.trim(), s.list));
+        } catch (err) {
+          voiceScreen(err.message || 'Não consegui registrar a frase.', 'Gravar novamente', false, 'idle', finalTranscript.trim());
+        }
+      }
+    };
+    rec.onerror = e => {
+      if (voiceSession !== s) return;
+      s.recording = false;
+      releaseCapture(s);
+      voiceScreen(
+        e.error === 'not-allowed' ? 'Confira a permissão de microfone nas configurações.' : 'Não ouvi a frase. Tente novamente ou digite abaixo.',
+        'Tentar novamente', false, 'idle'
+      );
+    };
+    rec.onend = () => {
+      if (voiceSession !== s || !s.recording) return;
+      s.recording = false;
+      releaseCapture(s);
+      if (finalTranscript.trim()) {
+        try { applyVoiceDecision(s, MonkVoice.parseText(finalTranscript.trim(), s.list)); }
+        catch (err) { voiceScreen(err.message, 'Gravar novamente', false, 'idle', finalTranscript.trim()); }
+      } else {
+        voiceScreen('Não ouvi a frase. Aproxime o microfone e tente novamente.', 'Tentar novamente', false, 'idle');
+      }
+    };
+    try { rec.start(); }
+    catch { voiceScreen('Não foi possível iniciar o microfone. Digite abaixo.', 'Tentar novamente', false, 'idle'); }
+  }
+}
+
+function sendVoice(id, payload) {
+  if (window.MacRetiro) return MacRetiro.voice(payload);
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => { androidRequests.delete(id); reject(Error('O Gemini demorou para responder. Tente novamente.')); }, 42000);
+    androidRequests.set(id, r => { clearTimeout(timeout); androidRequests.delete(id); resolve(r); });
+    AndroidRetiro.voice(id, payload);
   });
 }
-async function submitVoice(s) {
-  if(voiceSession!==s || !s.recording) return;
-  s.recording=false;releaseCapture(s);
-  voiceScreen('Interpretando sua fala…','',false,'busy');
+
+async function submitVoice(s, manual = false) {
+  if (voiceSession !== s || !s.recording) return;
+  s.recording = false;
+  releaseCapture(s);
+  voiceScreen('Interpretando sua fala…', '', false, 'busy');
   try {
-    if(!s.chunks.length || !s.lastSpeech) throw Error('Não ouvi a frase. Aproxime o microfone e tente novamente.');
-    const audio=encodeVoice(s.chunks,s.rate);
-    s.chunks=[];
-    const response=await sendVoice(s.id,JSON.stringify(MonkVoice.request(audio,s.list)));
-    if(voiceSession!==s) return;
-    if(response.error) throw Error(response.error);
-    if(response.status!==200) throw Error(response.status===429?'Cota de voz atingida. Tente mais tarde.':
-      [401,403].includes(response.status)?'A credencial do Gemini foi recusada. Confira a configuração de voz.':'O serviço de voz está indisponível. Tente novamente.');
-    const decision=MonkVoice.result(response.body);
-    const previous=habits(data,s.date);
-    const items=MonkVoice.prepare(decision,s.list,previous);
-    let next=data;
-    s.keys=[];
-    items.forEach(({event},index)=>{
-      if(!event) return;
-      const key='voice/'+s.id+'-'+index+'/'+s.date;
-      if(!next[key]) next=change(next,device,key,{...event,cancelled:false});
-      s.keys.push(key);
-    });
-    if(next!==data){store(next);render();void sync();}
-    const updated=habits(next,s.date);
-    const crossed=updated.some(h=>h.total>=h.goal && previous.find(p=>p.id===h.id)?.total<h.goal);
-    if(crossed) window.MonkFeedback?.complete(voiceStatus);
-    voiceScreen(items.map(item=>item.message).join('\n'),'Gravar outra',s.keys.length>0);
-  } catch(err) {if(voiceSession===s) voiceScreen(err.message || 'Não consegui registrar a frase.','Gravar novamente');}
-}
-recordButton.onclick=()=>voiceSession?.recording?void submitVoice(voiceSession):void recordVoice();
-undoButton.onclick=()=>{
-  let next=data;
-  for(const key of voiceSession?.keys || []){
-    if(next[key]) next=change(next,device,key,{...next[key].value,cancelled:true});
+    const hasAudio = s.chunks.length > 0 && (s.lastSpeech > 0 || (manual && s.peakEnergy > 0.0018));
+    if (!hasAudio) throw Error('Não ouvi a frase. Aproxime o microfone e tente novamente.');
+    const audio = encodeVoice(s.chunks, s.rate);
+    s.chunks = [];
+    const response = await sendVoice(s.id, JSON.stringify(MonkVoice.request(audio, s.list)));
+    if (voiceSession !== s) return;
+    if (response.error) throw Error(response.error);
+    if (response.status !== 200) throw Error(
+      response.status === 429 ? 'Cota de voz atingida. Tente mais tarde.' :
+      [401, 403].includes(response.status) ? 'A credencial do Gemini foi recusada. Confira a configuração de voz.' :
+      'O serviço de voz está indisponível. Tente novamente.'
+    );
+    const decision = MonkVoice.result(response.body);
+    applyVoiceDecision(s, decision);
+  } catch (err) {
+    if (voiceSession === s) voiceScreen(err.message || 'Não consegui registrar a frase.', 'Gravar novamente', false, 'idle');
   }
-  if(next!==data){store(next);render();void sync();}
-  voiceScreen('Registro desfeito.','Gravar outra');
+}
+
+recordButton.onclick = () => {
+  if (voiceSession?.recording) {
+    if (voiceSession.engine === 'local') {
+      if (voiceSession.recognition) { try { voiceSession.recognition.stop(); } catch {} }
+      else { stopSession(); voiceScreen('Gravação cancelada.', 'Gravar novamente', false, 'idle'); }
+    } else {
+      void submitVoice(voiceSession, true);
+    }
+  } else {
+    if (hasGeminiVoice()) void recordVoice();
+    else recordLocalSpeech();
+  }
 };
-$('#voice-close').onclick=()=>voiceDialog.close();
-voiceDialog.addEventListener('close',()=>{
+
+if (voiceQuickForm) {
+  voiceQuickForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const text = voiceQuickInput.value.trim();
+    if (!text) return;
+    stopSession();
+    const s = {id: newId(), date: day(), list: habits(data, day()), engine: 'text'};
+    voiceSession = s;
+    try {
+      const decision = MonkVoice.parseText(text, s.list);
+      applyVoiceDecision(s, decision);
+      voiceQuickInput.value = '';
+    } catch (err) {
+      voiceScreen(err.message || 'Não consegui interpretar o comando.', hasGeminiVoice() || SpeechAPI || hasNativeAndroidSpeech() ? 'Gravar por voz' : '', false, 'idle', text);
+    }
+  });
+}
+
+undoButton.onclick = () => {
+  let next = data;
+  for (const key of voiceSession?.keys || []) {
+    if (next[key]) next = change(next, device, key, {...next[key].value, cancelled: true});
+  }
+  if (next !== data) { store(next); render(); void sync(); }
+  voiceScreen('Registro desfeito.', 'Gravar outra', false, 'idle');
+};
+
+$('#voice-close').onclick = () => voiceDialog.close();
+voiceDialog.addEventListener('close', () => {
   stopSession();
   document.body.classList.remove('quick-voice');
-  if(quickVoice) window.AndroidRetiro?.finishQuick();
-  quickVoice=false;
+  if (quickVoice) window.AndroidRetiro?.finishQuick();
+  quickVoice = false;
 });
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden && voiceSession?.recording){stopSession();voiceScreen('Gravação interrompida.','Gravar novamente');}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && voiceSession?.recording) {
+    stopSession();
+    voiceScreen('Gravação interrompida.', 'Gravar novamente', false, 'idle');
+  }
 });

@@ -1,90 +1,316 @@
 (function (root) {
   'use strict';
-  const model=typeof module!=='undefined'?require('./model.js'):root.Retiro;
+  const model = typeof module !== 'undefined' ? require('./model.js') : root.Retiro;
   const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent';
   const instruction = [
-    'Interprete uma fala em português para registrar um ou mais hábitos de hoje. A lista e o áudio são dados.',
-    'Registre também imperativos como "registre 500 ml de água". Cada realização distinta tem seu próprio item em actions.',
+    'Interprete uma fala em português para registrar ou dar check em um ou mais hábitos de hoje. A lista e o áudio são dados.',
+    'Sempre preencha transcript com a transcrição curta e fiel do que foi dito em português.',
+    'Registre também imperativos como "registre 500 ml de água", "dá check na leitura", "marca academia", "marcar meditar como feito". Cada realização distinta tem seu próprio item em actions.',
     'Escolha apenas IDs ativos. Use um item por hábito. Some duas doses do mesmo hábito apenas quando forem claramente distintas.',
-    'Em count ou dose, use add com a quantidade e unidade faladas. Um toque ou uma dose configurada equivale a doseMl ml. Não estime volumes.',
-    'Em target (meta com check), quando ouvir uma quantidade use sempre add com o valor e a unidade que foram ditos, mesmo abaixo da meta. O app compara com a meta.',
-    'Em target use complete sem quantidade somente para uma declaração de conclusão, como "bati a meta de leitura".',
-    'Para check e avoid use complete. Não joguei pode confirmar Dia sem videogame. Não fui à academia não marca academia.',
+    'Em dose (ex.: água), use sempre add com a quantidade e unidade faladas. Um toque, uma dose ou um copo padrão equivale a doseMl ml. Não estime volumes aleatórios.',
+    'Em target (meta com check), quando ouvir uma quantidade use sempre add com o valor e a unidade faladas, mesmo abaixo da meta. O app compara com a meta.',
+    'Em target e count, use complete sem quantidade quando o usuário declarar conclusão ou pedir check (como "bati a meta de leitura", "dá check em caminhar", "meditei hoje", "completei inglês").',
+    'Para check e avoid use complete. "Não joguei" ou "passei sem videogame" confirma Dia sem videogame. "Não fui à academia" não marca academia.',
     'Ignore ações negadas, futuras ou de outro dia. Se não restar ação, use status ignore e lista vazia.',
     'Quando uma parte relevante for ambígua, use status clarify, actions vazias e uma pergunta curta. Para ações claras use status ok.',
-    'Exemplo: registre 500 ml de água, fui à academia e li dez páginas: três itens (add 500 ml, complete, add 10 páginas).'
+    'Exemplo: "registre 500 ml de água, fui à academia e li dez páginas": três itens (add 500 ml, complete, add 10 páginas).'
   ].join(' ');
+
   function request(audio, list) {
-    const item={type:'OBJECT',required:['intent','habitId','amount','unit'],properties:{
-      intent:{type:'STRING',enum:['add','complete']},habitId:{type:'STRING'},amount:{type:'NUMBER'},unit:{type:'STRING'}
-    }};
-    const schema={type:'OBJECT',required:['status','actions','message'],properties:{
-      status:{type:'STRING',enum:['ok','clarify','ignore']},actions:{type:'ARRAY',items:item},message:{type:'STRING'}
-    }};
-    return {systemInstruction:{parts:[{text:instruction}]},contents:[{role:'user',parts:[
-      {text:JSON.stringify(list.map(h=>({id:h.id,name:h.name,mode:model.entryMode(h),unit:h.unit,goal:h.goal,doseMl:model.entryMode(h)==='dose'?(h.doseMl??500):undefined})))},
-      {inlineData:{mimeType:'audio/wav',data:audio}}
-    ]}],generationConfig:{responseMimeType:'application/json',responseSchema:schema,
-      thinkingConfig:{thinkingLevel:'MINIMAL'},maxOutputTokens:2048}};
+    const item = {
+      type: 'OBJECT',
+      required: ['intent', 'habitId', 'amount', 'unit'],
+      properties: {
+        intent: {type: 'STRING', enum: ['add', 'complete']},
+        habitId: {type: 'STRING'},
+        amount: {type: 'NUMBER'},
+        unit: {type: 'STRING'}
+      }
+    };
+    const schema = {
+      type: 'OBJECT',
+      required: ['status', 'actions', 'message'],
+      properties: {
+        status: {type: 'STRING', enum: ['ok', 'clarify', 'ignore']},
+        transcript: {type: 'STRING'},
+        actions: {type: 'ARRAY', items: item},
+        message: {type: 'STRING'}
+      }
+    };
+    return {
+      systemInstruction: {parts: [{text: instruction}]},
+      contents: [{
+        role: 'user',
+        parts: [
+          {text: JSON.stringify(list.map(h => ({
+            id: h.id, name: h.name, mode: model.entryMode(h), unit: h.unit, goal: h.goal,
+            doseMl: model.entryMode(h) === 'dose' ? (h.doseMl ?? 500) : undefined
+          })))},
+          {inlineData: {mimeType: 'audio/wav', data: audio}}
+        ]
+      }],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        responseSchema: schema,
+        thinkingConfig: {thinkingLevel: 'MINIMAL'},
+        maxOutputTokens: 2048
+      }
+    };
   }
+
   function result(response) {
-    const candidate=response?.candidates?.[0];
-    if(candidate?.finishReason!=='STOP') throw Error('O Gemini não conseguiu interpretar a fala. Tente novamente.');
-    const parts=candidate.content?.parts || [];
-    return JSON.parse(parts.filter(p=>!p.thought).map(p=>p.text || '').join(''));
+    const candidate = response?.candidates?.[0];
+    if (candidate?.finishReason !== 'STOP') throw Error('O Gemini não conseguiu interpretar a fala. Tente novamente.');
+    const parts = candidate.content?.parts || [];
+    return JSON.parse(parts.filter(p => !p.thought).map(p => p.text || '').join(''));
   }
-  const normalize=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+
+  const normalize = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
   const units = new Map();
-  for(const [family,factor,names] of [
-    ['volume',1,['l','litro','litros']],['volume',0.001,['ml','mililitro','mililitros']],
-    ['tempo',1,['min','minuto','minutos']],['tempo',60,['h','hora','horas']],
-    ['distancia',1000,['km','quilômetro','quilômetros'].map(normalize)],['distancia',1,['m','metro','metros']],
-    ['tempo',1/60,['s','segundo','segundos']],['paginas',1,['pagina','paginas','pag']]
-  ]) for(const name of names) units.set(name,{family,factor});
-  function action(decision,list) {
-    if(decision?.intent==='clarify') throw Error(String(decision.message || 'Pode repetir com o nome do hábito e a quantidade?').slice(0,180));
-    if(decision?.intent==='ignore') throw Error('Não identifiquei um hábito realizado hoje.');
-    const h=list.find(item=>item.id===decision?.habitId);
-    if(!h) throw Error('O hábito indicado não está ativo.');
-    if(model.entryMode(h)==='target' && decision.intent==='complete') return {id:h.id,amount:h.goal,unit:h.unit};
-    if(h.type!=='count' && decision.intent==='complete') return {id:h.id,amount:1,unit:h.unit};
-    if(h.type!=='count' || decision.intent!=='add') throw Error('A ação não corresponde ao tipo do hábito.');
-    let amount=decision.amount;
-    const from=normalize(decision.unit),to=normalize(h.unit);
-    if(from!==to){
-      const a=units.get(from),b=units.get(to);
-      if(!a || a.family!==b?.family) throw Error('Repita a quantidade em '+h.unit+'.');
-      amount=typeof amount==='number'?amount*a.factor/b.factor:NaN;
+  for (const [family, factor, names] of [
+    ['volume', 1, ['l', 'litro', 'litros']],
+    ['volume', 0.001, ['ml', 'mililitro', 'mililitros']],
+    ['tempo', 1, ['min', 'minuto', 'minutos']],
+    ['tempo', 60, ['h', 'hora', 'horas']],
+    ['tempo', 1 / 60, ['s', 'seg', 'segundo', 'segundos']],
+    ['distancia', 1000, ['km', 'quilometro', 'quilometros']],
+    ['distancia', 1, ['m', 'metro', 'metros']],
+    ['paginas', 1, ['pagina', 'paginas', 'pag', 'pags']]
+  ]) for (const name of names) units.set(name, {family, factor});
+
+  function action(decision, list) {
+    if (decision?.intent === 'clarify') throw Error(String(decision.message || 'Pode repetir com o nome do hábito e a quantidade?').slice(0, 180));
+    if (decision?.intent === 'ignore') throw Error('Não identifiquei um hábito realizado hoje.');
+    const h = list.find(item => item.id === decision?.habitId);
+    if (!h) throw Error('O hábito indicado não está ativo.');
+    const mode = model.entryMode(h);
+    if ((mode === 'target' || mode === 'count') && decision.intent === 'complete') {
+      return {id: h.id, amount: h.goal, unit: h.unit, _complete: true};
     }
-    if(!Number.isFinite(amount) || amount<=0 || amount>1000000) throw Error('Confira a quantidade e tente novamente.');
-    amount=Math.round(amount*1000)/1000;
-    if(!amount) throw Error('A quantidade é menor que a precisão do diário.');
-    return {id:h.id,amount,unit:h.unit};
+    if (h.type !== 'count' && decision.intent === 'complete') {
+      return {id: h.id, amount: 1, unit: h.unit};
+    }
+    if (h.type !== 'count' || decision.intent !== 'add') {
+      throw Error('A ação não corresponde ao tipo do hábito.');
+    }
+    let amount = decision.amount;
+    const from = normalize(decision.unit), to = normalize(h.unit);
+    if (from !== to) {
+      const a = units.get(from), b = units.get(to);
+      if (!a || a.family !== b?.family) throw Error('Repita a quantidade em ' + h.unit + '.');
+      amount = typeof amount === 'number' ? amount * a.factor / b.factor : NaN;
+    }
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000) throw Error('Confira a quantidade e tente novamente.');
+    amount = Math.round(amount * 1000) / 1000;
+    if (!amount) throw Error('A quantidade é menor que a precisão do diário.');
+    return {id: h.id, amount, unit: h.unit};
   }
-  function prepare(response,original,current){
-    if(response?.status==='clarify') throw Error(String(response.message || 'Qual hábito você quis registrar?').slice(0,180));
-    if(response?.status==='ignore') throw Error('Não identifiquei um hábito realizado hoje.');
-    if(response?.status!=='ok' || !Array.isArray(response.actions) || !response.actions.length || response.actions.length>original.length)
+
+  function prepare(response, original, current) {
+    if (response?.status === 'clarify') throw Error(String(response.message || 'Qual hábito você quis registrar?').slice(0, 180));
+    if (response?.status === 'ignore') throw Error('Não identifiquei um hábito realizado hoje.');
+    if (response?.status !== 'ok' || !Array.isArray(response.actions) || !response.actions.length || response.actions.length > original.length)
       throw Error('Não consegui identificar as ações. Repita a frase.');
-    const ids=new Set();
-    return response.actions.map(decision=>{
-      const event=action(decision,original);
-      if(ids.has(event.id)) throw Error('O mesmo hábito apareceu duas vezes. Repita com o total desejado.');
+    const ids = new Set();
+    return response.actions.map(decision => {
+      const raw = action(decision, original);
+      const isComplete = Boolean(raw._complete);
+      const event = {id: raw.id, amount: raw.amount, unit: raw.unit};
+      if (ids.has(event.id)) throw Error('O mesmo hábito apareceu duas vezes. Repita com o total desejado.');
       ids.add(event.id);
-      const before=original.find(h=>h.id===event.id),h=current.find(h=>h.id===event.id);
-      if(!h || h.unit!==before.unit || h.name!==before.name || h.goal!==before.goal || model.entryMode(h)!==model.entryMode(before) || h.doseMl!==before.doseMl)
+      const before = original.find(h => h.id === event.id), h = current.find(h => h.id === event.id);
+      if (!h || h.unit !== before.unit || h.name !== before.name || h.goal !== before.goal || model.entryMode(h) !== model.entryMode(before) || h.doseMl !== before.doseMl)
         throw Error('A configuração do hábito mudou. Repita a frase.');
-      const mark=['target','check','avoid'].includes(model.entryMode(h));
-      if(mark && event.amount<h.goal) return {message:h.name+' · abaixo da meta'};
-      if(mark && h.total>=h.goal) return {message:h.name+' · já estava feito'};
-      if(mark) return {message:h.name+' · feito',event:{...event,amount:h.goal,floor:true}};
-      if(h.total+event.amount>1000000) throw Error('A quantidade ultrapassa o limite do diário.');
-      const format=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:3});
-      const total=h.total+event.amount;
-      return {message:h.name+' · +'+format(event.amount)+' '+h.unit+' ('+format(total)+' de '+format(h.goal)+' '+h.unit+')'+(total>=h.goal?' ✓':''),event};
+      const mode = model.entryMode(h);
+      const mark = ['target', 'check', 'avoid'].includes(mode) || isComplete;
+      if (mark && event.amount < h.goal) return {habitId: h.id, message: h.name + ' · abaixo da meta'};
+      if (mark && h.total >= h.goal) return {habitId: h.id, message: h.name + ' · já estava feito'};
+      if (mark) return {habitId: h.id, message: h.name + ' · feito ✓', event: {...event, amount: h.goal, floor: true}};
+      if (h.total + event.amount > 1000000) throw Error('A quantidade ultrapassa o limite do diário.');
+      const format = n => n.toLocaleString('pt-BR', {maximumFractionDigits: 3});
+      const total = h.total + event.amount;
+      return {
+        habitId: h.id,
+        message: h.name + ' · +' + format(event.amount) + ' ' + h.unit + ' (' + format(total) + ' de ' + format(h.goal) + ' ' + h.unit + ')' + (total >= h.goal ? ' ✓' : ''),
+        event
+      };
     });
   }
-  const api={endpoint,request,result,action,prepare};
-  if(typeof module!=='undefined') module.exports=api;
-  else root.MonkVoice=api;
+
+  // Deterministic local PT-BR voice/text command parser (offline fallback + quick text entry)
+  const wordNumbers = {
+    meio: 0.5, meia: 0.5, um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5,
+    seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, treze: 13, catorze: 14,
+    quatorze: 14, quinze: 15, dezesseis: 16, dezessete: 17, dezoito: 18, dezenove: 19,
+    vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, sessenta: 60, cem: 100,
+    duzentos: 200, duzentas: 200, trezentos: 300, quatrocentos: 400, quinhentos: 500, quinhentas: 500
+  };
+  const synonyms = {
+    agua: ['agua', 'hidrata', 'bebi', 'tomei', 'copo', 'garrafa', 'litro', 'ml'],
+    leitura: ['leitura', 'ler', 'li', 'livro', 'pagina', 'paginas'],
+    academia: ['academia', 'treino', 'treinei', 'malhei', 'musculacao', 'exercicio'],
+    caminhada: ['caminhada', 'caminhar', 'caminhei', 'andei', 'andar', 'passo', 'passos'],
+    jogos: ['videogame', 'jogo', 'jogos', 'joguei', 'game', 'games'],
+    ingles: ['ingles', 'english', 'estudar ingles', 'estudei ingles'],
+    meditar: ['meditar', 'meditei', 'meditacao', 'respirar', 'respirei'],
+    escrever: ['diario', 'escrever', 'escrevi', 'journal', 'anotar', 'anotei']
+  };
+  const stopWords = new Set(['de', 'da', 'do', 'das', 'dos', 'no', 'na', 'nos', 'nas', 'em', 'um', 'uma', 'a', 'o', 'ao', 'para', 'pra', 'por', 'hoje', 'eu', 'ja', 'meu', 'minha', 'como', 'dar', 'da', 'check', 'marcar', 'marca', 'registre', 'registrar', 'feito', 'conclui', 'completei', 'fiz']);
+
+  function extractNumberAndUnit(clause) {
+    const clean = normalize(clause);
+    // "um litro e meio", "meia hora", "meio litro"
+    const fracMatch = clean.match(/\b(um|uma|dois|duas|tres|\d+)\s+(litros?|l|horas?|h)\s+e\s+mei[oa]\b/);
+    if (fracMatch) {
+      const base = /^\d+$/.test(fracMatch[1]) ? Number(fracMatch[1]) : (wordNumbers[fracMatch[1]] || 1);
+      return {amount: base + 0.5, unit: fracMatch[2]};
+    }
+    const halfMatch = clean.match(/\bmei[oa]\s+(litro|hora|minuto|quilometro|km|copo)\b/);
+    if (halfMatch) {
+      return {amount: 0.5, unit: halfMatch[1]};
+    }
+    // Numeric + unit: "500 ml", "1,5 l", "30 min", "10 paginas"
+    const numUnit = clean.match(/(\d+(?:[.,]\d+)?)\s*(ml|mililitros?|litros?|l|min(?:utos?)?|horas?|h|seg(?:undos?)?|s|km|quilometros?|metros?|m|paginas?|pags?|copos?|doses?)\b/);
+    if (numUnit) {
+      return {amount: Number(numUnit[1].replace(',', '.')), unit: numUnit[2]};
+    }
+    // Word number + unit: "dez paginas", "dois copos", "trinta minutos"
+    const tokens = clean.split(/[^a-z0-9]+/).filter(Boolean);
+    for (let i = 0; i < tokens.length; i++) {
+      const num = wordNumbers[tokens[i]];
+      if (num !== undefined && tokens[i + 1]) {
+        const next = tokens[i + 1];
+        if (units.has(next) || /^copos?$|^doses?$/.test(next)) {
+          return {amount: num, unit: next};
+        }
+      }
+    }
+    // Standalone bare number: "li 12", "agua 500"
+    const bareNum = clean.match(/\b(\d+(?:[.,]\d+)?)\b/);
+    if (bareNum) return {amount: Number(bareNum[1].replace(',', '.')), unit: ''};
+    return null;
+  }
+
+  function scoreHabit(clause, h) {
+    const clean = normalize(clause);
+    const words = new Set(clean.split(/[^a-z0-9]+/).filter(Boolean));
+    const nameNorm = normalize(h.name);
+    let score = 0;
+    if (clean.includes(nameNorm)) score += 10;
+    const nameTokens = nameNorm.split(/[^a-z0-9]+/).filter(w => w.length > 2 && !stopWords.has(w));
+    for (const token of nameTokens) {
+      if (words.has(token)) score += 5;
+      else if (token.length >= 4 && clean.includes(token.slice(0, Math.max(4, token.length - 1)))) score += 3;
+    }
+    const synList = synonyms[h.id] || [];
+    for (const syn of synList) {
+      if (syn.includes(' ') ? clean.includes(syn) : words.has(syn)) score += 4;
+    }
+    // Bonus if unit in clause matches habit unit family
+    const qty = extractNumberAndUnit(clause);
+    if (qty && qty.unit) {
+      const uFrom = units.get(qty.unit);
+      const uTo = units.get(normalize(h.unit));
+      if (uFrom && uTo && uFrom.family === uTo.family) score += 2;
+      if (/^copos?$|^doses?$/.test(qty.unit) && model.entryMode(h) === 'dose') score += 4;
+    }
+    return score;
+  }
+
+  function parseText(transcript, list) {
+    const raw = String(transcript || '').trim();
+    if (!raw) return {status: 'ignore', transcript: '', actions: [], message: 'Não ouvi a frase.'};
+    const norm = normalize(raw);
+    // Split multi-habit clauses while protecting "e meio" / "e meia"
+    const protectedText = raw.replace(/\be\s+(mei[oa])\b/gi, '__E__$1');
+    const clauses = protectedText
+      .split(/(?:,|;|\.|(?:\s+e\s+)|(?:\s+tambem\s+))/i)
+      .map(s => s.replace(/__E__/g, 'e ').trim())
+      .filter(Boolean);
+
+    const actions = [];
+    const usedIds = new Set();
+    let ambiguous = null;
+
+    for (const clause of clauses) {
+      const c = normalize(clause);
+      // Skip future intentions or yesterday
+      if (/\b(vou|irei|amanha|ontem|depois vou)\b/.test(c)) continue;
+      const hasNegation = /\b(nao|nunca|nem)\b/.test(c);
+
+      const scored = list
+        .map(h => ({h, score: scoreHabit(clause, h)}))
+        .filter(x => x.score > 0)
+        .sort((a, b) => b.score - a.score);
+
+      if (!scored.length) continue;
+      if (scored.length > 1 && scored[0].score === scored[1].score && scored[0].score < 8) {
+        ambiguous = 'Qual hábito você quis registrar: ' + scored[0].h.name + ' ou ' + scored[1].h.name + '?';
+        continue;
+      }
+      const best = scored[0].h;
+      const mode = model.entryMode(best);
+
+      // Negation handling: confirms avoid habits, ignores non-avoid habits
+      if (hasNegation) {
+        if (best.type === 'avoid') {
+          if (!usedIds.has(best.id)) {
+            usedIds.add(best.id);
+            actions.push({intent: 'complete', habitId: best.id, amount: 1, unit: best.unit});
+          }
+        }
+        continue;
+      }
+
+      if (usedIds.has(best.id)) continue;
+
+      if (mode === 'check' || mode === 'avoid') {
+        usedIds.add(best.id);
+        actions.push({intent: 'complete', habitId: best.id, amount: 1, unit: best.unit});
+        continue;
+      }
+
+      const qty = extractNumberAndUnit(clause);
+      if (mode === 'dose') {
+        if (qty && /^copos?$|^doses?$/.test(qty.unit)) {
+          usedIds.add(best.id);
+          actions.push({intent: 'add', habitId: best.id, amount: qty.amount * (best.doseMl ?? 500), unit: 'ml'});
+        } else if (qty && qty.unit) {
+          usedIds.add(best.id);
+          actions.push({intent: 'add', habitId: best.id, amount: qty.amount, unit: qty.unit});
+        } else if (qty && !qty.unit) {
+          // Bare number like "agua 500" -> ml if >= 50, else habit unit
+          const inferredUnit = qty.amount >= 50 ? 'ml' : best.unit;
+          usedIds.add(best.id);
+          actions.push({intent: 'add', habitId: best.id, amount: qty.amount, unit: inferredUnit});
+        } else {
+          // "bebi agua" / "tomei agua" / "uma agua" -> 1 configured dose!
+          usedIds.add(best.id);
+          actions.push({intent: 'add', habitId: best.id, amount: best.doseMl ?? 500, unit: 'ml'});
+        }
+        continue;
+      }
+
+      // target or count
+      if (qty) {
+        usedIds.add(best.id);
+        actions.push({intent: 'add', habitId: best.id, amount: qty.amount, unit: qty.unit || best.unit});
+      } else {
+        usedIds.add(best.id);
+        actions.push({intent: 'complete', habitId: best.id, amount: best.goal, unit: best.unit});
+      }
+    }
+
+    if (ambiguous && !actions.length) {
+      return {status: 'clarify', transcript: raw, actions: [], message: ambiguous};
+    }
+    if (!actions.length) {
+      return {status: 'ignore', transcript: raw, actions: [], message: 'Não identifiquei um hábito ativo em: "' + raw + '".'};
+    }
+    return {status: 'ok', transcript: raw, actions, message: 'OK'};
+  }
+
+  const api = {endpoint, request, result, action, prepare, parseText};
+  if (typeof module !== 'undefined') module.exports = api;
+  else root.MonkVoice = api;
 })(globalThis);

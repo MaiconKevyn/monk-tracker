@@ -8,9 +8,9 @@ The interface is in Brazilian Portuguese. The labels below match what you’ll s
 
 - **Reading and walking.** Set a goal, such as 10 pages or a 30-minute walk. Tap **Marcar** when you reach it. Tap **Feito** to undo the check.
 - **Water.** Tap **+500 ml** in the diary or on the **Monk · Água** Android home-screen widget. Six taps meet a 3 L goal. You can change the serving size under **Hábitos** or tap the daily total to correct it. The widget saves each tap while the diary is closed and the app picks it up the next time you open it.
-- **Voice.** Tap **Registrar por voz** or the Android microphone widget and say *“Registre 500 ml de água, fui à academia e li dez páginas.”* Monk adds the water and checks off the gym and reading goals. **Desfazer** reverses the changes from that recording and preserves anything you had already checked off.
+- **Voice & quick widgets.** Tap **Falar hábito**, the **Monk · Microfone rápido** widget, or the **Monk · Voz e Hábitos** home-screen panel and say *“Bebi 500 ml de água, fui à academia e li dez páginas.”* Monk adds the water, checks off the goals, shows the recognized transcript, and lets you **Desfazer** cleanly. You can also check off top habits directly from the home-screen widget or add habits in 1 tap from the inline quick-add bar.
 
-Use **Hábitos** to create your own routine and **Definir meu ciclo** to give your focus period a name and dates. **Histórico** shows a weekly or monthly view. Under **Aparência**, each device can use Monge Pixel, Órbita, or Brisa in light or dark mode.
+Use **Hábitos** to customize your routine and **Definir meu ciclo** to give your focus period a name and dates. **Histórico** shows a weekly or monthly view. Under **Aparência**, each device can use **Monge Pixel**, **Órbita**, **Brisa**, **Kintsugi**, or **Aurora** in light or dark mode, each with its own artwork, custom per-habit visual effects, and synthesized sounds.
 
 ## Run on a Mac
 

@@ -64,3 +64,37 @@ test('conclusões simultâneas da meta só contam uma vez e aceitam desmarcaçã
   const seen=contributions(both,'leitura',date,def.unit);
   assert.equal(total(change(both,'mac','log/leitura/'+date,{total:0,seen})),0);
 });
+
+test('parser local em português registra doses, metas, checks e negações',()=>{
+  const {parseText,prepare}=require('../web/voice-model.js');
+  const list=[
+    {id:'agua',name:'Beber água',type:'count',mode:'dose',goal:3,unit:'L',doseMl:500,total:1},
+    {id:'academia',name:'Ir à academia',type:'check',goal:1,unit:'vez',total:0},
+    {id:'leitura',name:'Ler um livro',type:'count',mode:'target',goal:10,unit:'páginas',total:0},
+    {id:'meditar',name:'Meditar',type:'count',mode:'count',goal:10,unit:'min',total:0},
+    {id:'jogos',name:'Dia sem videogame',type:'avoid',goal:1,unit:'dia',total:0},
+    {id:'ingles',name:'Estudar inglês',type:'count',mode:'count',goal:30,unit:'min',total:0}
+  ];
+  const multi=parseText('Bebi 500 ml de água, fui à academia e li dez páginas',list);
+  assert.equal(multi.status,'ok');
+  const items=prepare(multi,list,list);
+  assert.deepEqual(items.map(i=>i.habitId),['agua','academia','leitura']);
+  assert.deepEqual(items.map(i=>i.event.amount),[0.5,1,10]);
+
+  const checkCount=parseText('Dá check em meditar e estudei meia hora de inglês',list);
+  assert.equal(checkCount.status,'ok');
+  const countItems=prepare(checkCount,list,list);
+  assert.equal(countItems[0].event.amount,10);
+  assert.equal(countItems[0].event.floor,true);
+  assert.equal(countItems[1].event.amount,30);
+
+  const avoidConfirm=parseText('Não joguei videogame hoje e não fui à academia',list);
+  assert.equal(avoidConfirm.status,'ok');
+  assert.deepEqual(avoidConfirm.actions.map(a=>a.habitId),['jogos']);
+});
+
+test('modelo aceita ícone opcional nos hábitos e rejeita ícone inválido',()=>{
+  const ok=change({},'mac','habit/meditar/'+date,{name:'Meditar',type:'check',goal:1,unit:'vez',icon:'meditate'});
+  assert.equal(habits(ok,date)[0].icon,'meditate');
+  assert.throws(()=>change({},'mac','habit/meditar/'+date,{name:'Meditar',type:'check',goal:1,unit:'vez',icon:'invalid-icon'}));
+});

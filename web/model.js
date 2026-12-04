@@ -5,6 +5,7 @@
   const idPattern = /^[a-zA-Z0-9-]{1,64}$/;
   const text = (v, n) => typeof v === 'string' && v.trim().length > 0 && v.length <= n;
   const amount = v => Number.isFinite(v) && v >= 0 && v <= 1000000;
+  const validIcons = ['water','book','fitness','sun','meditate','journal','pause','study','moon','spark','leaf'];
   function valid(key, record) {
     if (!record || !Number.isSafeInteger(record.n) || record.n < 1 || !idPattern.test(record.device)) return false;
     const parts = key.split('/');
@@ -19,6 +20,7 @@
     return parts[0] === 'habit' && (v === null || (v && text(v.name, 80) && text(v.unit, 24) &&
       ['count','check','avoid'].includes(v.type) && amount(v.goal) && v.goal > 0 &&
       (v.mode===undefined || ['target','dose','count'].includes(v.mode)) &&
+      (v.icon===undefined || validIcons.includes(v.icon)) &&
       (v.mode!=='dose' || (volumeScale(v.unit)>0 && amount(v.doseMl) && v.doseMl>0))));
   }
   function merge(...maps) {
@@ -157,7 +159,7 @@
     }
     return count;
   }
-  const api = {merge, change, day, offset, habits, streak, contributions, entryMode, doseAmount, volumeScale, weekStart, historyPeriod, habitHistory};
+  const api = {merge, change, day, offset, habits, streak, contributions, entryMode, doseAmount, volumeScale, weekStart, historyPeriod, habitHistory, validIcons};
   if (typeof module !== 'undefined') module.exports = api;
   else root.Retiro = api;
 })(globalThis);
