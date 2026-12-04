@@ -1,0 +1,4 @@
+Monk interface sounds: pixel.wav, orbit.wav and brisa.wav
+Original waveforms synthesized for Monk Habit Tracker without third-party samples.
+Released under CC0 1.0 Universal, including the waiver and fallback license:
+https://creativecommons.org/publicdomain/zero/1.0/legalcode

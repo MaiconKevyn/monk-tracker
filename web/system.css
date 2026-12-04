@@ -1,0 +1,151 @@
+/* Shared geometry. Themes own the palette and display face in themes.css. */
+:root {
+  --space-1:.25rem; --space-2:.5rem; --space-3:.75rem; --space-4:1rem;
+  --space-5:1.5rem; --space-6:2rem; --space-7:3rem;
+  --caption:.8125rem; --body:1rem; --section:clamp(1.2rem,1.7vw,1.55rem);
+  --title:clamp(2rem,3.8vw,3.25rem); --control:2.5rem; --touch:max(48px,3rem);
+  --radius-control:6px; --radius-panel:12px; --icon:1.2rem;
+  --panel-shadow:0 2px 6px rgb(0 0 0 / .09); --flat:none;
+  --measure:86rem; --rail:12rem; --page-gutter:clamp(1.15rem,3.5vw,3.5rem);
+}
+:root[data-style="pixel"] {--radius-panel:4px;--radius-control:3px}
+:root[data-style="brisa"] {--radius-panel:15px;--radius-control:8px}
+:root[data-style="orbit"][data-theme="dark"] {
+  --paper:#101b24;--sidebar:#121f29;--surface:#192b37;--rule:#304450;
+  --accent:#adddf4;--gold:#adddf4;--actionInk:#112634;--selected:#253e4c;--selectedInk:#dcf2ff;
+}
+button,input,select {font-size:var(--body)}
+svg {width:var(--icon);height:var(--icon)}
+:root button {min-height:var(--control)}
+:root :is(.secondary,.primary,.cycle-button,.date-control,.iconbtn,input,select,nav button,.day) {
+  border-radius:var(--radius-control);box-shadow:var(--flat)
+}
+:root :is(.list,.hero,.library .suggestion,.config,.history-card) {border-radius:var(--radius-panel);box-shadow:var(--flat)}
+:root :is(.list,.hero) {overflow:hidden}
+:root h1 {font-size:var(--title);line-height:1.08}
+:root .section-head h2,:root .config h2,:root .modal-head h2,:root dialog>h2 {
+  font:600 var(--section)/1.2 system-ui,sans-serif;letter-spacing:-.025em
+}
+:root .eyebrow,:root .cycle .eyebrow {font:550 var(--caption)/1.4 system-ui,sans-serif;letter-spacing:0;text-transform:none}
+:root .eyebrow {margin-bottom:var(--space-1)}
+:root .section-head {gap:var(--space-3);align-items:baseline;margin:var(--space-5) 0 var(--space-3)}
+:root .section-head small {font:500 var(--caption)/1.4 system-ui,sans-serif}
+:root .top {margin-bottom:var(--space-5);flex-wrap:wrap}
+:root aside {border-width:1px}
+:root main {max-width:var(--measure)}
+:root .secondary {border-color:var(--rule)}
+:root .list {border:1px solid var(--rule);background:var(--surface)}
+.row {gap:var(--space-3);padding:var(--space-3) var(--space-4)}
+:root .symbol {background:none;color:var(--accent);width:1.6rem}
+.row .progressLine {margin-top:var(--space-2);height:4px;max-width:10rem}
+:root .suggestion {background:var(--surface);gap:var(--space-3);padding:var(--space-3);align-items:center}
+:root .suggestion>svg:first-child {background:transparent;color:var(--accent);width:var(--icon);height:var(--icon);padding:0}
+.suggestion small,.row small,.history-dates,.history-legend {font-size:var(--caption)}
+:root .routine-actions,.week-tools {display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap}
+.routine-actions {margin-top:var(--space-3)}
+.diary-cycle,.diary-routine,.manage-layout>section {min-width:0}
+.diary-routine>.section-head:first-child,.manage-layout>section>.section-head:first-child {margin-top:0}
+:root .hero {margin:0;background:var(--hero);border-width:1px}
+:root .cycle {padding:var(--space-4)}
+:root .cycle-dates {max-width:34ch}
+:root .cycle-button {font-size:var(--caption)}
+:root .week {display:block;border:0;padding:0;margin-top:var(--space-3);background:none}
+.week-tools strong {margin-right:auto;font-weight:550;font-size:var(--caption);font-variant-numeric:tabular-nums}
+.week-tools .iconbtn {background:transparent;border-color:transparent}
+:root .days {border-block:1px solid var(--rule);margin-top:var(--space-1);padding-block:var(--space-1);gap:0}
+:root .day {box-shadow:none}
+:root .day small {font-family:inherit;font-size:var(--caption);text-transform:none}
+:root .day b {font-family:inherit}
+:root .history-view {max-width:none}
+.history-tools,.history-cards {margin-bottom:var(--space-4)}
+:root .history-mode {background:var(--sidebar);border-color:var(--rule)}
+:root .history-card {background:var(--surface);border-color:var(--rule)}
+:root .history-legend {margin:var(--space-4) 0}
+.history-period strong {font-size:1.12rem}
+:root .config {max-width:42rem;padding:var(--space-5);border:1px solid var(--rule)}
+.config p {max-width:55ch}
+.config form {margin-top:var(--space-5)}
+.pair-values {margin:var(--space-5) 0}
+.pair-values dt {color:var(--muted);font-size:var(--caption)}
+.pair-values dd {margin:var(--space-1) 0 var(--space-4)}
+.pair-values code {display:block;border-radius:var(--radius-control)}
+.config .status:empty {display:none}
+:root dialog {width:min(30rem,calc(100% - 2rem));padding:var(--space-5);border:1px solid var(--rule);
+  border-radius:var(--radius-panel);box-shadow:var(--panel-shadow);overscroll-behavior:contain}
+:root dialog::backdrop {background:rgb(11 16 23 / .58)}
+dialog form {gap:var(--space-4)}
+dialog .modal-head {gap:var(--space-3)}
+dialog input,dialog select,.config input {width:100%;max-width:100%}
+:root dialog input:is([type="radio"],[type="checkbox"]) {width:1rem}
+#voice-status {margin:var(--space-3) 0 var(--space-5);color:var(--muted)}
+#voice-status[data-phase="recording"] {color:var(--accent);font-weight:650}
+#voice-status[data-phase="busy"]::before {content:"";display:inline-block;margin-right:var(--space-2);width:.65em;height:.65em;border:2px dotted currentColor;border-radius:50%}
+#archive-form .primary {background:var(--ink);color:var(--paper)}
+:root #notice:not(:empty) {border-radius:var(--radius-control);box-shadow:var(--panel-shadow)}
+:root h1:focus {outline:0}
+@media (hover:hover) and (pointer:fine) {
+  :root :is(nav button,.iconbtn,.secondary,.suggestion,.text-button):not(:disabled):hover {background:var(--soft);outline:0}
+}
+:root :is(button,input,select,summary):focus-visible {outline:3px solid var(--ring);outline-offset:2px}
+@media(min-width:741px) {
+  :root aside {width:var(--rail);padding:var(--space-6) var(--space-3)}
+  :root main {margin-left:var(--rail);padding:var(--space-6) var(--page-gutter) var(--space-7)}
+  .history-tools {display:grid;grid-template-columns:minmax(11rem,16rem) 1fr;align-items:center;gap:var(--space-6)}
+  .history-period {justify-self:end;min-width:min(100%,18rem);margin:0}
+  .history-cards {grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr))}
+  .diary-routine {margin-top:var(--space-5)}
+}
+@media(min-width:1050px) {
+  .diary-layout,.manage-layout {display:grid;grid-template-columns:minmax(18rem,.9fr) minmax(20rem,1.1fr);gap:var(--space-6);align-items:start}
+  .diary-routine {margin:0}
+  .diary-cycle .hero {grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr)}
+  .manage-layout {grid-template-columns:1fr 1fr}
+}
+@media(max-width:740px) {
+  :root aside {padding:var(--space-2) var(--space-4)}
+  :root main {padding:var(--space-5) var(--space-4) calc(5.5rem + env(safe-area-inset-bottom))}
+  nav {border-top:1px solid var(--rule);gap:var(--space-1)}
+  :root nav button {border:0;box-shadow:none;font-size:.75rem}
+  :root nav [aria-current="page"] {background:transparent;color:var(--accent)}
+  nav [aria-current="page"] svg {box-sizing:content-box;background:var(--selected);padding:2px 15px;border-radius:20px}
+  .diary-routine,.manage-layout>section+section {margin-top:var(--space-5)}
+  :root .hero .scene {min-height:8rem}
+  :root .history-period {margin:var(--space-2) 0}
+  .history-tools {margin-bottom:var(--space-2)}
+  :root .config {padding:var(--space-4)}
+  .routine-actions {justify-content:space-between}
+}
+/* Pointer size is independent of orientation and viewport width. */
+@media(pointer:coarse) {
+  :root {--control:var(--touch)}
+  :root button,:root .iconbtn,:root .date-control,:root .week-tools button,:root .row button {min-height:var(--touch);min-width:var(--touch)}
+  :root .days {grid-template-columns:repeat(7,minmax(var(--touch),1fr));overflow-x:auto}
+  :root input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),:root select {min-height:var(--touch)}
+  :root .history-period {grid-template-columns:var(--touch) 1fr var(--touch)}
+}
+@media(max-width:740px) {
+  :root[data-platform="android"] dialog {width:100%;max-width:100%;max-height:93dvh;margin:auto 0 0;border-radius:var(--radius-panel) var(--radius-panel) 0 0;
+    padding:var(--space-5) var(--space-4) max(var(--space-4),env(safe-area-inset-bottom))}
+}
+@media(max-width:395px) {
+  :root .library {grid-template-columns:1fr}
+  .row {padding:var(--space-2);gap:var(--space-2)}
+  .top .date-control {min-width:0}
+}
+@media(max-width:740px) {
+  :root[data-platform="mac"] aside {display:grid;grid-template-columns:1fr auto;gap:var(--space-2)}
+  :root[data-platform="mac"] aside nav {grid-column:1/-1;grid-row:2;position:static;background:transparent;
+    display:flex;justify-content:flex-start;flex-wrap:wrap;border:0;padding:0;gap:var(--space-1)}
+  :root[data-platform="mac"] nav button {display:flex;justify-content:center;gap:var(--space-1);min-width:0}
+  :root[data-platform="mac"] nav [aria-current="page"] {background:var(--selected)}
+  :root[data-platform="mac"] nav [aria-current="page"] svg {box-sizing:border-box;padding:0;background:none}
+  :root[data-platform="mac"] main {padding-bottom:var(--space-6)}
+}
+.voice-action {margin-bottom:var(--space-3)}
+@media(min-width:1050px) {
+  .history-cards {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:740px) {
+  .first-use {display:flex;flex-direction:column;gap:var(--space-5)}
+  .first-use .diary-routine {order:-1;margin:0}
+}

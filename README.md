@@ -1,0 +1,79 @@
+# Monk Habit Tracker
+
+Monk is a personal habit tracker for Android and macOS. Pick a few habits for a focus period, set their daily goals, and check in as you go. Your diary works offline. The two devices sync over your Wi-Fi, and optional voice logging lets you record several habits in one sentence.
+
+The interface is in Brazilian Portuguese. The labels below match what you’ll see in the app.
+
+## A day with Monk
+
+- **Reading and walking.** Set a goal, such as 10 pages or a 30-minute walk. Tap **Marcar** when you reach it. Tap **Feito** to undo the check.
+- **Water.** Tap **+500 ml** in the diary or on the **Monk · Água** Android home-screen widget. Six taps meet a 3 L goal. You can change the serving size under **Hábitos** or tap the daily total to correct it. The widget saves each tap while the diary is closed and the app picks it up the next time you open it.
+- **Voice.** Tap **Registrar por voz** or the Android microphone widget and say *“Registre 500 ml de água, fui à academia e li dez páginas.”* Monk adds the water and checks off the gym and reading goals. **Desfazer** reverses the changes from that recording and preserves anything you had already checked off.
+
+Use **Hábitos** to create your own routine and **Definir meu ciclo** to give your focus period a name and dates. **Histórico** shows a weekly or monthly view. Under **Aparência**, each device can use Monge Pixel, Órbita, or Brisa in light or dark mode.
+
+## Run on a Mac
+
+Use Node.js 22.12 or newer and npm. From the repository root, run:
+
+```sh
+npm ci
+npm start
+```
+
+Run `npm test` for the diary, sync, history, and voice tests. To build the Apple Silicon desktop app:
+
+```sh
+npm run build:mac
+open "dist/Monk Habit Tracker-darwin-arm64/Monk Habit Tracker.app"
+```
+
+## Install on Android over USB
+
+The app supports Android 12 and newer. On your Mac, install JDK 17 and the Android SDK with Platform 35, Build Tools 35.0.0, and Platform Tools. The Gradle wrapper is included.
+
+```sh
+export JAVA_HOME="$(/usr/libexec/java_home -v 17)"
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+(cd android && ./gradlew assembleDebug lintDebug)
+```
+
+On a Galaxy, open **Settings → About phone → Software information** and tap **Build number** seven times to enable Developer options. Turn on **USB debugging**, connect a data cable, and accept the authorization prompt on the phone. Then run:
+
+```sh
+"./scripts/Instalar no Galaxy.command"
+```
+
+The installer uses `android/app/build/outputs/apk/debug/app-debug.apk`. Open the app and add the water habit before placing the water widget on your home screen.
+
+## Pair the phone with the Mac
+
+1. Connect both devices to the same Wi-Fi network. Open **Sincronizar** on the Mac to see its address and pairing code.
+2. Enter those values under **Sincronizar** on Android and tap **Sincronizar agora**. Allow local network access if macOS asks.
+3. Keep Monk open on the Mac. When the Android app is in the foreground and the Mac is reachable, their diaries sync. You can keep logging offline between syncs.
+
+Pairing uses an encrypted connection at the application level (AES-GCM) over local TCP port 43821. Keep the pairing code private. If the Mac’s local IP address changes, update it on the phone.
+
+## Enable voice logging (optional)
+
+Voice logging sends up to 15 seconds of audio and your active habit definitions to Gemini 3.1 Flash-Lite. The app validates the returned actions before updating the diary. It keeps the recording in memory. Google’s handling of the request depends on the API tier. [Gemini API terms](https://ai.google.dev/gemini-api/terms)
+
+For a personal installation, create two keys for the Gemini Developer API in your own Google project and restrict them to the Generative Language API. On the Mac, save each key as plain text in a separate private file under `~/Library/Application Support/retiro/`:
+
+| Filename | Used by |
+| --- | --- |
+| `gemini-mac` | The desktop app when you record on the Mac |
+| `gemini-galaxy` | The phone, provisioned through the USB installer or an authenticated sync with the Mac |
+
+Give both files owner-only permissions (`chmod 600`). Once provisioned, the phone can use voice logging with the Mac turned off. Voice requires internet access. Manual check-ins and the water widget work offline.
+
+## Where the code lives
+
+| Directory | Contents |
+| --- | --- |
+| `web/` | Shared diary UI, themes, habit model, and voice interpretation |
+| `android/` | Native Android shell, home-screen widgets, and Gradle wrapper |
+| `desktop/` | Electron shell, local storage, and encrypted sync server |
+| `tests/` | Node.js tests for habit tracking and sync behavior |
+| `scripts/` | USB installer for a connected Android phone |
+| `docs/` | Design studies and the original voice feature plan |

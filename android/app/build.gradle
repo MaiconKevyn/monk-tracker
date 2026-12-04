@@ -1,0 +1,16 @@
+plugins { id 'com.android.application' version '8.9.2' }
+
+android {
+    namespace 'app.retiro.habitos'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'app.retiro.habitos'
+        minSdk 31
+        targetSdk 35
+        versionCode 6
+        versionName '0.5.0'
+    }
+
+    sourceSets.main.assets.srcDirs = ['../../web']
+}

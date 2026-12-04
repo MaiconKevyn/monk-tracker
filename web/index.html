@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f1e4"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self'; form-action 'none'; base-uri 'none'">
+<title>Monk Habit Tracker · Diário de hábitos</title><script src="theme.js"></script><link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="themes.css"><link rel="stylesheet" href="system.css"><link rel="stylesheet" href="feedback.css">
+<script defer src="feedback.js"></script><script defer src="model.js"></script><script defer src="icons.js"></script><script defer src="app.js"></script><script defer src="voice-model.js"></script><script defer src="voice.js"></script></head>
+<body>
+<aside>
+  <div class="brand"><span class="brandmark"><img src="assets/monkey.png" alt="" width="36" height="32"></span><span class="wordmark">Monk <small>Habit Tracker</small></span></div>
+  <nav aria-label="Principal"></nav>
+  <button id="open-appearance" type="button" aria-haspopup="dialog" aria-controls="appearance"><span class="appearance-symbol" aria-hidden="true"></span>Aparência</button>
+</aside>
+<main id="main"></main><dialog id="dialog" aria-labelledby="modal-title"><div id="panel"></div></dialog>
+<dialog id="voice-dialog" aria-labelledby="voice-title">
+  <h2 id="voice-title">Registrar por voz</h2><p id="voice-status" role="status"></p>
+  <div class="pair-actions"><button type="button" id="voice-submit" class="primary">Gravar</button>
+  <button type="button" id="voice-undo" hidden>Desfazer</button><button type="button" id="voice-close">Fechar</button></div>
+</dialog>
+<dialog id="appearance" aria-labelledby="appearance-title">
+  <h2 id="appearance-title">Aparência</h2>
+  <fieldset><legend>Estilo</legend>
+    <label class="style-option"><span class="sample sample-pixel" aria-hidden="true"></span>Monge Pixel<input type="radio" name="style" value="pixel"></label>
+    <label class="style-option"><span class="sample sample-orbit" aria-hidden="true"></span>Órbita<input type="radio" name="style" value="orbit"></label>
+    <label class="style-option"><span class="sample sample-brisa" aria-hidden="true"></span>Brisa<input type="radio" name="style" value="brisa"></label>
+  </fieldset>
+  <fieldset><legend>Modo</legend><div class="mode-options">
+    <label><input type="radio" name="theme" value="system">Sistema</label>
+    <label><input type="radio" name="theme" value="light">Claro</label>
+    <label><input type="radio" name="theme" value="dark">Escuro</label>
+  </div></fieldset>
+  <fieldset class="feedback-options"><legend>Feedback</legend>
+    <label class="feedback-option">Efeitos visuais<input type="checkbox" id="feedback-effects"></label>
+    <label class="feedback-option" hidden id="feedback-haptics-row">Vibração<input type="checkbox" id="feedback-haptics"></label>
+    <label class="feedback-option">Sons de conclusão<input type="checkbox" id="feedback-sound" aria-controls="feedback-audio"></label>
+    <div id="feedback-audio" hidden>
+      <label class="volume-label" for="feedback-volume">Volume <output id="feedback-level" for="feedback-volume"></output></label>
+      <input id="feedback-volume" type="range" min="0" max="100" step="5">
+      <button type="button" id="preview-sound" class="secondary">Ouvir exemplo</button>
+    </div>
+  </fieldset>
+  <button id="close-appearance" class="primary" type="button">Concluir</button>
+</dialog>
+<div id="notice" role="status"></div></body></html>

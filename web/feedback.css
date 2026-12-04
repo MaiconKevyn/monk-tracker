@@ -1,0 +1,49 @@
+/* Keep feedback local to the gesture. Durations are single-shot, in ms. */
+:root {
+  --motion-enter:140ms;
+  --motion-complete:180ms;
+  --motion-control:100ms;
+  --motion-curve:cubic-bezier(.2,.8,.2,1);
+  --motion-confirm-from:scale(.98);
+}
+:root[data-style="pixel"] {
+  --motion-enter:100ms;
+  --motion-complete:160ms;
+  --motion-curve:steps(3,end);
+  --motion-confirm-from:translateY(2px);
+}
+:root[data-style="orbit"] {
+  --motion-curve:cubic-bezier(.19,.85,.24,1);
+  --motion-confirm-from:scale(.975);
+}
+:root[data-style="brisa"] {
+  --motion-enter:165ms;
+  --motion-complete:220ms;
+  --motion-curve:cubic-bezier(.22,.68,.28,1);
+  --motion-confirm-from:translateY(3px);
+}
+#appearance [hidden] {display:none}
+#appearance .mode-options {grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#appearance .mode-options label {justify-content:center;padding-inline:4px;gap:5px;flex-wrap:wrap}
+#appearance .feedback-option {justify-content:space-between;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:transparent}
+#feedback-audio {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:8px 10px}
+#appearance .volume-label {grid-column:1/-1;justify-content:space-between;border:0;background:transparent;padding:0;min-height:0}
+#feedback-level {font-variant-numeric:tabular-nums;color:var(--muted)}
+#appearance #feedback-volume {width:100%;height:44px;margin:0;min-width:0;padding:0;background:transparent}
+#appearance .feedback-options input[type="checkbox"] {width:18px;height:18px;flex:none}
+#appearance #preview-sound {font-size:.875rem}
+:root[data-effects="off"] .scene {display:none}
+:root[data-effects="off"] .hero {grid-template-columns:minmax(0,1fr)}
+@media(prefers-reduced-motion:no-preference) {
+  :root[data-effects="on"] dialog[open] {animation:monk-dialog-in var(--motion-enter) var(--motion-curve)}
+  :root[data-effects="on"] #notice:not(:empty) {animation:monk-notice-in var(--motion-enter) var(--motion-curve)}
+  :root[data-effects="on"] :is(.history-mode button,.primary,.secondary,.day,.style-option,nav button) {
+    transition:background-color var(--motion-control) ease-out,border-color var(--motion-control) ease-out;
+  }
+}
+@keyframes monk-dialog-in {from {transform:translateY(3px)} to {transform:none}}
+@keyframes monk-notice-in {from {opacity:0} to {opacity:1}}
+:root[data-effects="off"] button:not(:disabled):active {translate:none}
+@media(prefers-reduced-motion:reduce) {
+  button:not(:disabled):active {translate:none}
+}

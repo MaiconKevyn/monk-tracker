@@ -1,0 +1,7 @@
+<resources>
+    <color name="widget_surface">#F8F7F1</color>
+    <color name="widget_text">#23313B</color>
+    <color name="widget_muted">#465A65</color>
+    <string name="voice_action">Registrar por voz</string>
+    <string name="voice_action_description">Registrar hábito por voz</string>
+</resources>

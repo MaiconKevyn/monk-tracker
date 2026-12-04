@@ -1,0 +1,4 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/voice_widget" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:gravity="center" android:padding="8dp" android:background="@drawable/widget_surface" android:contentDescription="@string/voice_action_description">
+    <ImageView android:layout_width="36dp" android:layout_height="36dp" android:src="@drawable/monk" android:importantForAccessibility="no"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="@string/voice_action" android:textColor="@color/widget_text" android:textSize="14sp"/>
+</LinearLayout>

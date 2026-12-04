@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>NSMicrophoneUsageDescription</key>
+<string>Gravar sua frase para registrar hábitos com o Gemini.</string>
+<key>NSLocalNetworkUsageDescription</key>
+<string>Monk Habit Tracker sincroniza seus hábitos com o seu celular na rede local.</string>
+</dict></plist>
