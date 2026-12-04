@@ -9,6 +9,7 @@ const presets = [
   ['agua', 'Beber água', 'count', 3, 'L', 'water', 'dose', 500],
   ['leitura', 'Ler um livro', 'count', 10, 'páginas', 'book', 'target'],
   ['academia', 'Ir à academia', 'check', 1, 'vez', 'fitness', 'check'],
+  ['dieta', 'Seguir a dieta', 'check', 1, 'vez', 'utensils', 'check'],
   ['caminhada', 'Caminhar', 'count', 30, 'min', 'sun', 'target'],
   ['meditar', 'Meditar', 'count', 10, 'min', 'meditate', 'target'],
   ['jogos', 'Dia sem videogame', 'avoid', 1, 'dia', 'pause', 'avoid'],
@@ -19,7 +20,7 @@ const presets = [
 const iconCatalog = [
   ['water', 'Água'], ['book', 'Leitura'], ['fitness', 'Treino'], ['sun', 'Caminhada'],
   ['meditate', 'Meditar'], ['study', 'Estudo'], ['journal', 'Diário'], ['pause', 'Evitar'],
-  ['moon', 'Sono'], ['spark', 'Foco']
+  ['utensils', 'Alimentação'], ['moon', 'Sono'], ['spark', 'Foco']
 ];
 
 const nav = [
@@ -56,6 +57,7 @@ function inferIcon(name, type = 'check', id = '') {
   if (/\b(agua|hidrata|beber|copo|cha)\b/.test(n)) return 'water';
   if (/\b(ler|leitura|livro|pagina)/.test(n)) return 'book';
   if (/\b(academia|treino|treina|musculacao|correr|corrida|bike|pedal|natacao|flexao|esporte)/.test(n)) return 'fitness';
+  if (/\b(dieta|alimentacao|refeicao|refeicoes)\b/.test(n)) return 'utensils';
   if (/\b(caminha|andar|parque|sol|passeio|passos)/.test(n)) return 'sun';
   if (/\b(medita|respir|yoga|along|calma|silencio|oracao)/.test(n)) return 'meditate';
   if (/\b(ingles|estuda|curso|codigo|program|aula|idioma|faculdade)/.test(n)) return 'study';

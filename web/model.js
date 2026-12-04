@@ -5,7 +5,7 @@
   const idPattern = /^[a-zA-Z0-9-]{1,64}$/;
   const text = (v, n) => typeof v === 'string' && v.trim().length > 0 && v.length <= n;
   const amount = v => Number.isFinite(v) && v >= 0 && v <= 1000000;
-  const validIcons = ['water','book','fitness','sun','meditate','journal','pause','study','moon','spark','leaf'];
+  const validIcons = ['water','book','fitness','sun','meditate','journal','pause','study','moon','spark','leaf','utensils'];
   function valid(key, record) {
     if (!record || !Number.isSafeInteger(record.n) || record.n < 1 || !idPattern.test(record.device)) return false;
     const parts = key.split('/');
