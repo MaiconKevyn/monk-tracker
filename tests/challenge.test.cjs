@@ -122,15 +122,19 @@ test('renderizador gera as 3 propostas por tema sem estilos inline e com botão 
   assert.match(px, /toggleCalendar/);
   assert.doesNotMatch(px, /\sstyle=/);
 
-  const kin = globalThis.MonkChallenge.render(data, '2026-12-02', {style: 'kintsugi', calendarOpen: false});
-  assert.match(kin, /ch-map/);
-  assert.match(kin, /Dia 10 · Cume/);
-  assert.match(kin, /Chama do Desafio/);
-  assert.doesNotMatch(kin, /\sstyle=/);
+  for (const style of ['kintsugi', 'brisa']) {
+    const map = globalThis.MonkChallenge.render(data, '2026-12-02', {style});
+    assert.ok(map.includes('ch-map-' + style));
+    assert.match(map, /Dia 10 · Cume/);
+    assert.match(map, /Chama do Desafio/);
+    assert.doesNotMatch(map, /\sstyle=/);
+  }
 
-  const aur = globalThis.MonkChallenge.render(data, '2026-12-02', {style: 'aurora', calendarOpen: false});
-  assert.match(aur, /ch-trail/);
-  assert.match(aur, /CONQUISTA/);
-  assert.match(aur, /DIA 2 DE 10/);
-  assert.doesNotMatch(aur, /\sstyle=/);
+  for (const style of ['aurora', 'orbit']) {
+    const trail = globalThis.MonkChallenge.render(data, '2026-12-02', {style});
+    assert.ok(trail.includes('ch-trail-' + style));
+    assert.match(trail, /CONQUISTA/);
+    assert.match(trail, /DIA 2 DE 10/);
+    assert.doesNotMatch(trail, /\sstyle=/);
+  }
 });
