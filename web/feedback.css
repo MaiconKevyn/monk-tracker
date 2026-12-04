@@ -37,7 +37,7 @@
 @media(prefers-reduced-motion:no-preference) {
   :root[data-effects="on"] dialog[open] {animation:monk-dialog-in var(--motion-enter) var(--motion-curve)}
   :root[data-effects="on"] #notice:not(:empty) {animation:monk-notice-in var(--motion-enter) var(--motion-curve)}
-  :root[data-effects="on"] :is(.history-mode button,.primary,.secondary,.day,.style-option,nav button) {
+  :root[data-effects="on"] :is(.history-mode button,.primary,.secondary,.day,nav button) {
     transition:background-color var(--motion-control) ease-out,border-color var(--motion-control) ease-out;
   }
 }

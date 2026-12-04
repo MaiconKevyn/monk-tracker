@@ -32,7 +32,7 @@ svg {width:var(--icon);height:var(--icon)}
 :root .section-head small {font:500 var(--caption)/1.4 system-ui,sans-serif}
 :root .top {margin-bottom:var(--space-5);flex-wrap:wrap}
 :root aside {border-width:1px}
-:root main {max-width:var(--measure)}
+:root main {max-width:var(--measure);container-type:inline-size}
 :root .secondary {border-color:var(--rule)}
 :root .list {border:1px solid var(--rule);background:var(--surface)}
 .row {gap:var(--space-3);padding:var(--space-3) var(--space-4)}
@@ -90,12 +90,10 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 @media(min-width:741px) {
   :root aside {width:var(--rail);padding:var(--space-6) var(--space-3)}
   :root main {margin-left:var(--rail);padding:var(--space-6) var(--page-gutter) var(--space-7)}
-  .history-tools {display:grid;grid-template-columns:minmax(11rem,16rem) 1fr;align-items:center;gap:var(--space-6)}
-  .history-period {justify-self:end;min-width:min(100%,18rem);margin:0}
   .history-cards {grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr))}
   .diary-routine {margin-top:var(--space-5)}
 }
-@media(min-width:1050px) {
+@container (min-width:44rem) {
   .diary-layout,.manage-layout {display:grid;grid-template-columns:minmax(18rem,.9fr) minmax(20rem,1.1fr);gap:var(--space-6);align-items:start}
   .diary-routine {margin:0}
   .diary-cycle .hero {grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr)}
@@ -142,10 +140,15 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
   :root[data-platform="mac"] main {padding-bottom:var(--space-6)}
 }
 .voice-action {margin-bottom:var(--space-3)}
-@media(min-width:1050px) {
+@container (min-width:44rem) {
   .history-cards {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:740px) {
   .first-use {display:flex;flex-direction:column;gap:var(--space-5)}
   .first-use .diary-routine {order:-1;margin:0}
+}
+
+@container (min-width:35rem) {
+  .history-tools {display:grid;grid-template-columns:minmax(11rem,16rem) 1fr;align-items:center;gap:var(--space-5)}
+  .history-period {justify-self:end;min-width:min(100%,18rem);margin:0}
 }

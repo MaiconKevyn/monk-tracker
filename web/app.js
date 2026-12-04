@@ -45,9 +45,10 @@ function updateWaterWidget(accepted=[]) {
     doseMl:h.doseMl??500,amount:Retiro.doseAmount(h)}:{};
   AndroidRetiro.waterSnapshot(JSON.stringify(snapshot),JSON.stringify(accepted));
 }
-function importWaterTaps(){
+function importWaterTaps(refreshSnapshot){
   if(!window.AndroidRetiro?.waterTaps) return;
   const taps=JSON.parse(AndroidRetiro.waterTaps());
+  if (!taps.length && !refreshSnapshot) return;
   let next=data;
   for(const {key,id,amount,unit} of taps){
     if(!next[key]) next=change(next,device,key,{id,unit,amount,cancelled:false});
@@ -420,8 +421,9 @@ function sync(candidate=pair) {
 }
 function refresh() {
   if(document.hidden) return;
-  importWaterTaps();
   const next=day();
+  importWaterTaps(next!==today || !widgetInitialized);
+  widgetInitialized=true;
   if(next!==today){if(selected===today) selected=next;if(historyDate===today) historyDate=next;today=next;if(!dialog.open)render();}
   void sync();
 }
@@ -430,6 +432,7 @@ window.MacRetiro?.onNavigate?.(destination => {
   if (destination==='appearance') $('#open-appearance').click();
   else if (nav.some(([id])=>id===destination)) void navigate(destination);
 });
+let widgetInitialized=false;
 render(); refresh();
 setInterval(refresh,5000);
 document.addEventListener('visibilitychange',refresh);
