@@ -1,0 +1,432 @@
+/* =========================================================================
+   Monk Mode Challenge · Hybrid Frontier Horizon + Escalating Flame Columns
+   ========================================================================= */
+
+.challenge-card {
+  position:relative; overflow:hidden; border-radius:var(--radius-panel, 18px);
+  margin:0 0 16px; border:1px solid var(--rule); background:var(--surface); color:var(--ink);
+}
+
+/* Empty / Invite Launcher (when no challenge is active yet) */
+.challenge-card.ch-empty {
+  margin-top:14px; padding:16px 18px; display:grid; gap:13px;
+  background:linear-gradient(150deg, color-mix(in srgb, var(--calendar, #264c40) 14%, var(--surface)), var(--surface));
+  border:1px solid color-mix(in srgb, var(--calendar, #264c40) 32%, var(--rule));
+}
+.ch-empty-head {display:flex; align-items:center; justify-content:space-between; gap:14px}
+.ch-empty-head h2 {margin:2px 0 0; font-size:clamp(1.2rem, 2.4vw, 1.5rem); line-height:1.2}
+.ch-empty .ch-eyebrow {
+  margin:0; font:700 11px/1.3 system-ui, sans-serif; letter-spacing:.09em;
+  text-transform:uppercase; color:var(--accent);
+}
+.ch-sub {margin:5px 0 0; font-size:13.5px; color:var(--muted); max-width:46ch; line-height:1.4}
+.ch-empty-flame {
+  width:48px; height:48px; border-radius:50%; flex:none; display:grid; place-items:center;
+  background:radial-gradient(circle, rgba(255,148,46,.24), rgba(255,94,26,.06));
+  border:1px solid rgba(255,148,46,.35);
+}
+.ch-empty-flame .ch-crest-svg {position:static; transform:none; width:26px; height:32px}
+.ch-preset-grid {display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px}
+.ch-preset-btn {
+  display:grid; gap:2px; justify-items:center; text-align:center; padding:9px 6px; min-height:52px;
+  border-radius:var(--radius-control, 12px); border:1px solid var(--rule);
+  background:var(--surface); color:var(--ink);
+}
+.ch-preset-btn strong {font-size:14px; font-weight:700}
+.ch-preset-btn small {font-size:11px; color:var(--muted)}
+.ch-empty-foot {display:flex; justify-content:flex-end}
+
+/* =========================================================================
+   Active Hybrid Frontier Hero Card (.ch-hybrid)
+   ========================================================================= */
+.ch-hybrid {
+  --ch-bg-1:#162c25; --ch-bg-2:#0f1b19; --ch-bg-3:#161826;
+  --ch-mtn-far:rgba(48, 86, 73, .42);
+  --ch-mtn-mid:rgba(28, 55, 46, .66);
+  --ch-mtn-near:rgba(14, 28, 24, .88);
+  --ch-accent:#ffb454; --ch-border:rgba(255, 198, 122, .24);
+  padding:16px 18px 18px; color:#f9f5ec;
+  background:linear-gradient(160deg, var(--ch-bg-1) 0%, var(--ch-bg-2) 56%, var(--ch-bg-3) 100%);
+  border:1px solid var(--ch-border);
+  box-shadow:0 12px 30px rgba(8, 12, 16, .22);
+}
+.ch-theme-orbit.ch-hybrid {
+  --ch-bg-1:#162b36; --ch-bg-2:#0e1c24; --ch-bg-3:#0b151c;
+  --ch-mtn-far:rgba(56, 102, 118, .36); --ch-mtn-mid:rgba(29, 59, 71, .65); --ch-mtn-near:rgba(14, 30, 38, .9);
+  --ch-accent:#9ad8f0; --ch-border:rgba(154, 216, 240, .24);
+}
+.ch-theme-brisa.ch-hybrid {
+  --ch-bg-1:#213a2c; --ch-bg-2:#15261d; --ch-bg-3:#101d16;
+  --ch-mtn-far:rgba(76, 118, 88, .38); --ch-mtn-mid:rgba(42, 72, 52, .68); --ch-mtn-near:rgba(20, 38, 27, .9);
+  --ch-accent:#d2ebb8; --ch-border:rgba(195, 226, 180, .25);
+}
+.ch-theme-kintsugi.ch-hybrid {
+  --ch-bg-1:#241e18; --ch-bg-2:#171310; --ch-bg-3:#110e0c;
+  --ch-mtn-far:rgba(110, 86, 52, .32); --ch-mtn-mid:rgba(62, 49, 32, .66); --ch-mtn-near:rgba(24, 19, 14, .92);
+  --ch-accent:#f0c362; --ch-border:rgba(234, 185, 88, .34);
+}
+.ch-theme-aurora.ch-hybrid {
+  --ch-bg-1:#152244; --ch-bg-2:#0d152c; --ch-bg-3:#090f20;
+  --ch-mtn-far:rgba(66, 98, 168, .34); --ch-mtn-mid:rgba(32, 52, 98, .66); --ch-mtn-near:rgba(13, 22, 46, .92);
+  --ch-accent:#6cf2cf; --ch-border:rgba(108, 242, 207, .26);
+}
+
+/* Full-bleed Android header when Challenge Hero owns the top of the screen */
+:root[data-platform="android"] .daily-view.has-challenge > .ch-hybrid {
+  margin:-20px calc(-1 * var(--phone-gutter)) 14px;
+  border-radius:0 0 22px 22px; border-top:0; border-inline:0;
+  padding:14px var(--phone-gutter) 18px;
+}
+:root[data-platform="android"] .daily-view.has-challenge .calendar-drawer .diary-calendar {
+  margin:0 0 14px; border-radius:16px; padding:14px 16px 18px;
+}
+.calendar-drawer {margin-bottom:14px}
+
+/* Horizon SVG & Subtle Pixel Banner Blend */
+.ch-horizon-svg {
+  position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:0;
+}
+.ch-mtn-far {fill:var(--ch-mtn-far)}
+.ch-mtn-mid {fill:var(--ch-mtn-mid)}
+.ch-mtn-near {fill:var(--ch-mtn-near)}
+.ch-pixel-art {display:none}
+.ch-theme-pixel .ch-pixel-art {
+  display:block; position:absolute; inset:0; z-index:0; pointer-events:none;
+  background:url("assets/frontier-pixel.jpg") right 28%/cover no-repeat;
+  opacity:.17; mix-blend-mode:screen; image-rendering:pixelated;
+}
+
+.ch-content {position:relative; z-index:1; display:grid; gap:12px}
+
+/* Top bar: Mascot + Eyebrow + Quick Tools */
+.ch-top {display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap}
+.ch-eyebrow-wrap {display:inline-flex; align-items:center; gap:8px; min-width:0}
+.ch-monk-avatar {
+  width:24px; height:22px; object-fit:contain; image-rendering:pixelated; flex:none;
+  filter:drop-shadow(0 2px 4px rgba(0,0,0,.35));
+}
+:is(.ch-theme-orbit, .ch-theme-brisa, .ch-theme-kintsugi, .ch-theme-aurora) .ch-monk-avatar {display:none}
+.ch-hybrid .ch-eyebrow {
+  margin:0; padding:3px 9px; border-radius:999px;
+  font:700 10.5px/1.3 system-ui, sans-serif; letter-spacing:.08em; text-transform:uppercase;
+  color:var(--ch-accent); background:rgba(255, 255, 255, .08); border:1px solid rgba(255, 255, 255, .14);
+}
+.ch-tools {display:flex; align-items:center; gap:6px; margin-left:auto}
+.ch-tool-btn {
+  display:inline-flex; align-items:center; gap:5px; min-height:34px; min-width:0;
+  padding:5px 10px; border-radius:999px; font:600 12px/1.2 system-ui, sans-serif;
+  color:#f5efe3; background:rgba(255, 255, 255, .09); border:1px solid rgba(255, 255, 255, .18);
+}
+.ch-tool-btn svg {width:14px; height:14px}
+.ch-tool-btn[aria-pressed="true"] {
+  background:rgba(255, 184, 77, .24); border-color:rgba(255, 198, 109, .62); color:#fff6df;
+}
+
+/* Title & Flame Status Pills */
+.ch-headline {display:grid; gap:7px}
+.ch-hero-title {
+  margin:0; font:700 clamp(1.45rem, 3.6vw, 2.05rem)/1.12 system-ui, sans-serif;
+  letter-spacing:-.03em; color:#ffffff; text-shadow:0 2px 12px rgba(0, 0, 0, .35);
+}
+[data-style="pixel"] .ch-hero-title,
+[data-style="brisa"] .ch-hero-title,
+[data-style="kintsugi"] .ch-hero-title {
+  font-family:var(--display); font-weight:400; letter-spacing:-.025em;
+}
+.ch-pills {display:flex; flex-wrap:wrap; gap:6px; align-items:center}
+.ch-pill {
+  display:inline-flex; align-items:center; gap:5px; padding:4px 11px; border-radius:999px;
+  font:600 12px/1.3 system-ui, sans-serif; font-variant-numeric:tabular-nums;
+  background:rgba(10, 14, 18, .44); border:1px solid rgba(255, 255, 255, .16); color:#eae4d7;
+}
+.ch-pill.is-flame {
+  background:rgba(255, 120, 31, .18); border-color:rgba(255, 168, 76, .48); color:#ffe4b5;
+}
+.ch-pill.is-flame strong {color:#fff7df; font-weight:700}
+.ch-pill.is-flame[data-state="master"] {
+  background:rgba(255, 204, 77, .24); border-color:rgba(255, 224, 130, .75); color:#fff5cc;
+}
+.ch-pill.is-flame[data-state="extinguished"] {
+  background:rgba(148, 163, 184, .18); border-color:rgba(148, 163, 184, .4); color:#cbd5e1;
+}
+
+/* =========================================================================
+   Escalating Flame Columns Stage (.ch-frontier-box)
+   ========================================================================= */
+.ch-frontier-box {
+  position:relative; padding:24px 10px 10px; border-radius:14px;
+  background:rgba(8, 12, 16, .48); border:1px solid rgba(255, 255, 255, .13);
+  backdrop-filter:blur(4px); overflow:visible;
+}
+.ch-columns {
+  display:grid; grid-template-columns:repeat(var(--ch-cols, 10), minmax(0, 1fr));
+  gap:clamp(3px, 1vw, 7px); align-items:end;
+}
+.ch-frontier-box.is-dense .ch-columns {gap:3px}
+
+.ch-col {
+  position:relative; display:grid; justify-items:center; gap:5px;
+  padding:0; min-width:0; min-height:0; border:0; background:transparent; color:inherit;
+}
+button.ch-col {cursor:pointer}
+.ch-slot {
+  position:relative; width:100%; height:64px; border-radius:8px;
+  background:rgba(255, 255, 255, .045); border:1px solid rgba(255, 255, 255, .11);
+  display:flex; align-items:flex-end; justify-content:center; overflow:visible;
+}
+.ch-frontier-box.is-dense .ch-slot {height:56px; border-radius:5px}
+
+.ch-col.is-today:not(.is-lit) .ch-slot {
+  border-color:rgba(255, 162, 66, .78);
+  background:rgba(255, 132, 36, .09);
+  box-shadow:0 0 12px rgba(255, 132, 36, .22);
+}
+.ch-col.is-final .ch-slot {
+  border-color:rgba(255, 209, 102, .52);
+  background:linear-gradient(180deg, rgba(255, 204, 92, .13), rgba(255, 145, 44, .05));
+}
+.ch-col.is-selected .ch-col-label {
+  color:#ffcf7d; text-decoration:underline; text-underline-offset:3px;
+}
+
+/* Growing Flame Pillar inside conquered slots */
+.ch-flame-pillar {
+  position:relative; width:100%; height:var(--flame-h, 40%); min-height:14px;
+  border-radius:6px;
+  background:linear-gradient(180deg, #ffe082 0%, #ff9224 48%, #e63c0c 100%);
+  box-shadow:0 0 12px rgba(255, 110, 26, .46), inset 0 1px 0 rgba(255, 250, 220, .75);
+  transition:height 480ms cubic-bezier(.2, .9, .28, 1);
+}
+.ch-flame-pillar.is-head {
+  background:linear-gradient(180deg, #fff3b0 0%, #ffa229 44%, #f04812 100%);
+  box-shadow:0 0 20px rgba(255, 138, 36, .72), inset 0 1px 0 #ffffff;
+}
+.ch-flame-pillar.is-smolder {
+  background:linear-gradient(180deg, #94a3b8, #475569);
+  box-shadow:none; opacity:.55;
+}
+
+/* Sculpted SVG Flame Tongue atop each lit pillar */
+.ch-crest-svg {
+  position:absolute; left:50%; top:-13px; width:clamp(14px, 3.2vw, 22px); height:auto;
+  transform:translateX(-50%); pointer-events:none; overflow:visible;
+}
+.ch-crest-svg.is-head {
+  top:-23px; width:clamp(22px, 5vw, 34px);
+  filter:drop-shadow(0 0 9px rgba(255, 136, 33, .85));
+}
+.ch-frontier-box.is-dense .ch-crest-svg:not(.is-head) {
+  top:-9px; width:12px;
+}
+.ch-crest-outer {fill:#ff5719}
+.ch-crest-mid {fill:#ffab2e}
+.ch-crest-core {fill:#fff6bf}
+
+/* Rising sparks on the leading frontier head */
+.ch-sparks {position:absolute; inset:-24px 0 auto; height:24px; pointer-events:none}
+.ch-sparks i {
+  position:absolute; bottom:0; width:4px; height:4px; border-radius:50%; background:#ffd166;
+  box-shadow:0 0 6px #ff9224;
+}
+.ch-sparks .s1 {left:22%}
+.ch-sparks .s2 {left:58%; width:3.5px; height:3.5px; background:#fff3b0}
+.ch-sparks .s3 {left:40%; width:3px; height:3px; background:#ff7b24}
+
+/* Partial kindling glow on Today before reaching 100% */
+.ch-kindling {
+  width:100%; height:var(--fuel-h, 20%); border-radius:6px;
+  background:linear-gradient(180deg, rgba(255, 174, 76, .62), rgba(232, 74, 18, .36));
+  transition:height 320ms ease;
+}
+
+/* Future lock, missed ash & final summit sanctuary crown */
+.ch-lock-glyph, .ch-goal-glyph {
+  margin:auto; display:grid; place-items:center; color:rgba(255, 255, 255, .28);
+}
+.ch-lock-glyph svg {width:13px; height:13px}
+.ch-goal-glyph {color:#ffd166}
+.ch-goal-glyph svg {width:19px; height:19px}
+.ch-ash-dot {margin:auto; font:700 15px/1 system-ui, sans-serif; color:#94a3b8}
+
+.ch-summit-crown {
+  position:absolute; top:-18px; left:50%; transform:translateX(-50%);
+  color:#ffd166; opacity:.85; pointer-events:none;
+}
+.ch-summit-crown svg {width:16px; height:16px; filter:drop-shadow(0 0 6px rgba(255, 209, 102, .55))}
+.ch-summit-crown.is-won {color:#fff1a8; opacity:1; transform:translateX(-50%) scale(1.2)}
+
+.ch-col-label {
+  font:650 11px/1 system-ui, sans-serif; font-variant-numeric:tabular-nums;
+  color:rgba(255, 255, 255, .48); white-space:nowrap;
+}
+.ch-col.is-lit .ch-col-label {color:rgba(255, 236, 198, .88)}
+.ch-col.is-today .ch-col-label {color:#ffffff; font-weight:800}
+.ch-frontier-box.is-dense .ch-col-label {font-size:9.5px}
+
+/* Continuous Glowing Magma Conduit Rail underneath columns */
+.ch-rail-track {
+  margin-top:8px; height:4px; border-radius:99px;
+  background:rgba(255, 255, 255, .1); overflow:hidden;
+}
+.ch-rail-fill {
+  display:block; height:100%; border-radius:99px;
+  background:linear-gradient(90deg, #ff5117, #ffa62b, #ffe48f);
+  box-shadow:0 0 10px rgba(255, 146, 36, .65);
+  transition:width 480ms cubic-bezier(.2, .85, .3, 1);
+}
+
+/* =========================================================================
+   Daily Fuel Box & Status Alert Panels (.ch-fuel-box, .ch-status-panel)
+   ========================================================================= */
+.ch-fuel-box, .ch-status-panel {
+  padding:11px 13px; border-radius:12px; display:grid; gap:7px;
+  background:rgba(10, 14, 18, .45); border:1px solid rgba(255, 255, 255, .13);
+}
+.ch-fuel-box.is-ignited {
+  background:rgba(255, 136, 33, .14); border-color:rgba(255, 180, 84, .42);
+}
+.ch-fuel-head {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  font-size:13px; color:#f3ede0;
+}
+.ch-fuel-pct {font:700 13px/1 system-ui, sans-serif; color:#ffc870; font-variant-numeric:tabular-nums}
+.ch-fuel-track {
+  height:7px; border-radius:99px; background:rgba(255, 255, 255, .12); overflow:hidden;
+}
+.ch-fuel-fill {
+  display:block; height:100%; border-radius:99px;
+  background:linear-gradient(90deg, #ff5917, #ffa126, #ffe28a);
+  transition:width 340ms cubic-bezier(.2, .85, .3, 1);
+}
+.ch-fuel-note {margin:0; font-size:12.5px; line-height:1.35; color:#dfd8c8}
+
+.ch-status-panel p {margin:0; font-size:13px; line-height:1.4; color:#f3ede0}
+.ch-status-panel.is-broken {background:rgba(239, 68, 68, .14); border-color:rgba(251, 146, 60, .42)}
+.ch-status-panel.is-victory {background:rgba(255, 196, 77, .17); border-color:rgba(255, 218, 117, .55)}
+.ch-panel-actions {display:flex; flex-wrap:wrap; gap:8px; margin-top:2px}
+
+.ch-cta-btn {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  min-height:38px; padding:7px 14px; border-radius:999px; font:700 13px/1.2 system-ui, sans-serif;
+  background:linear-gradient(135deg, #ff7b1c, #ffb647); color:#1f1308; border:0;
+  box-shadow:0 4px 14px rgba(255, 123, 28, .32);
+}
+.ch-cta-btn svg {width:15px; height:15px}
+.ch-ghost-btn {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:38px; padding:7px 12px; border-radius:999px; font:600 12.5px/1.2 system-ui, sans-serif;
+  background:rgba(255, 255, 255, .1); color:#f7f2e7; border:1px solid rgba(255, 255, 255, .22);
+}
+
+/* =========================================================================
+   Spotlight on the Final Remaining Daily Mission (.daily-card[data-spotlight="last"])
+   ========================================================================= */
+.daily-card[data-spotlight="last"] .daily-tile {
+  background:color-mix(in srgb, #ff8529 16%, var(--surface));
+  box-shadow:inset 0 0 0 1.8px #eb6b1e, 0 6px 18px rgba(235, 107, 30, .13);
+}
+.daily-card[data-spotlight="last"] .daily-symbol {
+  background:#231812; color:#ffb35c;
+  box-shadow:0 0 0 3px rgba(255, 133, 41, .26);
+}
+.daily-flame-cue {
+  font-style:normal; font-weight:650; color:#c94f0d;
+}
+:root[data-theme="dark"] .daily-flame-cue {color:#ffb469}
+.diary-today-btn {font-size:.82rem; min-height:38px; padding:6px 11px}
+
+/* =========================================================================
+   Pact Setup Modal (#focus-form)
+   ========================================================================= */
+.pact-lead {margin:-6px 0 2px; line-height:1.4}
+.challenge-presets {display:flex; flex-wrap:wrap; gap:6px}
+.pact-dur-chip {min-height:36px; padding:6px 12px; font-size:13px}
+.pact-dur-chip[aria-pressed="true"] {
+  background:var(--calendar, #264c40); color:#ffffff; border-color:transparent;
+}
+.pact-timeline-preview {
+  display:flex; align-items:center; gap:8px; padding:10px 12px;
+  border-radius:var(--radius-control, 12px);
+  background:color-mix(in srgb, #ff9933 13%, var(--surface));
+  border:1px solid color-mix(in srgb, #ff9933 34%, var(--rule));
+  font-size:13px; color:var(--ink);
+}
+.pact-timeline-preview svg {width:17px; height:17px; color:#d96614; flex:none}
+.pact-custom-dates summary {font-size:13px; color:var(--muted); min-height:34px; padding:4px 0}
+.pact-rules {display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px}
+.pact-rule-card {align-items:flex-start; padding:11px; min-height:68px}
+.pact-rule-card svg {margin-top:2px; flex:none}
+.pact-habits {
+  display:grid; gap:6px; max-height:210px; overflow-y:auto; padding-right:2px;
+}
+.pact-starter-hint {margin:0 0 6px}
+.pact-habit-item {
+  display:grid; grid-template-columns:18px 32px minmax(0, 1fr); align-items:center; gap:10px;
+  padding:8px 11px; border-radius:var(--radius-control, 12px);
+  background:var(--action-surface, var(--paper)); border:1px solid var(--rule); cursor:pointer;
+}
+.pact-habit-item:has(input:checked) {
+  border-color:color-mix(in srgb, var(--calendar, #264c40) 55%, var(--rule));
+}
+.pact-habit-item input[type="checkbox"] {width:17px; height:17px; min-height:0; margin:0; accent-color:var(--calendar, #264c40)}
+.pact-habit-glyph {
+  width:32px; height:32px; border-radius:9px; display:grid; place-items:center;
+  background:var(--surface); color:var(--ink);
+}
+.pact-habit-glyph svg {width:17px; height:17px}
+.pact-habit-copy {display:grid; gap:1px; min-width:0}
+.pact-habit-copy strong {font-size:14px; font-weight:600; line-height:1.25}
+.pact-habit-copy small {font-size:12px; color:var(--muted); font-weight:400}
+.pact-submit-btn {width:100%; min-height:48px; font-size:15px}
+.pact-secondary-actions {
+  display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;
+  padding-top:4px; border-top:1px solid var(--rule);
+}
+
+@media(max-width:520px) {
+  .ch-preset-grid {grid-template-columns:repeat(2, minmax(0, 1fr))}
+  .pact-rules {grid-template-columns:1fr}
+  .ch-slot {height:56px}
+  .ch-tool-btn span {font-size:11.5px}
+}
+
+/* =========================================================================
+   Living Flame & Ember Animations (respects prefers-reduced-motion & effects)
+   ========================================================================= */
+@media(prefers-reduced-motion:no-preference) {
+  :root[data-effects="on"] .ch-crest-svg.is-head {
+    transform-origin:50% 92%;
+    animation:ch-head-flicker 1.5s ease-in-out infinite alternate;
+  }
+  :root[data-effects="on"] .ch-crest-svg:not(.is-head) {
+    transform-origin:50% 92%;
+    animation:ch-soft-flicker 2.1s ease-in-out infinite alternate;
+  }
+  :root[data-effects="on"] .ch-sparks i {
+    animation:ch-spark-float 1.8s ease-out infinite;
+  }
+  :root[data-effects="on"] .ch-sparks .s2 {animation-delay:.55s; animation-duration:2.1s}
+  :root[data-effects="on"] .ch-sparks .s3 {animation-delay:1.05s; animation-duration:1.6s}
+}
+
+@keyframes ch-head-flicker {
+  0% {transform:translateX(-50%) scaleX(.95) scaleY(.96) rotate(-2deg)}
+  50% {transform:translateX(-50%) scaleX(1.06) scaleY(1.08) rotate(2deg)}
+  100% {transform:translateX(-50%) scaleX(.98) scaleY(1.03) rotate(-1deg)}
+}
+@keyframes ch-soft-flicker {
+  0% {transform:translateX(-50%) scale(.95)}
+  100% {transform:translateX(-50%) scale(1.04)}
+}
+@keyframes ch-spark-float {
+  0% {transform:translateY(2px) scale(1); opacity:0}
+  25% {opacity:.95}
+  100% {transform:translateY(-18px) scale(.3); opacity:0}
+}
+
+@media(hover:hover) {
+  .ch-preset-btn:hover {border-color:var(--accent); background:var(--soft)}
+  .ch-tool-btn:hover {background:rgba(255, 255, 255, .17)}
+  button.ch-col:hover .ch-slot {border-color:rgba(255, 214, 138, .6)}
+  .ch-cta-btn:hover {filter:brightness(1.06)}
+}

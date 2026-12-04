@@ -10,7 +10,15 @@
     if (!record || !Number.isSafeInteger(record.n) || record.n < 1 || !idPattern.test(record.device)) return false;
     const parts = key.split('/');
     const v = record.value;
-    if (key === 'focus') return v && text(v.name, 80) && dayPattern.test(v.start) && dayPattern.test(v.end) && v.start <= v.end;
+    if (key === 'focus') {
+      if (v === null) return true;
+      if (!v || !text(v.name, 80) || !dayPattern.test(v.start) || !dayPattern.test(v.end) || v.start > v.end) return false;
+      const span = Math.round((Date.parse(v.end + 'T12:00:00') - Date.parse(v.start + 'T12:00:00')) / 86400000) + 1;
+      if (!Number.isFinite(span) || span < 1 || span > 366) return false;
+      if (v.rule !== undefined && !['strict', 'traverse'].includes(v.rule)) return false;
+      if (v.habits !== undefined && (!Array.isArray(v.habits) || v.habits.length > 40 || !v.habits.every(id => idPattern.test(id)))) return false;
+      return true;
+    }
     if (parts.length !== 3 || !idPattern.test(parts[1]) || !dayPattern.test(parts[2])) return false;
     if (parts[0] === 'voice') return v && typeof v.id === 'string' && idPattern.test(v.id) &&
       text(v.unit,24) && amount(v.amount) && v.amount > 0 && typeof v.cancelled === 'boolean' && (v.floor===undefined || v.floor===true);
@@ -200,7 +208,142 @@
     }
     return count;
   }
-  const api = {merge, change, day, offset, habits, streak, contributions, entryMode, doseAmount, volumeScale, weekStart, historyPeriod, habitHistory, overallStats, validIcons};
+  function pactHabits(map, date, pactIds) {
+    const all = habits(map, date);
+    if (!Array.isArray(pactIds) || !pactIds.length) return all;
+    const filtered = all.filter(h => pactIds.includes(h.id));
+    return filtered.length ? filtered : all;
+  }
+  function challengeProgress(map, today) {
+    const focus = map.focus?.value || null;
+    if (!focus) {
+      const list = habits(map, today);
+      const doneToday = list.filter(h => h.total >= h.goal).length;
+      const todayFuelPct = list.length ? Math.round(100 * doneToday / list.length) : 0;
+      return {
+        active: false, phase: 'none', rule: 'traverse', broken: false, frozen: false,
+        failedOnDay: null, failedDate: null, streakBeforeBreak: 0,
+        name: 'Modo Monge', start: null, end: null, pactIds: null,
+        totalDays: 0, currentDay: 0, conqueredDays: 0, effectiveConquered: 0,
+        remainingDays: 0, remainingToConquer: 0, percent: 0,
+        flameLevel: 0, flameState: 'idle', flameLabel: 'Pronto para iniciar',
+        todayDoneCount: doneToday, todayTotalCount: list.length,
+        todayRemainingHabits: Math.max(0, list.length - doneToday),
+        todayFuelPct, todayDone: list.length > 0 && doneToday === list.length,
+        days: []
+      };
+    }
+    const {name, start, end} = focus;
+    const rule = focus.rule === 'strict' ? 'strict' : 'traverse';
+    const pactIds = Array.isArray(focus.habits) && focus.habits.length ? focus.habits : null;
+    const days = [];
+    let cursor = start;
+    let guard = 0;
+    while (cursor <= end && guard < 366) {
+      const list = pactHabits(map, cursor, pactIds);
+      const doneCount = list.filter(h => h.total >= h.goal).length;
+      const totalCount = list.length;
+      const allDone = totalCount > 0 && doneCount === totalCount;
+      const anyDone = doneCount > 0 || list.some(h => h.total > 0);
+      let status;
+      if (cursor > today) status = 'future';
+      else if (allDone) status = 'done';
+      else if (cursor === today) status = anyDone ? 'today-partial' : 'today';
+      else status = anyDone ? 'partial' : 'missed';
+      const fuelPct = totalCount > 0 ? Math.round(100 * doneCount / totalCount) : 0;
+      days.push({
+        date: cursor, dayNumber: days.length + 1, status, doneCount, totalCount,
+        fuelPct, flameScale: 0, isFrontierHead: false, extinguished: false
+      });
+      cursor = offset(cursor, 1);
+      guard++;
+    }
+    const totalDays = days.length || 1;
+    const rawPhase = today < start ? 'upcoming' : today > end ? 'finished' : 'active';
+    const firstFailure = rule === 'strict' ? days.find(d => d.date < today && d.status !== 'done') : null;
+    const broken = Boolean(firstFailure);
+    const failedOnDay = firstFailure ? firstFailure.dayNumber : null;
+    const failedDate = firstFailure ? firstFailure.date : null;
+    const streakBeforeBreak = firstFailure ? Math.max(0, firstFailure.dayNumber - 1) : 0;
+
+    const conqueredDays = days.filter(d => d.status === 'done').length;
+    const effectiveConquered = broken ? 0 : conqueredDays;
+    const conquered = !broken && effectiveConquered === totalDays && totalDays > 0;
+
+    let rank = 0;
+    let lastLitIdx = -1;
+    days.forEach((d, idx) => {
+      if (broken) {
+        if (d.dayNumber < failedOnDay && d.status === 'done') d.flameScale = 18;
+        if (d.dayNumber >= failedOnDay) d.extinguished = true;
+      } else if (d.status === 'done') {
+        rank++;
+        const ratio = rank / totalDays;
+        d.flameScale = Math.round((0.26 + 0.74 * Math.pow(ratio, 0.85)) * 100);
+        lastLitIdx = idx;
+      }
+    });
+    if (lastLitIdx >= 0) days[lastLitIdx].isFrontierHead = true;
+
+    const phase = broken ? 'broken' : conquered ? 'conquered' : rawPhase;
+    const todayIdx = days.findIndex(d => d.date === today);
+    const currentDay = rawPhase === 'upcoming' ? 0 : rawPhase === 'finished' ? totalDays : (todayIdx + 1);
+    const todayList = pactHabits(map, today, pactIds);
+    const todayDoneCount = todayList.filter(h => h.total >= h.goal).length;
+    const todayTotalCount = todayList.length;
+    const todayDone = todayTotalCount > 0 && todayDoneCount === todayTotalCount;
+    const todayRemainingHabits = Math.max(0, todayTotalCount - todayDoneCount);
+    const todayFuelPct = todayTotalCount > 0 ? Math.round(100 * todayDoneCount / todayTotalCount) : 0;
+
+    const remainingDays = conquered || rawPhase === 'finished' ? 0
+      : rawPhase === 'upcoming' ? totalDays
+      : Math.max(0, totalDays - currentDay + (todayDone ? 0 : 1));
+    const remainingToConquer = conquered ? 0 : Math.max(0, totalDays - effectiveConquered);
+    const percent = broken ? 0 : Math.round(100 * effectiveConquered / totalDays);
+
+    const yesterdayEntry = todayIdx > 0 ? days[todayIdx - 1] : null;
+    const frozen = rule === 'traverse' && !conquered && !todayDone && Boolean(yesterdayEntry && yesterdayEntry.status !== 'done');
+
+    let flameLevel = 0;
+    let flameState = 'kindling';
+    let flameLabel = todayFuelPct > 0 ? 'Aquecendo a Brasa' : 'Centelha Inicial';
+    if (broken) {
+      flameLevel = 0;
+      flameState = 'extinguished';
+      flameLabel = 'Chama Apagada · Dia ' + failedOnDay;
+    } else if (conquered) {
+      flameLevel = 4;
+      flameState = 'master';
+      flameLabel = 'Chama Mestre · Fronteira Conquistada!';
+    } else if (frozen && effectiveConquered > 0) {
+      flameLevel = percent >= 60 ? 2 : 1;
+      flameState = 'frozen';
+      flameLabel = 'Chama Pausada · Retome Hoje';
+    } else if (percent >= 60) {
+      flameLevel = 3;
+      flameState = 'blaze';
+      flameLabel = 'Labareda Intensa';
+    } else if (percent >= 30) {
+      flameLevel = 2;
+      flameState = 'bonfire';
+      flameLabel = 'Fogueira Firme';
+    } else if (effectiveConquered >= 1) {
+      flameLevel = 1;
+      flameState = 'spark';
+      flameLabel = 'Brasa Acesa';
+    }
+
+    return {
+      active: true, phase, rule, broken, frozen,
+      failedOnDay, failedDate, streakBeforeBreak,
+      name, start, end, pactIds, totalDays, currentDay,
+      conqueredDays, effectiveConquered, remainingDays, remainingToConquer,
+      percent, flameLevel, flameState, flameLabel,
+      todayDoneCount, todayTotalCount, todayRemainingHabits, todayFuelPct, todayDone,
+      days
+    };
+  }
+  const api = {merge, change, day, offset, habits, pactHabits, streak, contributions, entryMode, doseAmount, volumeScale, weekStart, historyPeriod, habitHistory, overallStats, validIcons, challengeProgress};
+  root.Retiro = api;
   if (typeof module !== 'undefined') module.exports = api;
-  else root.Retiro = api;
 })(globalThis);

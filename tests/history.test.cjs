@@ -49,3 +49,36 @@ test('totais gerais respeitam mudanças de meta, pausas, registros por voz e o d
   assert.deepEqual(overallStats(data, '2026-11-09'), {done:4, eligible:9, best:2, current:0});
   assert.deepEqual(overallStats(data, '2026-10-31'), {done:0, eligible:0, best:0, current:0});
 });
+
+test('progresso do desafio calcula dias conquistados, nível da chama e hábitos pendentes hoje', () => {
+  const {challengeProgress} = require('../web/model.js');
+  let data = {};
+  const write = (key, value) => { data = change(data, 'teste', key, value); };
+  assert.equal(challengeProgress(data, '2026-12-06').active, false);
+
+  write('focus', {name:'10 Dias Modo Monge', start:'2026-12-01', end:'2026-12-10'});
+  write('habit/agua/2026-12-01', {name:'Água', goal:3, type:'count', unit:'L'});
+  write('habit/ler/2026-12-01', {name:'Ler', goal:1, type:'check', unit:'vez'});
+  for (const d of ['2026-12-01','2026-12-02','2026-12-03','2026-12-04','2026-12-05']) {
+    write('log/agua/' + d, 3);
+    write('log/ler/' + d, 1);
+  }
+  write('log/ler/2026-12-06', 1);
+
+  const mid = challengeProgress(data, '2026-12-06');
+  assert.equal(mid.active, true);
+  assert.equal(mid.totalDays, 10);
+  assert.equal(mid.currentDay, 6);
+  assert.equal(mid.conqueredDays, 5);
+  assert.equal(mid.todayDone, false);
+  assert.equal(mid.todayRemainingHabits, 1);
+  assert.equal(mid.flameLevel, 2);
+
+  write('log/agua/2026-12-06', 3);
+  const ignited = challengeProgress(data, '2026-12-06');
+  assert.equal(ignited.conqueredDays, 6);
+  assert.equal(ignited.todayDone, true);
+  assert.equal(ignited.todayRemainingHabits, 0);
+  assert.equal(ignited.flameLevel, 3);
+  assert.equal(ignited.remainingDays, 4);
+});

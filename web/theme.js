@@ -56,6 +56,7 @@
       if (name === 'style' && styles.includes(value)) {
         localStorage.setItem(styleKey, value);
         apply();
+        window.dispatchEvent(new CustomEvent('monk-style-change', {detail: value}));
         window.MonkFeedback?.preview?.(event.target.closest('label'), 'spark');
         return;
       }
