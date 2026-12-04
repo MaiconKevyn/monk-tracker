@@ -29,3 +29,23 @@ test('cartões contam apenas dias ativos até hoje e aplicam a meta e a voz de c
   assert.deepEqual(rows[0].days, ['inactive','done','partial','done','empty','inactive','future']);
   assert.deepEqual(habitHistory(data,historyPeriod('2026-12-10','week'),'2026-12-10').rows, []);
 });
+
+test('totais gerais respeitam mudanças de meta, pausas, registros por voz e o dia em aberto', () => {
+  const {overallStats} = require('../web/model.js');
+  const water = {name:'Água', goal:2, type:'count', unit:'L'};
+  let data = {};
+  function write(key, value) { data = change(data, 'teste', key, value); }
+  write('habit/agua/2026-11-01', water);
+  write('log/agua/2026-11-01', 2);
+  write('voice/copo/2026-11-02', {id:'agua', unit:'L', amount:2, cancelled:false});
+  write('habit/agua/2026-11-03', {...water, goal:3});
+  write('log/agua/2026-11-03', 2);
+  write('habit/agua/2026-11-04', null);
+  write('habit/agua/2026-11-07', water);
+  write('habit/livro/2026-11-07', {name:'Livro', goal:1, type:'check', unit:'vez'});
+  write('log/agua/2026-11-07', 2);
+  write('log/livro/2026-11-07', 1);
+  assert.deepEqual(overallStats(data, '2026-11-08'), {done:4, eligible:7, best:2, current:1});
+  assert.deepEqual(overallStats(data, '2026-11-09'), {done:4, eligible:9, best:2, current:0});
+  assert.deepEqual(overallStats(data, '2026-10-31'), {done:0, eligible:0, best:0, current:0});
+});

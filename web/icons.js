@@ -1,4 +1,5 @@
 const paths = {
+  chart:'<path d="M4 4v16h16M8 16v-4m5 4V7m5 9v-6"/>',
   settings:'<path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>',
   journal:'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 3v18m3-13h5m-5 4h4"/>',
   habits:'<path d="M4 6l1.5 1.5L8 4m3 2h9M4 13l1.5 1.5L8 11m3 2h9M4 19h4m3 0h9"/>',

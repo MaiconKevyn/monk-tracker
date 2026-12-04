@@ -138,6 +138,7 @@
         const row = rows.get(id);
         row.name = habit.name;
         row.type = habit.type;
+        row.icon = habit.icon;
         const total = dailyTotal(logs.get(date) || {}, id, date, habit);
         row.days[index] = total >= habit.goal ? 'done' : total > 0 ? 'partial' : 'empty';
         row.eligible++;
@@ -145,6 +146,46 @@
       }
     });
     return {dates, rows:[...rows.values()].sort((a,b) => a.name.localeCompare(b.name,'pt-BR'))};
+  }
+  function overallStats(map, today) {
+    const events = new Map();
+    for (const [key, record] of Object.entries(map)) {
+      const [kind, id, date] = key.split('/');
+      if (!date || date > today) continue;
+      if (!events.has(date)) events.set(date, {definitions: [], logs: {}, loggedIds: new Set()});
+      const event = events.get(date);
+      if (kind === 'habit') event.definitions.push([id, record.value]);
+      else {
+        event.logs[key] = record;
+        event.loggedIds.add(kind === 'voice' ? record.value.id : id);
+      }
+    }
+    const active = new Map();
+    const dates = [...events.keys()].sort();
+    let done = 0, eligible = 0, run = 0, best = 0, lastFull;
+    dates.forEach((date, i) => {
+      const event = events.get(date);
+      for (const [id, habit] of event.definitions) {
+        if (habit) active.set(id, habit);
+        else active.delete(id);
+      }
+      // The active roster stays the same until the next dated event.
+      const next = dates[i + 1] || offset(today, 1);
+      eligible += active.size * Math.round((Date.parse(next) - Date.parse(date)) / 86400000);
+      let finished = 0;
+      for (const id of event.loggedIds) {
+        const h = active.get(id);
+        if (h && dailyTotal(event.logs, id, date, h) >= h.goal) finished++;
+      }
+      done += finished;
+      if (active.size && active.size === finished) {
+        run = lastFull === offset(date, -1) ? run + 1 : 1;
+        best = Math.max(best, run);
+        lastFull = date;
+      }
+    });
+    const current = lastFull && lastFull >= offset(today, -1) ? run : 0;
+    return {done, eligible, current, best};
   }
   function streak(map, date) {
     function finished(d) {
@@ -159,7 +200,7 @@
     }
     return count;
   }
-  const api = {merge, change, day, offset, habits, streak, contributions, entryMode, doseAmount, volumeScale, weekStart, historyPeriod, habitHistory, validIcons};
+  const api = {merge, change, day, offset, habits, streak, contributions, entryMode, doseAmount, volumeScale, weekStart, historyPeriod, habitHistory, overallStats, validIcons};
   if (typeof module !== 'undefined') module.exports = api;
   else root.Retiro = api;
 })(globalThis);

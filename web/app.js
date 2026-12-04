@@ -25,7 +25,7 @@ const iconCatalog = [
 const nav = [
   ['diary', 'Diário', 'journal'],
   ['habits', 'Hábitos', 'habits'],
-  ['history', 'Histórico', 'calendar'],
+  ['history', 'Estatísticas', 'chart'],
   ['sync', 'Sincronizar', 'sync']
 ];
 
@@ -34,7 +34,9 @@ const device = localStorage.retiroDevice || (localStorage.retiroDevice = newId()
 let data = merge(JSON.parse(localStorage.retiroData || '{}'));
 let pair = JSON.parse(localStorage.retiroPair || 'null');
 let today = day(), selected = today, tab = 'diary', timer, syncJob, androidCallback;
-let historyMode = localStorage.getItem('monk.historyMode') === 'week' ? 'week' : 'month';
+const savedStatsTab = localStorage.getItem('monk.statsTab');
+let historyMode = ['week', 'overall'].includes(savedStatsTab) ? savedStatsTab : 'today';
+let showMonth = false;
 let historyDate = today;
 let syncStatus = '', pairingInfo;
 const dialog = $('#dialog');
@@ -431,38 +433,101 @@ const historyLabels = {
   inactive: 'Hábito inativo', future: 'Dia futuro'
 };
 
-function historyScreen() {
-  const period = Retiro.historyPeriod(historyDate, historyMode);
+const shortDate = d => fmt(d, {day:'numeric', month:'short'}).replace(' de ', ' ').replace('.', '');
+const weekdays = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+
+function todayRing(list) {
+  const done = list.filter(h => h.total >= h.goal).length;
+  const pct = Math.round(100 * done / list.length);
+  // For a large routine, a single completion arc stays legible at phone size.
+  const segments = list.length > 18 ? [{total:done, goal:list.length}] : list;
+  const step = 2 * Math.PI / segments.length;
+  const point = angle => [120 + 92 * Math.sin(angle), 120 - 92 * Math.cos(angle)];
+  const arcs = segments.map((h, i) => {
+    const gap = segments.length <= 8 ? .16 : Math.min(.075, step * .11);
+    const start = i * step + gap, end = (i + 1) * step - gap;
+    const arc = 'M' + point(start).join(' ') + ' A92 92 0 ' + (end - start > Math.PI ? 1 : 0) + ' 1 ' + point(end).join(' ');
+    const ratio = Math.min(1, h.total / h.goal);
+    const cat = h.id ? symbol(h) : 'spark';
+    const [x, y] = point((start + end) / 2);
+    const glyph = h.id && segments.length <= 10 ? `<svg x="${x-8}" y="${y-8}" width="16" height="16" viewBox="0 0 24 24" class="ring-glyph">${paths[cat]}</svg>` : '';
+    return `<g data-hue="${cat}" stroke-linecap="${segments.length <= 8 ? 'round' : 'butt'}"><path class="ring-track" d="${arc}"/>
+      ${ratio > 0 ? `<path class="ring-fill" d="${arc}" pathLength="1" stroke-dasharray="${ratio} 1"/>` : ''}${glyph}</g>`;
+  }).join('');
+  return `<div class="stats-ring"><svg viewBox="0 0 240 240" aria-hidden="true">${arcs}</svg>
+    <div><strong>${pct}<small>%</small></strong><span>${done} de ${list.length} feitos</span></div></div>`;
+}
+
+function todayStats() {
+  const list = habits(data, today);
+  if (!list.length) return '<div class="stats-empty"><p>Nenhum hábito para hoje.</p>' + btn('nav:habits', 'Escolher hábitos', 'secondary') + '</div>';
+  const items = list.map(h => {
+    const cat = symbol(h);
+    const value = h.type === 'count' ? number(h.total) + ' / ' + number(h.goal) + ' ' + esc(h.unit)
+      : h.total >= h.goal ? 'Feito' : 'Pendente';
+    return `<li data-hue="${cat}"><span class="stats-symbol">${icon(cat)}</span>
+      <span class="stats-name">${esc(h.name)}</span><span class="stats-value">${value}</span>
+      <progress aria-label="Progresso de ${esc(h.name)}" value="${Math.min(h.total,h.goal)}" max="${h.goal}"></progress></li>`;
+  }).join('');
+  return `<div class="stats-today"><div class="stats-figure"><p>${fmt(today, {weekday:'long', day:'numeric', month:'long'})}</p>${todayRing(list)}</div>
+    <section><h2 class="stats-subtitle">Por hábito</h2><ul class="stats-list">${items}</ul></section></div>`;
+}
+
+function periodControl(period, title) {
+  return `<div class="history-period">${iconBtn('historyStep:previous', 'Período anterior', 'left')}
+    <strong aria-live="polite">${title}</strong>
+    <button type="button" class="iconbtn" data-act="historyStep:next" aria-label="Próximo período" ${period.next > today ? 'disabled' : ''}>${icon('right')}</button></div>`;
+}
+
+function historyCards(period, layout) {
   const {dates, rows} = Retiro.habitHistory(data, period, today);
-  const shortDate = d => fmt(d, {day: 'numeric', month: 'short'}).replace(' de ', ' ').replace('.', '');
-  const monthTitle = fmt(period.start, {month: 'long', year: 'numeric'});
-  const title = historyMode === 'month' ? monthTitle[0].toUpperCase() + monthTitle.slice(1)
-    : shortDate(period.start) + ' – ' + shortDate(period.end) + ' · ' + period.end.slice(0, 4);
-  const switcher = [['week', 'Semana'], ['month', 'Mês']].map(([mode, label]) =>
-    `<button type="button" data-act="historyMode:${mode}" aria-pressed="${mode === historyMode}">${label}</button>`).join('');
-  const states = new Set(['done', 'empty']);
+  if (!rows.length) return '<p class="empty">Nenhum hábito ativo neste período.</p>';
+  const states = new Set();
+  const labels = weekdays.map(d => '<span>' + d + '</span>').join('');
   const cards = rows.map(row => {
     const cells = row.days.map((state, i) => {
       states.add(state);
       const label = shortDate(dates[i]) + ' · ' + historyLabels[state];
-      return `<span class="history-cell ${state}" role="img" aria-label="${label}" title="${label}"></span>`;
+      return `<span class="history-cell ${state}" role="img" aria-label="${label}" title="${label}">${layout === 'week' && state === 'done' ? icon('check') : ''}</span>`;
     }).join('');
-    return `<article class="history-card"><div class="history-card-head">
-      ${icon(symbol(row))}<h2>${esc(row.name)}</h2>
-      <strong aria-label="${row.done} de ${row.eligible} dias ativos com meta atingida"
-        title="Dias com meta atingida / dias ativos até hoje">${row.done}/${row.eligible}</strong></div>
-      <div class="history-strip">${cells}</div>
-      <div class="history-dates"><span>${shortDate(period.start)}</span><span>${shortDate(period.end)}</span></div></article>`;
+    const cat = symbol(row);
+    const chart = layout === 'heat' ? `<div class="stats-map"><div class="map-labels" aria-hidden="true">${labels}</div><div class="heat-grid">${cells}</div></div>`
+      : (layout === 'week' ? `<div class="week-labels" aria-hidden="true">${labels}</div>` : '') + `<div class="history-strip">${cells}</div>`;
+    return `<article class="history-card stats-card stats-${layout}" data-hue="${cat}"><div class="history-card-head"><span class="stats-symbol">${icon(cat)}</span><h2>${esc(row.name)}</h2>
+      <small aria-label="${row.done} de ${row.eligible} dias com meta atingida">${row.done}/${row.eligible} dias</small></div>${chart}</article>`;
   }).join('');
   const legend = Object.entries(historyLabels).filter(([state]) => states.has(state)).map(([state, label]) =>
     `<span><i class="history-cell ${state}" aria-hidden="true"></i>${label}</span>`).join('');
-  return header('Histórico') + `<section class="history-view" aria-label="Histórico de hábitos">
-    <div class="history-tools"><div class="history-mode" role="group" aria-label="Período">${switcher}</div>
-    <div class="history-period">${iconBtn('historyStep:previous', 'Período anterior', 'left')}
-      <strong aria-live="polite">${title}</strong>
-      <button type="button" class="iconbtn" data-act="historyStep:next" aria-label="Próximo período" ${period.next > today ? 'disabled' : ''}>${icon('right')}</button></div></div>
-    ${cards ? `<div class="history-cards">${cards}</div><div class="history-legend">${legend}</div>`
-      : '<p class="empty">Nenhum hábito ativo neste período.</p>'}</section>`;
+  return `<div class="history-cards">${cards}</div><div class="history-legend">${legend}</div>`;
+}
+
+function overallScreen() {
+  const {current, best, done, eligible} = Retiro.overallStats(data, today);
+  const days = n => number(n) + (n === 1 ? ' dia' : ' dias');
+  const metrics = [['Sequência atual', days(current)], ['Melhor sequência', days(best)],
+    ['Metas atingidas', number(done)], ['Taxa de conclusão', eligible ? Math.round(done * 100 / eligible) + '%' : '—']];
+  const period = showMonth ? Retiro.historyPeriod(historyDate, 'month') : {
+    start:offset(Retiro.weekStart(today), -77), end:offset(Retiro.weekStart(today), 6)
+  };
+  const title = showMonth ? fmt(period.start, {month:'long', year:'numeric'}) : 'Últimas 12 semanas';
+  return `<dl class="stats-metrics">${metrics.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>
+    <p class="stats-note">A sequência conta dias seguidos com todas as metas atingidas.</p>
+    <div class="stats-range"><h2 class="stats-subtitle">${showMonth ? 'Histórico mensal' : title}</h2>${btn('statsRange', showMonth ? 'Ver 12 semanas' : 'Consultar mês', 'text-button')}</div>
+    ${showMonth ? periodControl(period, title) : '<p class="stats-note">' + shortDate(period.start) + ' – ' + shortDate(today) + '</p>'}
+    ${historyCards(period, showMonth ? 'month' : 'heat')}`;
+}
+
+function historyScreen() {
+  const switcher = [['today','Hoje'], ['week','Semana'], ['overall','Geral']].map(([mode, label]) =>
+    `<button type="button" data-act="historyMode:${mode}" aria-pressed="${mode === historyMode}">${label}</button>`).join('');
+  let content;
+  if (historyMode === 'today') content = todayStats();
+  else if (historyMode === 'overall') content = overallScreen();
+  else {
+    const period = Retiro.historyPeriod(historyDate, 'week');
+    content = periodControl(period, shortDate(period.start) + ' – ' + shortDate(period.end) + ' · ' + period.end.slice(0,4)) + historyCards(period,'week');
+  }
+  return header('Estatísticas') + `<section class="history-view stats-view"><div class="history-mode" role="group" aria-label="Período das estatísticas">${switcher}</div>${content}</section>`;
 }
 
 function connection() {
@@ -674,10 +739,15 @@ document.addEventListener('click', e => {
   const [action, id] = button.dataset.act.split(':');
   const current = ['log', 'toggle', 'dose'].includes(action) ? habits(data, selected).find(h => h.id === id) : null;
 
-  if (action === 'historyMode' || action === 'historyStep') {
+  if (['historyMode', 'historyStep', 'statsRange'].includes(action)) {
     if (action === 'historyMode') {
       historyMode = id;
-      localStorage.setItem('monk.historyMode', id);
+      localStorage.setItem('monk.statsTab', id);
+      historyDate = today;
+      showMonth = false;
+    } else if (action === 'statsRange') {
+      showMonth = !showMonth;
+      historyDate = today;
     } else {
       const period = Retiro.historyPeriod(historyDate, historyMode);
       historyDate = period[id];
