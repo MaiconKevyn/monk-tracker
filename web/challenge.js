@@ -188,11 +188,11 @@
     const slots = buildSlots(ch, 10);
     const count = slots.length;
     const svgW = 440;
-    const svgH = 114;
-    const padX = 12;
+    const svgH = 74;
+    const padX = 10;
     const gap = 8;
     const slotW = (svgW - padX * 2 - gap * (count - 1)) / count;
-    const baseY = 86;
+    const baseY = 56;
 
     let litRank = 0;
     const totalLit = ch.broken ? 0 : slots.filter(s => s.status === 'done').length;
@@ -208,23 +208,23 @@
       let visual = '';
       if (isDone) {
         const isTip = litRank === totalLit;
-        const prog = totalLit <= 1 ? 0.22 : (litRank - 1) / Math.max(4, totalLit - 1);
-        const flameH = 22 + Math.round(54 * Math.min(1, 0.12 + prog * 0.88));
-        const wHalf = Math.min(slotW * 0.48, 8.5 + prog * 6.5);
+        const prog = totalLit <= 1 ? 0.24 : (litRank - 1) / Math.max(4, totalLit - 1);
+        const flameH = 16 + Math.round(34 * Math.min(1, 0.14 + prog * 0.86));
+        const wHalf = Math.min(slotW * 0.46, 8 + prog * 5.5);
         visual = pixelFlameShape(cx, baseY, flameH, wHalf, isTip);
       } else {
-        const slotH = 58;
+        const slotH = 38;
         const y0 = baseY - slotH;
         const stroke = isLast ? '#f5b84c' : isToday ? '#ff9f43' : '#434966';
         const dash = isToday ? 'stroke-dasharray="4 3"' : '';
         visual = `
-          <rect x="${(x + 2).toFixed(1)}" y="${y0}" width="${(slotW - 4).toFixed(1)}" height="${slotH}" rx="7" fill="${isToday ? '#2d2740' : '#1b1e33'}" stroke="${stroke}" stroke-width="${isLast || isToday ? '1.8' : '1.2'}" ${dash} class="${isToday ? 'ch-today-slot' : ''}"/>
-          ${isLast ? svgCrown(cx, y0 + slotH / 2, ch.phase === 'conquered') : isToday ? `<circle cx="${cx.toFixed(1)}" cy="${(y0 + slotH / 2).toFixed(1)}" r="4" fill="#ff9f43" class="ch-pulse-dot"/>` : ''}
+          <rect x="${(x + 2).toFixed(1)}" y="${y0}" width="${(slotW - 4).toFixed(1)}" height="${slotH}" rx="6" fill="${isToday ? '#2d2740' : '#1b1e33'}" stroke="${stroke}" stroke-width="${isLast || isToday ? '1.8' : '1.2'}" ${dash} class="${isToday ? 'ch-today-slot' : ''}"/>
+          ${isLast ? svgCrown(cx, y0 + slotH / 2, ch.phase === 'conquered') : isToday ? `<circle cx="${cx.toFixed(1)}" cy="${(y0 + slotH / 2).toFixed(1)}" r="3.6" fill="#ff9f43" class="ch-pulse-dot"/>` : ''}
         `;
       }
 
       const labelCls = slot.isCurrent ? 'ch-day-num is-now' : isDone ? 'ch-day-num is-done' : 'ch-day-num';
-      return `<g>${visual}<text x="${cx.toFixed(1)}" y="106" text-anchor="middle" class="${labelCls}">${slot.label}</text></g>`;
+      return `<g>${visual}<text x="${cx.toFixed(1)}" y="70" text-anchor="middle" class="${labelCls}">${slot.label}</text></g>`;
     }).join('');
 
     const daysLeftText = ch.broken ? 'REACENDA' : ch.remainingDays === 0 ? 'CONCLUÍDO' : ch.remainingDays === 1 ? 'ÚLTIMO DIA' : `${ch.remainingDays} DIAS RESTANTES`;
@@ -236,17 +236,16 @@
 
     return `<section class="challenge-card ch-pixel" aria-label="Desafio Modo Monge">
       <div class="ch-px-top">
-        <p class="ch-eyebrow">DESAFIO EM ANDAMENTO</p>
+        <h2 class="ch-px-title">${esc(ch.name)}</h2>
         ${headerControls(opts)}
       </div>
-      <h2 class="ch-px-title">${esc(ch.name)}</h2>
       <div class="ch-pills">
         <span class="ch-pill">DIA ${ch.currentDay}/${ch.totalDays}</span>
         <span class="ch-pill${ch.broken ? ' is-broken' : ' is-fire'}">${firePillText}</span>
         <span class="ch-pill">${daysLeftText}</span>
       </div>
       <div class="ch-px-scene" aria-hidden="true">
-        <img src="assets/frontier-pixel.jpg" alt="" width="482" height="220">
+        <img src="assets/frontier-pixel.jpg" alt="" width="482" height="134">
       </div>
       <div class="ch-px-gauge">
         <svg viewBox="0 0 ${svgW} ${svgH}" role="img" aria-label="${conquered} de ${ch.totalDays} dias conquistados no desafio">
@@ -283,9 +282,9 @@
     const isBrisa = style === 'brisa';
     const slots = buildSlots(ch, 10);
     const count = slots.length;
-    // Spacious S-curve so nodes 6 and 7 are cleanly separated with zero torch/label overlap
-    const seg1 = [[72, 198], [268, 198], [272, 140], [148, 126]];
-    const seg2 = [[148, 126], [198, 98], [290, 76], [392, 68]];
+    // Compact horizontal mountain ridge ascent (zero overlap, widescreen height)
+    const seg1 = [[40, 102], [116, 102], [178, 78], [238, 72]];
+    const seg2 = [[238, 72], [298, 66], [354, 56], [412, 50]];
 
     function trailPoint(norm) {
       if (norm <= 0.50) return bezierPoint(norm / 0.50, ...seg1);
@@ -301,7 +300,6 @@
       fullPts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
     }
 
-    // Draw golden trail ONLY between actually conquered adjacent nodes (fixes Modo Travessia skipped-day bug!)
     const litSegments = [];
     if (!ch.broken && count > 1) {
       const subSteps = 6;
@@ -314,7 +312,7 @@
             const [x, y] = trailPoint(t0 + (t1 - t0) * (s / subSteps));
             segPts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
           }
-          litSegments.push(`<polyline points="${segPts.join(' ')}" fill="none" stroke="url(#mapTrailGlow)" stroke-width="6.5" stroke-linecap="round" opacity="0.95"/>`);
+          litSegments.push(`<polyline points="${segPts.join(' ')}" fill="none" stroke="url(#mapTrailGlow)" stroke-width="5.5" stroke-linecap="round" opacity="0.95"/>`);
         }
       }
     }
@@ -325,43 +323,40 @@
       const isCurrent = slot.isCurrent;
       if (isCurrent) {
         return `<g class="ch-map-node is-current">
-          <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="16" fill="${isBrisa ? '#eab308' : '#ff8c2b'}" opacity="0.24" class="ch-flame-halo"/>
-          <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10" fill="${isBrisa ? '#243a29' : '#1c1814'}" stroke="${isBrisa ? '#e2f0d9' : '#f3c669'}" stroke-width="2"/>
-          <circle cx="${x.toFixed(1)}" cy="${(y - 2).toFixed(1)}" r="2.8" fill="${isBrisa ? '#c7e3bc' : '#f7da88'}"/>
-          <path d="M${(x - 4.8).toFixed(1)},${(y + 5.8).toFixed(1)} Q${x.toFixed(1)},${(y + 1).toFixed(1)} ${(x + 4.8).toFixed(1)},${(y + 5.8).toFixed(1)}" fill="none" stroke="${isBrisa ? '#c7e3bc' : '#f7da88'}" stroke-width="1.6" stroke-linecap="round"/>
-          ${svgFlame(x, y - 13, isDone ? 0.78 : 0.56, !ch.broken, 'ch-flame-head')}
-          <text x="${x.toFixed(1)}" y="${(y + 21).toFixed(1)}" text-anchor="middle" class="ch-map-label is-now">${slot.label}</text>
+          <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" fill="${isBrisa ? '#eab308' : '#ff8c2b'}" opacity="0.24" class="ch-flame-halo"/>
+          <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8.5" fill="${isBrisa ? '#243a29' : '#1c1814'}" stroke="${isBrisa ? '#e2f0d9' : '#f3c669'}" stroke-width="1.8"/>
+          <circle cx="${x.toFixed(1)}" cy="${(y - 1.5).toFixed(1)}" r="2.4" fill="${isBrisa ? '#c7e3bc' : '#f7da88'}"/>
+          <path d="M${(x - 4).toFixed(1)},${(y + 4.8).toFixed(1)} Q${x.toFixed(1)},${(y + 0.8).toFixed(1)} ${(x + 4).toFixed(1)},${(y + 4.8).toFixed(1)}" fill="none" stroke="${isBrisa ? '#c7e3bc' : '#f7da88'}" stroke-width="1.4" stroke-linecap="round"/>
+          ${svgFlame(x, y - 10, isDone ? 0.68 : 0.48, !ch.broken, 'ch-flame-head')}
+          <text x="${x.toFixed(1)}" y="${(y + 18).toFixed(1)}" text-anchor="middle" class="ch-map-label is-now">${slot.label}</text>
         </g>`;
       }
       if (isDone) {
         return `<g class="ch-map-node is-done">
-          <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="${isBrisa ? '#f5d47a' : '#f3c669'}"/>
-          ${svgFlame(x, y - 6, 0.46, true)}
+          <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="${isBrisa ? '#f5d47a' : '#f3c669'}"/>
+          ${svgFlame(x, y - 5, 0.4, true)}
         </g>`;
       }
-      // Keep labels cleanly away from neighboring current-day torch and summit gate
-      const prevIsCurrent = i > 0 && slots[i - 1].isCurrent;
-      const labelY = (i === count - 1 || prevIsCurrent) ? y + 17 : y - 10;
+      const labelY = i === count - 1 ? y + 16 : y - 9;
       return `<g class="ch-map-node is-future">
-        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="${isBrisa ? '#4e6957' : '#3a352f'}" stroke="${isBrisa ? '#95b29c' : '#6c6356'}" stroke-width="1.2"/>
+        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="${isBrisa ? '#4e6957' : '#3a352f'}" stroke="${isBrisa ? '#95b29c' : '#6c6356'}" stroke-width="1.1"/>
         <text x="${x.toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="middle" class="ch-map-label">${slot.label}</text>
       </g>`;
     }).join('');
 
     const barPct = ch.broken ? 0 : Math.max(0, Math.min(100, ch.percent));
     const barTrackW = 360;
-    const barFillW = Math.max(barPct > 0 ? 18 : 0, Math.round(barTrackW * barPct / 100));
+    const barFillW = Math.max(barPct > 0 ? 16 : 0, Math.round(barTrackW * barPct / 100));
     const flameTipX = 32 + barFillW;
-    const flameScale = 0.55 + ch.flameLevel * 0.16;
+    const flameScale = 0.46 + ch.flameLevel * 0.12;
 
-    // Clean vertical spacing between summit label (y=17) and summit arch/gate (y=46)
     const summitGate = isBrisa
-      ? `<g transform="translate(392,46)">
-          <path d="M-13,14 L0,-6 L13,14" fill="none" stroke="#d8f0c8" stroke-width="2" stroke-linejoin="round"/>
-          <circle cx="0" cy="-12" r="4" fill="#f7da88" opacity="0.92"/>
+      ? `<g transform="translate(412,33)">
+          <path d="M-11,11 L0,-5 L11,11" fill="none" stroke="#d8f0c8" stroke-width="1.8" stroke-linejoin="round"/>
+          <circle cx="0" cy="-9" r="3.2" fill="#f7da88" opacity="0.92"/>
         </g>`
-      : `<g transform="translate(392,44)">
-          <path d="M-17,-6 Q0,-11 17,-6 M-13,0 L13,0 M-9,-6 L-9,15 M9,-6 L9,15" fill="none" stroke="#f3c669" stroke-width="2.3" stroke-linecap="round"/>
+      : `<g transform="translate(412,32)">
+          <path d="M-14,-4 Q0,-8 14,-4 M-11,1 L11,1 M-7,-4 L-7,12 M7,-4 L7,12" fill="none" stroke="#f3c669" stroke-width="2" stroke-linecap="round"/>
         </g>`;
 
     const skyGrad = isBrisa ? ['#1c2e24', '#2a4233'] : ['#181614', '#25211c'];
@@ -373,10 +368,7 @@
 
     return `<section class="challenge-card ch-map ch-map-${esc(style)}" aria-label="Mapa do Desafio Modo Monge">
       <div class="ch-map-head">
-        <div>
-          <p class="ch-eyebrow">DESAFIO ATIVO</p>
-          <h2 class="ch-map-title">${esc(ch.name)}</h2>
-        </div>
+        <h2 class="ch-map-title">${esc(ch.name)}</h2>
         <div class="ch-map-actions">
           <span class="ch-streak-chip">${ch.broken ? '💨' : '🔥'} ${conquered}/${ch.totalDays}</span>
           ${headerControls(opts)}
@@ -384,7 +376,7 @@
       </div>
 
       <div class="ch-map-stage">
-        <svg viewBox="0 0 460 220" role="img" aria-label="Trilha de montanha do dia 1 ao dia ${ch.totalDays}, ${conquered} dias acesos">
+        <svg viewBox="0 0 460 128" role="img" aria-label="Trilha de montanha do dia 1 ao dia ${ch.totalDays}, ${conquered} dias acesos">
           <defs>
             <linearGradient id="mapSky" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stop-color="${skyGrad[0]}"/>
@@ -396,18 +388,18 @@
               <stop offset="100%" stop-color="#fff0b8"/>
             </linearGradient>
           </defs>
-          <rect width="460" height="220" fill="url(#mapSky)"/>
-          <path d="M0,135 L68,78 L138,118 L225,58 L308,95 L392,56 L460,86 L460,220 L0,220 Z" fill="${mtnFar}"/>
-          <path d="M0,156 L92,102 L176,144 L268,94 L352,126 L460,96 L460,220 L0,220 Z" fill="${mtnMid}"/>
-          <path d="M0,185 L112,148 L210,178 L335,136 L460,165 L460,220 L0,220 Z" fill="${mtnNear}"/>
-          <path d="M0,156 L92,102 L176,144 M268,94 L392,56 L460,86" fill="none" stroke="${ridgeLine}" stroke-width="0.9" opacity="0.45"/>
-          <g transform="translate(362,184)" opacity="0.8">
-            <path d="M-16,12 L0,-10 L16,12 Z" fill="${mtnNear}" stroke="${trailGlow}" stroke-width="1.3"/>
-            <path d="M-4,12 L0,1 L4,12" fill="none" stroke="${trailGlow}" stroke-width="1.1"/>
+          <rect width="460" height="128" fill="url(#mapSky)"/>
+          <path d="M0,84 L74,44 L148,72 L238,34 L326,60 L412,32 L460,54 L460,128 L0,128 Z" fill="${mtnFar}"/>
+          <path d="M0,96 L96,62 L188,88 L280,58 L368,78 L460,60 L460,128 L0,128 Z" fill="${mtnMid}"/>
+          <path d="M0,112 L120,90 L226,108 L350,86 L460,100 L460,128 L0,128 Z" fill="${mtnNear}"/>
+          <path d="M0,96 L96,62 L188,88 M280,58 L412,32 L460,54" fill="none" stroke="${ridgeLine}" stroke-width="0.9" opacity="0.45"/>
+          <g transform="translate(384,108)" opacity="0.78">
+            <path d="M-12,9 L0,-7 L12,9 Z" fill="${mtnNear}" stroke="${trailGlow}" stroke-width="1.2"/>
+            <path d="M-3,9 L0,1 L3,9" fill="none" stroke="${trailGlow}" stroke-width="1"/>
           </g>
-          <text x="392" y="18" text-anchor="middle" class="ch-summit-label">Dia ${ch.totalDays} · Cume</text>
+          <text x="412" y="14" text-anchor="middle" class="ch-summit-label">Dia ${ch.totalDays} · Cume</text>
           ${summitGate}
-          <polyline points="${fullPts.join(' ')}" fill="none" stroke="${isBrisa ? '#81a48b' : '#7a7062'}" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 6" opacity="0.42"/>
+          <polyline points="${fullPts.join(' ')}" fill="none" stroke="${isBrisa ? '#81a48b' : '#7a7062'}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="6 6" opacity="0.42"/>
           ${litSegments.join('')}
           ${nodes}
         </svg>
@@ -418,7 +410,7 @@
           <strong>Chama do Desafio</strong>
           <span>${esc(ch.flameLabel)} · ${barPct}%</span>
         </div>
-        <svg viewBox="0 0 424 42" class="ch-flame-bar-svg" aria-hidden="true">
+        <svg viewBox="0 0 424 26" class="ch-flame-bar-svg" aria-hidden="true">
           <defs>
             <linearGradient id="mapBarGrad" x1="0" y1="0" x2="1" y2="0">
               <stop offset="0%" stop-color="#c98925"/>
@@ -426,10 +418,10 @@
               <stop offset="100%" stop-color="#ff6b2b"/>
             </linearGradient>
           </defs>
-          <circle cx="14" cy="24" r="3.5" fill="#f3c669" opacity="0.85"/>
-          <rect x="32" y="18" width="${barTrackW}" height="12" rx="6" fill="rgba(255,255,255,0.1)" stroke="rgba(243,198,105,0.32)" stroke-width="1"/>
-          ${barFillW > 0 ? `<rect x="32" y="18" width="${barFillW}" height="12" rx="6" fill="url(#mapBarGrad)"/>` : ''}
-          ${svgFlame(flameTipX, 24, flameScale, !ch.broken && (conquered > 0 || ch.todayDoneCount > 0))}
+          <circle cx="14" cy="15" r="3" fill="#f3c669" opacity="0.85"/>
+          <rect x="32" y="10" width="${barTrackW}" height="10" rx="5" fill="rgba(255,255,255,0.1)" stroke="rgba(243,198,105,0.32)" stroke-width="1"/>
+          ${barFillW > 0 ? `<rect x="32" y="10" width="${barFillW}" height="10" rx="5" fill="url(#mapBarGrad)"/>` : ''}
+          ${svgFlame(flameTipX, 15, flameScale, !ch.broken && (conquered > 0 || ch.todayDoneCount > 0))}
         </svg>
       </div>
       ${actionFooter(ch)}
@@ -447,8 +439,8 @@
     const svgW = 440;
     const trackX = 24;
     const trackW = 392;
-    const trackY = 66;
-    const trackH = 18;
+    const trackY = 50;
+    const trackH = 15;
     const denom = Math.max(1, count - 1);
 
     // Align bar tip and milestone flags mathematically with the day tick grid!
@@ -461,7 +453,7 @@
       fillW = Math.max(18, Math.round(tipX - trackX + (litSlots === count ? 0 : 8)));
       fillW = Math.min(trackW, fillW);
     }
-    const flameScale = 0.62 + ch.flameLevel * 0.19;
+    const flameScale = 0.56 + ch.flameLevel * 0.15;
 
     // Place flags directly on real milestone ticks (e.g. Day 3, Day 7, and Day 10 CONQUISTA)
     const m1Idx = Math.max(1, Math.min(count - 2, Math.round(denom * 0.25)));
@@ -474,21 +466,20 @@
       const fx = tickX(m.idx);
       const reached = litSlots >= m.idx + 1;
       const color = reached ? (isOrbit ? '#7dd3fc' : '#56f0c8') : '#6e7e99';
-      // Keep CONQUISTA pill cleanly inside the 440px viewBox
       const pillW = 68;
       const pillX = Math.min(svgW - pillW - 6, fx - pillW + 14);
       return `<g class="ch-flag${reached ? ' is-reached' : ''}">
-        <line x1="${fx.toFixed(1)}" y1="${trackY - 2}" x2="${fx.toFixed(1)}" y2="${trackY - 26}" stroke="${color}" stroke-width="1.8"/>
-        <path d="M${fx.toFixed(1)},${trackY - 26} L${(fx + 13).toFixed(1)},${trackY - 21} L${fx.toFixed(1)},${trackY - 15} Z" fill="${color}"/>
-        ${m.label ? `<rect x="${pillX.toFixed(1)}" y="14" width="${pillW}" height="18" rx="9" fill="${reached ? 'rgba(86,240,200,0.2)' : 'rgba(255,255,255,0.08)'}" stroke="${color}" stroke-width="0.9"/>
-          <text x="${(pillX + pillW / 2).toFixed(1)}" y="26" text-anchor="middle" class="ch-conquista-txt">${m.label}</text>` : ''}
+        <line x1="${fx.toFixed(1)}" y1="${trackY - 2}" x2="${fx.toFixed(1)}" y2="${trackY - 22}" stroke="${color}" stroke-width="1.6"/>
+        <path d="M${fx.toFixed(1)},${trackY - 22} L${(fx + 12).toFixed(1)},${trackY - 17.5} L${fx.toFixed(1)},${trackY - 12} Z" fill="${color}"/>
+        ${m.label ? `<rect x="${pillX.toFixed(1)}" y="7" width="${pillW}" height="17" rx="8.5" fill="${reached ? 'rgba(86,240,200,0.2)' : 'rgba(255,255,255,0.08)'}" stroke="${color}" stroke-width="0.9"/>
+          <text x="${(pillX + pillW / 2).toFixed(1)}" y="18.5" text-anchor="middle" class="ch-conquista-txt">${m.label}</text>` : ''}
       </g>`;
     }).join('');
 
     const ticks = slots.map((slot, i) => {
       const tx = tickX(i);
       const cls = slot.isCurrent ? 'ch-day-num is-now' : (slot.status === 'done' && !ch.broken) ? 'ch-day-num is-done' : 'ch-day-num';
-      return `<text x="${tx.toFixed(1)}" y="106" text-anchor="middle" class="${cls}">${slot.label}</text>`;
+      return `<text x="${tx.toFixed(1)}" y="82" text-anchor="middle" class="${cls}">${slot.label}</text>`;
     }).join('');
 
     let wavePath = '';
@@ -526,7 +517,7 @@
       </div>
 
       <div class="ch-trail-stage">
-        <svg viewBox="0 0 ${svgW} 116" role="img" aria-label="Barra de progresso de fogo: ${conquered} de ${ch.totalDays} dias concluídos">
+        <svg viewBox="0 0 ${svgW} 90" role="img" aria-label="Barra de progresso de fogo: ${conquered} de ${ch.totalDays} dias concluídos">
           <defs>
             <linearGradient id="trailGrad" x1="0" y1="0" x2="1" y2="0">
               <stop offset="0%" stop-color="#ff6b2b"/>
@@ -634,10 +625,10 @@
     const slots = buildSlots(ch, 10);
     const count = slots.length;
     const svgW = 420;
-    const trackX = 18;
-    const trackW = 384;
-    const trackY = 66;
-    const trackH = 24;
+    const trackX = 16;
+    const trackW = 388;
+    const trackY = 50;
+    const trackH = 20;
     const denom = Math.max(1, count - 1);
 
     const tickX = idx => trackX + 18 + (count <= 1 ? (trackW - 36) : (idx / denom) * (trackW - 36));
@@ -651,7 +642,6 @@
     let fillW = 0;
     if (!ch.broken) {
       if (litSlots > 0) {
-        // Advance smoothly from last conquered day toward today's frontier as habits are checked
         const baseIdx = Math.min(count - 1, litSlots - 1);
         const liveIdx = ch.todayDone ? baseIdx : Math.min(count - 1, baseIdx + todayFraction * 0.92);
         tipX = tickX(liveIdx);
@@ -664,27 +654,27 @@
     }
     const barRight = trackX + 1 + fillW;
     const isLit = !ch.broken;
-    const flameScale = ch.broken ? 0.65 : (litSlots > 0 ? Math.min(1.18, 0.92 + ch.flameLevel * 0.06) : (0.84 + todayFraction * 0.18));
+    const flameScale = ch.broken ? 0.56 : (litSlots > 0 ? Math.min(1.02, 0.8 + ch.flameLevel * 0.05) : (0.74 + todayFraction * 0.14));
 
-    // Generate 3 keyframes for tall, dramatic undulating liquid-fire wave crests
+    // Compact yet dramatic undulating liquid-fire wave crests
     const waveX0 = trackX + 6;
     const waveX1 = Math.max(waveX0 + 20, barRight - 3);
     const segs = Math.max(5, Math.min(9, Math.round((waveX1 - waveX0) / 28)));
-    const frontW0 = buildFireWavePath(waveX0, waveX1, trackY + 3, 24, 0.25, segs);
-    const frontW1 = buildFireWavePath(waveX0, waveX1, trackY + 3, 27, 2.35, segs);
-    const frontW2 = buildFireWavePath(waveX0, waveX1, trackY + 3, 23, 4.45, segs);
-    const backW0 = buildFireWavePath(waveX0 + 2, waveX1 - 2, trackY + 2, 29, 1.4, segs);
-    const backW1 = buildFireWavePath(waveX0 + 2, waveX1 - 2, trackY + 2, 32, 3.5, segs);
-    const backW2 = buildFireWavePath(waveX0 + 2, waveX1 - 2, trackY + 2, 28, 5.6, segs);
+    const frontW0 = buildFireWavePath(waveX0, waveX1, trackY + 2, 19, 0.25, segs);
+    const frontW1 = buildFireWavePath(waveX0, waveX1, trackY + 2, 22, 2.35, segs);
+    const frontW2 = buildFireWavePath(waveX0, waveX1, trackY + 2, 18, 4.45, segs);
+    const backW0 = buildFireWavePath(waveX0 + 2, waveX1 - 2, trackY + 1, 23, 1.4, segs);
+    const backW1 = buildFireWavePath(waveX0 + 2, waveX1 - 2, trackY + 1, 26, 3.5, segs);
+    const backW2 = buildFireWavePath(waveX0 + 2, waveX1 - 2, trackY + 1, 22, 5.6, segs);
 
     // Rising animated glowing embers along the fire wave and flame tip
     const sparks = isLit && fillW > 20 ? [
-      {x: waveX0 + (waveX1 - waveX0) * 0.18, y: trackY - 12, r: 1.7, c: '#ff9f43', dur: '1.9s', beg: '0s', dx: -4, dy: -19},
-      {x: waveX0 + (waveX1 - waveX0) * 0.42, y: trackY - 16, r: 2.1, c: '#ffd166', dur: '2.2s', beg: '0.45s', dx: 5, dy: -24},
-      {x: waveX0 + (waveX1 - waveX0) * 0.66, y: trackY - 14, r: 1.6, c: '#ffb84d', dur: '1.75s', beg: '0.9s', dx: -3, dy: -22},
-      {x: Math.max(waveX0 + 10, tipX - 18), y: trackY - 18, r: 1.9, c: '#ffe699', dur: '1.6s', beg: '0.25s', dx: -6, dy: -26},
-      {x: tipX + 4, y: trackY - 22, r: 2.0, c: '#ff7b29', dur: '1.5s', beg: '0.7s', dx: 6, dy: -28},
-      {x: Math.min(trackX + trackW - 10, tipX + 12), y: trackY - 10, r: 1.5, c: '#56f0c8', dur: '2.1s', beg: '1.2s', dx: 4, dy: -20}
+      {x: waveX0 + (waveX1 - waveX0) * 0.18, y: trackY - 10, r: 1.6, c: '#ff9f43', dur: '1.9s', beg: '0s', dx: -4, dy: -16},
+      {x: waveX0 + (waveX1 - waveX0) * 0.42, y: trackY - 13, r: 1.9, c: '#ffd166', dur: '2.2s', beg: '0.45s', dx: 5, dy: -20},
+      {x: waveX0 + (waveX1 - waveX0) * 0.66, y: trackY - 11, r: 1.5, c: '#ffb84d', dur: '1.75s', beg: '0.9s', dx: -3, dy: -18},
+      {x: Math.max(waveX0 + 10, tipX - 16), y: trackY - 15, r: 1.8, c: '#ffe699', dur: '1.6s', beg: '0.25s', dx: -5, dy: -21},
+      {x: tipX + 4, y: trackY - 18, r: 1.9, c: '#ff7b29', dur: '1.5s', beg: '0.7s', dx: 5, dy: -22},
+      {x: Math.min(trackX + trackW - 10, tipX + 12), y: trackY - 8, r: 1.4, c: '#56f0c8', dur: '2.1s', beg: '1.2s', dx: 4, dy: -16}
     ].map(s => `<circle cx="${s.x.toFixed(1)}" cy="${s.y.toFixed(1)}" r="${s.r}" fill="${s.c}" opacity="0">
         <animate attributeName="cy" values="${s.y.toFixed(1)};${(s.y + s.dy).toFixed(1)}" dur="${s.dur}" begin="${s.beg}" repeatCount="indefinite"/>
         <animate attributeName="cx" values="${s.x.toFixed(1)};${(s.x + s.dx).toFixed(1)}" dur="${s.dur}" begin="${s.beg}" repeatCount="indefinite"/>
@@ -703,13 +693,13 @@
       const reached = litSlots >= m.idx + 1;
       const poleColor = reached ? '#76fae0' : '#73839e';
       const flagColor = reached ? '#56f0c8' : (m.label ? '#c4d2e8' : '#73839e');
-      const pillW = 72;
+      const pillW = 70;
       const pillX = Math.min(svgW - pillW - 6, fx - pillW + 18);
       return `<g class="ch-flag${reached ? ' is-reached' : ''}">
-        <line x1="${fx.toFixed(1)}" y1="${trackY - 1}" x2="${fx.toFixed(1)}" y2="${trackY - 25}" stroke="${poleColor}" stroke-width="1.8" stroke-linecap="round"/>
-        <path d="M${fx.toFixed(1)},${trackY - 25} L${(fx + 14).toFixed(1)},${trackY - 25} L${(fx + 10.5).toFixed(1)},${trackY - 20.5} L${(fx + 14).toFixed(1)},${trackY - 16} L${fx.toFixed(1)},${trackY - 16} Z" fill="${flagColor}"/>
-        ${m.label ? `<rect x="${pillX.toFixed(1)}" y="16" width="${pillW}" height="20" rx="7" fill="${reached ? 'rgba(86,240,200,0.22)' : 'rgba(130,152,188,0.22)'}" stroke="${reached ? 'rgba(86,240,200,0.55)' : 'rgba(165,186,218,0.2)'}" stroke-width="0.9"/>
-          <text x="${(pillX + pillW / 2).toFixed(1)}" y="29.5" text-anchor="middle" class="ch-conquista-txt">${m.label}</text>` : ''}
+        <line x1="${fx.toFixed(1)}" y1="${trackY - 1}" x2="${fx.toFixed(1)}" y2="${trackY - 21}" stroke="${poleColor}" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M${fx.toFixed(1)},${trackY - 21} L${(fx + 13).toFixed(1)},${trackY - 21} L${(fx + 9.5).toFixed(1)},${trackY - 17} L${(fx + 13).toFixed(1)},${trackY - 13} L${fx.toFixed(1)},${trackY - 13} Z" fill="${flagColor}"/>
+        ${m.label ? `<rect x="${pillX.toFixed(1)}" y="7" width="${pillW}" height="18" rx="6.5" fill="${reached ? 'rgba(86,240,200,0.22)' : 'rgba(130,152,188,0.22)'}" stroke="${reached ? 'rgba(86,240,200,0.55)' : 'rgba(165,186,218,0.2)'}" stroke-width="0.9"/>
+          <text x="${(pillX + pillW / 2).toFixed(1)}" y="19" text-anchor="middle" class="ch-conquista-txt">${m.label}</text>` : ''}
       </g>`;
     }).join('');
 
@@ -717,7 +707,7 @@
       const tx = tickX(i);
       const isNow = slot.isCurrent || (litSlots > 0 && i === litSlots - 1 && ch.todayDone);
       const cls = isNow ? 'ch-day-num is-now' : (slot.status === 'done' && !ch.broken) ? 'ch-day-num is-done' : 'ch-day-num';
-      return `<text x="${tx.toFixed(1)}" y="114" text-anchor="middle" class="${cls}">${slot.label}</text>`;
+      return `<text x="${tx.toFixed(1)}" y="87" text-anchor="middle" class="${cls}">${slot.label}</text>`;
     }).join('');
 
     const titleText = /foco/i.test(ch.name) ? ch.name : `${ch.name} · Foco Total`;
@@ -742,7 +732,7 @@
           <p class="ch-monk-sub">${esc(subtitle)}</p>
         </div>
         <div class="ch-monk-stage">
-          <svg viewBox="0 0 ${svgW} 124" class="ch-monk-svg" role="img" aria-label="Barra de fogo animada: ${conquered} de ${ch.totalDays} dias concluídos">
+          <svg viewBox="0 0 ${svgW} 96" class="ch-monk-svg" role="img" aria-label="Barra de fogo animada: ${conquered} de ${ch.totalDays} dias concluídos">
             <defs>
               <linearGradient id="monkBarGrad" x1="0" y1="0" x2="1" y2="0">
                 <stop offset="0%" stop-color="#ff5a17"/>
@@ -781,7 +771,7 @@
             ${fillW > 0 ? `<rect x="${trackX - 4}" y="${trackY - 4}" width="${fillW + 8}" height="${trackH + 8}" rx="16" fill="url(#monkBarGrad)" opacity="0.22">
               <animate attributeName="opacity" values="0.16;0.34;0.20;0.16" dur="2.4s" repeatCount="indefinite"/>
             </rect>` : ''}
-            <rect x="${trackX}" y="${trackY}" width="${trackW}" height="${trackH}" rx="12" fill="#070c17" stroke="rgba(148,174,214,0.22)" stroke-width="1"/>
+            <rect x="${trackX}" y="${trackY}" width="${trackW}" height="${trackH}" rx="10" fill="#070c17" stroke="rgba(148,174,214,0.22)" stroke-width="1"/>
             ${fillW > 0 ? `<g class="ch-monk-waves">
               <path d="${backW0}" fill="url(#monkWaveBackGrad)" opacity="0.48">
                 <animate attributeName="d" values="${backW0};${backW1};${backW2};${backW0}" dur="2.3s" repeatCount="indefinite"/>
@@ -790,10 +780,10 @@
                 <animate attributeName="d" values="${frontW0};${frontW1};${frontW2};${frontW0}" dur="1.65s" repeatCount="indefinite"/>
               </path>
             </g>
-            <rect x="${trackX + 2}" y="${trackY + 2}" width="${Math.max(12, fillW - 2)}" height="${trackH - 4}" rx="10" fill="url(#monkBarGrad)"/>
-            <rect x="${trackX + 2}" y="${trackY + 2}" width="${Math.max(12, fillW - 2)}" height="${trackH - 4}" rx="10" fill="url(#monkShimmer)"/>` : ''}
+            <rect x="${trackX + 2}" y="${trackY + 2}" width="${Math.max(12, fillW - 2)}" height="${trackH - 4}" rx="8" fill="url(#monkBarGrad)"/>
+            <rect x="${trackX + 2}" y="${trackY + 2}" width="${Math.max(12, fillW - 2)}" height="${trackH - 4}" rx="8" fill="url(#monkShimmer)"/>` : ''}
             ${sparks}
-            ${buildDancingFlame(tipX, trackY - 6, flameScale, isLit)}
+            ${buildDancingFlame(tipX, trackY - 5, flameScale, isLit)}
             ${ticks}
           </svg>
         </div>

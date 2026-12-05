@@ -396,7 +396,7 @@ function diary() {
     ? `${challengeSection}${showCalendar ? '<div class="calendar-drawer">' + week() + '</div>' : ''}`
     : `${week()}${challengeSection}`;
   const countPair = hasChallenge && current ? `${ch.todayDoneCount}/${ch.todayTotalCount}` : `${finished}/${list.length}`;
-  const countLabel = hasChallenge && current ? `${countPair} concluídas` : countPair;
+  const countLabel = `(${countPair})`;
   const agendaHead = isMonk
     ? `<div class="agenda-head monk-agenda-head"><h2>${heading}${list.length ? ` <span class="monk-count">(${countPair})</span>` : ''}</h2><div class="agenda-actions">${shortcut}</div></div>`
     : `<div class="agenda-head"><h2>${heading}</h2>${list.length ? '<small aria-label="Hábitos concluídos">' + countLabel + '</small>' : ''}<div class="agenda-actions">${shortcut}${current && list.length ? add : ''}</div></div>`;

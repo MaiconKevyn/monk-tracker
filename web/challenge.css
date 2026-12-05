@@ -1,30 +1,30 @@
 /* Theme-native Challenge Mode Hero cards (Propostas 1, 2 e 3) + Pact modal styles */
 .challenge-card {
-  margin:0 0 14px; padding:15px 16px; border-radius:var(--radius-panel, 16px);
+  margin:0 0 10px; padding:10px 13px; border-radius:var(--radius-panel, 16px);
   border:1px solid var(--rule); background:var(--surface); color:var(--ink);
-  display:grid; gap:11px; position:relative;
+  display:grid; gap:7px; position:relative;
 }
-.challenge-card.ch-empty {margin-top:14px}
+.challenge-card.ch-empty {margin-top:10px}
 .challenge-card svg {width:100%; height:auto; display:block}
 .ch-eyebrow {
-  font:700 11px/1.2 system-ui,sans-serif; letter-spacing:.09em; text-transform:uppercase;
+  font:700 10.5px/1.2 system-ui,sans-serif; letter-spacing:.08em; text-transform:uppercase;
   color:var(--accent); margin:0;
 }
-.ch-head-btns {display:flex; align-items:center; gap:6px; flex:none; flex-wrap:nowrap}
+.ch-head-btns {display:flex; align-items:center; gap:5px; flex:none; flex-wrap:nowrap}
 :root .ch-edit-btn {
-  min-height:32px; min-width:32px; padding:4px 11px; font-size:12px; font-weight:650; line-height:1.2;
+  min-height:28px; min-width:28px; padding:3px 10px; font-size:11.5px; font-weight:650; line-height:1.2;
   border-radius:999px; border:1px solid rgba(255,255,255,.22);
   background:rgba(255,255,255,.09); color:inherit;
-  display:inline-flex; align-items:center; justify-content:center; gap:5px; white-space:nowrap;
+  display:inline-flex; align-items:center; justify-content:center; gap:4px; white-space:nowrap;
 }
-:root .ch-cal-btn {width:32px; height:32px; padding:0}
-:root .ch-cal-btn svg {width:15px; height:15px}
+:root .ch-cal-btn {width:28px; height:28px; padding:0}
+:root .ch-cal-btn svg {width:14px; height:14px}
 :root .ch-cal-btn[aria-pressed="true"] {background:rgba(255,255,255,.22); border-color:rgba(255,255,255,.42)}
 
 .ch-callout {
-  margin:0; padding:9px 13px; border-radius:10px; font-size:13px; font-weight:550; line-height:1.35;
+  margin:0; padding:6px 10px; border-radius:9px; font-size:11.8px; font-weight:550; line-height:1.28;
   background:rgba(255,138,43,.12); border:1px solid rgba(255,156,64,.34); color:#ffe6c2;
-  display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+  display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;
 }
 .ch-callout.is-done {
   background:rgba(86,240,200,.14); border-color:rgba(86,240,200,.38); color:#d8fff3;
@@ -71,13 +71,13 @@
 .ch-pixel .ch-eyebrow {color:#ffbd73}
 .ch-px-top {display:flex; align-items:center; justify-content:space-between; gap:8px}
 .ch-px-title {
-  margin:-2px 0 0; font-family:var(--display); font-size:clamp(1.4rem,3vw,1.95rem);
-  line-height:1.1; color:#fff7e8; letter-spacing:-.03em;
+  margin:0; font-family:var(--display); font-size:clamp(1.1rem,4.4vw,1.5rem);
+  line-height:1.08; color:#fff7e8; letter-spacing:-.03em; min-width:0;
 }
-.ch-pills {display:flex; flex-wrap:wrap; gap:6px}
+.ch-pills {display:flex; flex-wrap:wrap; gap:5px}
 .ch-pill {
-  display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:999px;
-  font:700 11px/1.2 ui-monospace,monospace; letter-spacing:.03em;
+  display:inline-flex; align-items:center; gap:3px; padding:2px 8px; border-radius:999px;
+  font:700 10px/1.2 ui-monospace,monospace; letter-spacing:.03em;
   background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.16); color:#dce0f5;
 }
 .ch-pill.is-fire {
@@ -87,13 +87,14 @@
   background:rgba(248,113,113,.16); border-color:rgba(248,113,113,.45); color:#fecaca;
 }
 .ch-px-scene {
-  border-radius:10px; border:1px solid rgba(255,189,115,.28);
-  background:#15182b; aspect-ratio:2.18/1;
+  width:100%; border-radius:10px; border:1px solid rgba(255,189,115,.28);
+  background:#15182b; height:84px;
 }
+@media(min-width:741px) {.ch-px-scene {height:112px}}
 .ch-px-scene img {
-  width:100%; height:100%; object-fit:cover; display:block; border-radius:9px; image-rendering:pixelated;
+  width:100%; height:100%; object-fit:cover; object-position:center 44%; display:block; border-radius:9px; image-rendering:pixelated;
 }
-.ch-px-gauge {padding:2px 0 0}
+.ch-px-gauge {padding:0}
 
 /* =========================================================================
    PROPOSTA 2 · Kintsugi & Brisa (Winding Mountain Frontier Map & Torches)
@@ -109,41 +110,41 @@
 }
 .ch-map .ch-eyebrow {color:#eab958; margin-bottom:2px}
 .ch-map-brisa .ch-eyebrow {color:#b8ddb0}
-.ch-map-head {display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap}
+.ch-map-head {display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:nowrap}
 .ch-map-title {
-  margin:0; font-family:var(--display); font-size:clamp(1.45rem,3.2vw,2rem);
-  line-height:1.08; color:inherit;
+  margin:0; font-family:var(--display); font-size:clamp(1.18rem,4.4vw,1.6rem);
+  line-height:1.08; color:inherit; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
 }
-.ch-map-actions {display:flex; align-items:center; gap:6px; flex:none}
+.ch-map-actions {display:flex; align-items:center; gap:5px; flex:none}
 .ch-streak-chip {
-  display:inline-flex; align-items:center; gap:4px; padding:5px 10px; border-radius:999px;
-  font-size:12px; font-weight:700; font-variant-numeric:tabular-nums;
+  display:inline-flex; align-items:center; gap:3px; padding:3px 8px; border-radius:999px;
+  font-size:11px; font-weight:700; font-variant-numeric:tabular-nums;
   background:rgba(234,185,88,.16); border:1px solid rgba(234,185,88,.45); color:#f7dc92;
 }
 .ch-map-brisa .ch-streak-chip {
   background:rgba(184,221,176,.16); border-color:rgba(184,221,176,.45); color:#def2d6;
 }
 .ch-map-stage {
-  border-radius:12px; border:1px solid rgba(234,185,88,.26);
+  border-radius:10px; border:1px solid rgba(234,185,88,.26);
 }
-.ch-map-stage svg {border-radius:11px}
+.ch-map-stage svg {border-radius:9px}
 .ch-map-brisa .ch-map-stage {border-color:rgba(184,221,176,.26)}
-.ch-summit-label {font:600 11px/1 system-ui,sans-serif; fill:#f3c669; letter-spacing:.03em}
+.ch-summit-label {font:600 10.5px/1 system-ui,sans-serif; fill:#f3c669; letter-spacing:.03em}
 .ch-map-brisa .ch-summit-label {fill:#d5eec9}
-.ch-map-label {font:600 11px/1 system-ui,sans-serif; fill:rgba(255,255,255,.55)}
-.ch-map-label.is-now {fill:#f7da88; font-weight:800; font-size:12px}
+.ch-map-label {font:600 10.5px/1 system-ui,sans-serif; fill:rgba(255,255,255,.55)}
+.ch-map-label.is-now {fill:#f7da88; font-weight:800; font-size:11.5px}
 .ch-map-meter {
-  padding:10px 12px 6px; border-radius:11px;
+  padding:5px 10px 4px; border-radius:9px;
   background:rgba(255,255,255,.04); border:1px solid rgba(234,185,88,.22);
 }
 .ch-map-brisa .ch-map-meter {border-color:rgba(184,221,176,.22)}
 .ch-meter-head {
   display:flex; align-items:center; justify-content:space-between; gap:8px;
-  font-size:13px; margin-bottom:2px;
+  font-size:11.5px; margin-bottom:1px;
 }
 .ch-meter-head span {color:#f0c46b; font-weight:650; font-variant-numeric:tabular-nums}
 .ch-map-brisa .ch-meter-head span {color:#c5e4bc}
-.ch-flame-bar-svg {height:36px}
+.ch-flame-bar-svg {height:22px}
 
 /* =========================================================================
    PROPOSTA 1 · Aurora & Órbita (Continuous Living Flame Trail + Milestone Flags)
@@ -184,34 +185,34 @@
 :root[data-style="monk"] body {
   background:radial-gradient(ellipse 95% 48% at 50% 0%, #121d36 0%, #080d18 66%);
 }
-:root[data-platform="android"][data-style="monk"] main {padding-top:12px}
-.ch-monk-wrap {display:grid; gap:12px; margin:0 0 6px}
+:root[data-platform="android"][data-style="monk"] main {padding-top:8px}
+.ch-monk-wrap {display:grid; gap:7px; margin:0 0 4px}
 .ch-monk-topbar {
-  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
 }
-.ch-monk-brand {display:flex; align-items:center; gap:10px; min-width:0}
+.ch-monk-brand {display:flex; align-items:center; gap:8px; min-width:0}
 .ch-monk-hood {
-  width:28px; height:28px; flex:none;
+  width:24px; height:24px; flex:none;
   filter:drop-shadow(0 0 8px rgba(159,251,226,.24));
 }
 .ch-monk-brand-title {
-  font-size:clamp(1.1rem,4.5vw,1.32rem); font-weight:700; color:#f3f7ff;
+  font-size:clamp(1.02rem,4.2vw,1.22rem); font-weight:700; color:#f3f7ff;
   letter-spacing:-.025em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
 :root .ch-monk-day-pill {
-  min-height:32px; padding:6px 13px; border-radius:999px; flex:none;
+  min-height:28px; padding:5px 11px; border-radius:999px; flex:none;
   border:1.4px solid #4ef2c5; background:rgba(78,242,197,.11); color:#7efce1;
-  font:700 11.5px/1 system-ui,sans-serif; letter-spacing:.045em; white-space:nowrap;
-  box-shadow:0 0 14px rgba(78,242,197,.28), inset 0 0 8px rgba(78,242,197,.12);
+  font:700 11px/1 system-ui,sans-serif; letter-spacing:.04em; white-space:nowrap;
+  box-shadow:0 0 12px rgba(78,242,197,.26), inset 0 0 6px rgba(78,242,197,.12);
 }
 .ch-monk-card {
-  margin:0; padding:20px 15px 17px; border-radius:20px; gap:10px;
+  margin:0; padding:12px 13px 11px; border-radius:18px; gap:5px;
   background:linear-gradient(180deg, rgba(20,30,51,.95) 0%, rgba(12,19,35,.98) 100%);
   border:1px solid rgba(136,164,206,.24); color:#f2f7ff;
-  box-shadow:0 14px 36px rgba(2,6,16,.52), inset 0 1px 0 rgba(255,255,255,.06);
+  box-shadow:0 12px 30px rgba(2,6,16,.48), inset 0 1px 0 rgba(255,255,255,.06);
 }
 :root .ch-monk-cal-btn {
-  position:absolute; top:9px; right:9px; width:26px; height:26px; min-width:26px; min-height:26px; padding:0;
+  position:absolute; top:8px; right:8px; width:26px; height:26px; min-width:26px; min-height:26px; padding:0;
   border-radius:999px; border:1px solid rgba(148,174,214,.16); background:rgba(255,255,255,.03); color:#7d92b3;
   display:inline-flex; align-items:center; justify-content:center; opacity:.78;
 }
@@ -221,98 +222,98 @@
 }
 .ch-monk-head {text-align:center; padding:0 18px}
 .ch-monk-title {
-  margin:0; font-size:clamp(1.02rem,4.3vw,1.18rem); font-weight:700;
-  line-height:1.22; color:#f4f8ff; letter-spacing:-.025em;
+  margin:0; font-size:clamp(.96rem,4vw,1.12rem); font-weight:700;
+  line-height:1.18; color:#f4f8ff; letter-spacing:-.025em;
 }
-.ch-monk-sub {margin:4px 0 0; font-size:12.8px; color:#8d9fb8; line-height:1.3}
-.ch-monk-stage {padding:0; margin:4px -2px 0}
-.ch-monk-card .ch-day-num {font:500 12px/1 system-ui,sans-serif; fill:#7b8da8}
+.ch-monk-sub {margin:2px 0 0; font-size:11.8px; color:#8d9fb8; line-height:1.25}
+.ch-monk-stage {padding:0; margin:0 -2px}
+.ch-monk-card .ch-day-num {font:500 11.5px/1 system-ui,sans-serif; fill:#7b8da8}
 .ch-monk-card .ch-day-num.is-done {fill:#a6b9d4}
-.ch-monk-card .ch-day-num.is-now {fill:#ffffff; font-weight:800; font-size:13.5px}
+.ch-monk-card .ch-day-num.is-now {fill:#ffffff; font-weight:800; font-size:13px}
 .ch-monk-card .ch-callout {
-  border-radius:999px; justify-content:center; text-align:center; padding:8px 12px;
-  font-size:11.8px; font-weight:550; line-height:1.28;
+  border-radius:999px; justify-content:center; text-align:center; padding:6px 11px;
+  font-size:11.4px; font-weight:550; line-height:1.24;
   background:linear-gradient(90deg, rgba(112,56,22,.44), rgba(82,42,18,.38));
   border:1px solid rgba(246,152,70,.52); color:#f7e7d2;
-  box-shadow:0 0 18px rgba(255,130,36,.16);
+  box-shadow:0 0 14px rgba(255,130,36,.15);
 }
 .ch-monk-card .ch-callout.is-done {
   background:linear-gradient(90deg, rgba(16,66,60,.48), rgba(14,48,54,.44));
   border-color:rgba(86,240,200,.54); color:#d8fff5;
-  box-shadow:0 0 16px rgba(86,240,200,.16);
+  box-shadow:0 0 14px rgba(86,240,200,.15);
 }
 .ch-monk-card .ch-callout.is-broken {
   background:rgba(128,34,34,.36); border-color:rgba(248,113,113,.5); color:#ffe4e4;
 }
 
-/* Mockup Missões de hoje + Falar hábito + Habit Cards for Modo Monge */
-.is-monk-ui .daily-agenda {margin-top:16px}
+/* Compact Mockup Missões de hoje + Falar hábito + Habit Cards for Modo Monge */
+.is-monk-ui .daily-agenda {margin-top:8px}
 .monk-agenda-head {
-  display:flex; align-items:center; justify-content:space-between; gap:10px;
-  min-height:42px; margin-bottom:12px; flex-wrap:nowrap;
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  min-height:34px; margin-bottom:7px; flex-wrap:nowrap;
 }
 .monk-agenda-head h2 {
-  font-size:1.12rem; font-weight:700; color:#f3f7ff; letter-spacing:-.02em; white-space:nowrap;
+  font-size:1.02rem; font-weight:700; color:#f3f7ff; letter-spacing:-.02em; white-space:nowrap;
 }
 .monk-count {color:#d8e4f5; font-weight:600; font-variant-numeric:tabular-nums}
 :root .monk-voice-pill {
-  min-height:36px; padding:7px 14px; border-radius:999px;
+  min-height:32px; padding:5px 12px; border-radius:999px;
   border:1.4px solid #4ef2c5; background:rgba(78,242,197,.11); color:#c2fff0;
-  font-size:13px; font-weight:650; line-height:1;
-  display:inline-flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap;
-  box-shadow:0 0 14px rgba(78,242,197,.24), inset 0 0 8px rgba(78,242,197,.1);
+  font-size:12.2px; font-weight:650; line-height:1;
+  display:inline-flex; align-items:center; justify-content:center; gap:5px; white-space:nowrap;
+  box-shadow:0 0 12px rgba(78,242,197,.22), inset 0 0 6px rgba(78,242,197,.1);
 }
-:root .monk-voice-pill svg {width:15px; height:15px; color:#56f0c8}
-.is-monk-ui .daily-cards {gap:11px}
+:root .monk-voice-pill svg {width:14px; height:14px; color:#56f0c8}
+.is-monk-ui .daily-cards {gap:7px}
 :root .daily-card.monk-card {
-  display:grid; grid-template-columns:44px minmax(0,1fr) auto; align-items:center; gap:12px;
-  width:100%; min-height:70px; padding:12px 14px; border-radius:16px;
+  display:grid; grid-template-columns:38px minmax(0,1fr) auto; align-items:center; gap:10px;
+  width:100%; min-height:54px; padding:8px 12px; border-radius:14px;
   border:1px solid rgba(136,164,206,.24);
   background:linear-gradient(180deg, rgba(21,31,51,.9), rgba(14,22,39,.94));
   color:#f2f7ff; text-align:left;
-  box-shadow:0 6px 20px rgba(2,6,16,.36);
+  box-shadow:0 4px 14px rgba(2,6,16,.34);
   transition:border-color .2s ease, box-shadow .2s ease, background .2s ease;
 }
 :root .daily-card.monk-card[data-done="true"] {
   border:1.5px solid #4ef2c5;
   background:linear-gradient(90deg, rgba(16,53,54,.92) 0%, rgba(13,34,46,.95) 100%);
-  box-shadow:0 0 20px rgba(78,242,197,.26), inset 0 0 18px rgba(78,242,197,.1);
+  box-shadow:0 0 16px rgba(78,242,197,.24), inset 0 0 14px rgba(78,242,197,.1);
 }
 :root .daily-card.monk-card[data-spotlight="last"] {
   border-color:rgba(255,148,56,.68);
-  box-shadow:0 0 18px rgba(255,132,36,.22);
+  box-shadow:0 0 16px rgba(255,132,36,.2);
 }
 :root .monk-icon {
-  width:44px; height:44px; min-width:44px; min-height:44px; border-radius:50%;
+  width:38px; height:38px; min-width:38px; min-height:38px; border-radius:50%;
   display:grid; place-items:center; border:0;
   background:rgba(148,174,214,.14); color:#dde8f9;
 }
 :root .daily-card.monk-card[data-done="true"] .monk-icon {
   background:rgba(78,242,197,.16); color:#5ef4cb;
-  box-shadow:0 0 12px rgba(78,242,197,.18);
+  box-shadow:0 0 10px rgba(78,242,197,.18);
 }
-.monk-icon svg {width:21px; height:21px}
-.monk-copy {min-width:0; font-size:.98rem; line-height:1.32; overflow-wrap:anywhere}
+.monk-icon svg {width:19px; height:19px}
+.monk-copy {min-width:0; font-size:.92rem; line-height:1.25; overflow-wrap:anywhere}
 .monk-copy strong {font-weight:650; color:#f4f8ff}
 .monk-pending-txt {color:#8ea0bc; font-weight:450}
 .monk-done-txt {color:#5ef4cb; font-weight:600}
 .monk-dose-pill {
   display:inline-flex; align-items:center; justify-content:center;
-  padding:6px 13px; border-radius:999px;
+  padding:4px 11px; border-radius:999px;
   border:1px solid rgba(158,182,218,.34); background:rgba(255,255,255,.04);
-  color:#e6effc; font-size:13px; font-weight:550; white-space:nowrap;
+  color:#e6effc; font-size:12px; font-weight:550; white-space:nowrap;
 }
 .monk-check-badge {
-  width:26px; height:26px; border-radius:50%;
+  width:24px; height:24px; border-radius:50%;
   border:1.6px solid rgba(148,174,214,.38);
   display:grid; place-items:center; flex:none;
 }
 .monk-check-badge.is-done {
   border-color:transparent; background:#56f0c8; color:#07191f;
-  box-shadow:0 0 12px rgba(86,240,200,.52);
+  box-shadow:0 0 10px rgba(86,240,200,.5);
 }
-.monk-check-badge svg {width:15px; height:15px; stroke-width:2.8}
-.is-monk-ui .daily-footer {margin-top:12px; gap:8px}
+.monk-check-badge svg {width:14px; height:14px; stroke-width:2.8}
+.is-monk-ui .daily-footer {margin-top:8px; gap:6px}
 .is-monk-ui .daily-footer .text-button {color:#899db8}
 
 /* Obsidian frosted bottom navigation bar for Modo Monge on Android */
@@ -327,8 +328,8 @@
 :root[data-platform="android"][data-style="monk"] nav [aria-current="page"] .home-door {stroke:#0b1220}
 
 /* Calendar Drawer, Last-Mission Spotlight & Pact Creation Modal */
-.calendar-drawer {margin:0 0 14px}
-:root[data-platform="android"] .daily-view .calendar-drawer .diary-calendar {margin:0 calc(-1 * var(--phone-gutter)); border-radius:0}
+.calendar-drawer {margin:0 0 8px}
+:root[data-platform="android"] .daily-view .calendar-drawer .diary-calendar {margin:0; border-radius:14px; padding:7px 10px 9px}
 .daily-flame-cue {font-style:normal; font-weight:650; color:#ff8c2b}
 .daily-card[data-spotlight="last"] .daily-tile {
   box-shadow:inset 0 0 0 1.5px rgba(255,140,43,.58);

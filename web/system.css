@@ -336,7 +336,7 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 :root[data-platform="android"] nav button svg {box-sizing:content-box;width:20px;height:20px;padding:3px 14px}
 :root[data-platform="android"] nav [aria-current="page"] {color:var(--ink);font-weight:650}
 :root[data-platform="android"] nav [aria-current="page"] svg {background:var(--selected);color:var(--selectedInk);border-radius:20px}
-:root[data-platform="android"] main {max-width:42rem;margin:0 auto;padding:20px var(--phone-gutter) calc(5.5rem + env(safe-area-inset-bottom))}
+:root[data-platform="android"] main {max-width:42rem;margin:0 auto;padding:10px var(--phone-gutter) calc(5.2rem + env(safe-area-inset-bottom))}
 :root[data-platform="android"] .top {align-items:center;justify-content:space-between;margin-bottom:16px;gap:8px}
 :root[data-platform="android"] h1 {font-size:2rem}
 .phone-date-label {color:var(--muted);font-size:.875rem;line-height:1.4}
@@ -444,34 +444,35 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 :root[data-style="brisa"] {--calendar:#315442;--calendar-end:#47664c}
 :root[data-style="kintsugi"] {--calendar:#4c3d32;--calendar-end:#655041}
 :root[data-style="monk"] {--calendar:#0f262a;--calendar-end:#143537}
-.diary-calendar {padding:16px 20px 22px;border-radius:16px;background:linear-gradient(105deg,var(--calendar),var(--calendar-end));color:#fbfaf4}
-.calendar-head,.agenda-head,.daily-footer {display:flex;align-items:center;gap:8px}
-.calendar-head {margin-bottom:10px}
-.calendar-head h1 {margin:0 auto 0 0;min-width:0;font:600 1.22rem/1.25 system-ui,sans-serif;letter-spacing:-.025em}
-.calendar-month {display:flex;align-items:center;gap:9px;min-height:44px;padding:0;text-align:left;color:inherit;font:inherit}
+.diary-calendar {padding:9px 14px 11px;border-radius:14px;background:linear-gradient(105deg,var(--calendar),var(--calendar-end));color:#fbfaf4}
+.calendar-head,.agenda-head,.daily-footer {display:flex;align-items:center;gap:6px}
+.calendar-head {margin-bottom:6px}
+.calendar-head h1 {margin:0 auto 0 0;min-width:0;font:600 .98rem/1.2 system-ui,sans-serif;letter-spacing:-.02em}
+.calendar-month {display:flex;align-items:center;gap:7px;min-height:30px;padding:0;text-align:left;color:inherit;font:inherit}
 [data-style="pixel"] .calendar-month svg {display:none}
-[data-style="pixel"] .calendar-month::before {content:"";width:26px;height:26px;background:url("assets/monkey.png") center/contain no-repeat;image-rendering:pixelated}
-.calendar-month svg {width:19px;height:19px}
-.diary-calendar .iconbtn {background:transparent;border:0;box-shadow:none;color:inherit;width:42px;min-width:0;min-height:44px;padding:9px}
+[data-style="pixel"] .calendar-month::before {content:"";width:20px;height:20px;background:url("assets/monkey.png") center/contain no-repeat;image-rendering:pixelated}
+.calendar-month svg {width:16px;height:16px}
+.diary-calendar .iconbtn {background:transparent;border:0;box-shadow:none;color:inherit;width:32px;min-width:0;min-height:32px;padding:6px}
 .diary-calendar .iconbtn:disabled {opacity:.45}
-:root .diary-calendar .days {grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(3px,1vw,8px);margin:0;padding:0;border:0;overflow:visible}
-:root .diary-calendar .day {display:grid;align-content:center;justify-items:center;min-width:0;width:100%;height:66px;gap:3px;border:0;border-radius:22px;color:#fff;background:#ffffff13;box-shadow:none;font-family:system-ui,sans-serif}
+:root .diary-calendar .days {grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(3px,1vw,7px);margin:0;padding:0;border:0;overflow:visible}
+:root .diary-calendar .day {display:grid;align-content:center;justify-items:center;min-width:0;width:100%;height:46px;gap:1px;border:0;border-radius:14px;color:#fff;background:#ffffff13;box-shadow:none;font-family:system-ui,sans-serif}
+:root .diary-calendar .day b {font-size:14px;line-height:1.15}
+:root .diary-calendar .day small {font-size:9.5px;line-height:1.1;opacity:.85}
 :root .diary-calendar .day[aria-pressed="true"] {background:#10281f;box-shadow:inset 0 0 0 1px #ffffff55}
 :root .diary-calendar .day :is(b,small) {color:inherit}
-.diary-calendar .day small {opacity:.85}
 .diary-calendar .day:disabled {opacity:.6}
-.day-status {display:grid;place-items:center;height:16px}
-.day-flame,.day-flame svg {display:block;width:17px;height:17px}
+.day-status {display:grid;place-items:center;height:13px}
+.day-flame,.day-flame svg {display:block;width:13px;height:13px}
 .diary-calendar .day-dot {width:4px;height:4px;margin:0}
 .diary-calendar .day-dot.today-ring {background:#fff}
 .diary-calendar .day-dot.partial {border-color:#fff}
-.daily-agenda {margin-top:14px}
-.agenda-head {min-height:48px;margin-bottom:6px}
-.agenda-head h2 {font:600 1.12rem/1.3 system-ui,sans-serif;letter-spacing:-.02em}
-.agenda-head small {color:var(--muted);font-variant-numeric:tabular-nums}
-.agenda-actions {display:flex;align-items:center;gap:4px;margin-left:auto}
-.daily-cards {display:grid;gap:9px}
-.daily-card {display:grid;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:10px;padding:0;width:100%;color:var(--ink);text-align:start;font-family:inherit;box-shadow:none;border:0;background:transparent}
+.daily-agenda {margin-top:8px}
+.agenda-head {min-height:36px;margin-bottom:7px;flex-wrap:nowrap}
+.agenda-head h2 {font:600 1.02rem/1.25 system-ui,sans-serif;letter-spacing:-.02em;white-space:nowrap}
+.agenda-head small {color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.agenda-actions {display:flex;align-items:center;gap:5px;margin-left:auto;flex:none}
+.daily-cards {display:grid;gap:6px}
+.daily-card {display:grid;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:8px;padding:0;width:100%;color:var(--ink);text-align:start;font-family:inherit;box-shadow:none;border:0;background:transparent}
 [data-cat="water"],[data-cat="moon"],[data-cat="sync"] {--card-tone:#81b8c2}
 [data-cat="fitness"],[data-cat="journal"] {--card-tone:#c99585}
 [data-cat="book"],[data-cat="sun"] {--card-tone:#cab66c}
@@ -479,25 +480,25 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 .daily-check {display:grid;place-items:center;width:18px;height:18px;border:1.5px solid var(--muted);border-radius:50%}
 .daily-check svg {width:13px;height:13px}
 .daily-card[data-done="true"] .daily-check {background:var(--successInk);color:var(--success);border-color:transparent}
-.daily-tile {display:flex;min-width:0;min-height:78px;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-radius:var(--radius-panel);background:color-mix(in srgb,var(--card-tone) 31%,var(--surface))}
-.daily-copy {display:grid;gap:5px;overflow-wrap:anywhere}
-.daily-copy strong {font-size:1rem;line-height:1.3;font-weight:600}
-.daily-copy small {font-size:.81rem;font-weight:400;color:color-mix(in srgb,var(--ink) 80%,var(--surface))}
-.daily-card .daily-symbol {width:44px;height:44px;min-width:44px;border:0;border-radius:42% 55% 41% 49%;background:color-mix(in srgb,var(--card-tone) 49%,var(--surface));color:var(--ink);display:grid;place-items:center}
-.daily-symbol svg {width:24px;height:24px}
-.daily-footer {justify-content:flex-end;flex-wrap:wrap;margin-top:8px}
-.daily-footer .text-button {font-size:.81rem;color:var(--muted);font-weight:500}
+.daily-tile {display:flex;min-width:0;min-height:54px;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:13px;background:color-mix(in srgb,var(--card-tone) 31%,var(--surface))}
+.daily-copy {display:grid;gap:1px;overflow-wrap:anywhere}
+.daily-copy strong {font-size:.94rem;line-height:1.22;font-weight:600}
+.daily-copy small {font-size:.77rem;line-height:1.2;font-weight:400;color:color-mix(in srgb,var(--ink) 80%,var(--surface))}
+.daily-card .daily-symbol {width:36px;height:36px;min-width:36px;border:0;border-radius:42% 55% 41% 49%;background:color-mix(in srgb,var(--card-tone) 49%,var(--surface));color:var(--ink);display:grid;place-items:center}
+.daily-symbol svg {width:20px;height:20px}
+.daily-footer {justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+.daily-footer .text-button {font-size:.8rem;color:var(--muted);font-weight:500}
 .diary-settings {display:grid}
 :root[data-platform="android"] aside {display:contents}
 :root[data-platform="android"] aside :is(.brand,.aside-actions) {display:none}
-:root[data-platform="android"] .daily-view .diary-calendar {margin:-20px calc(-1 * var(--phone-gutter)) 0;border-radius:0;padding:12px var(--phone-gutter) 20px}
+:root[data-platform="android"] .daily-view .diary-calendar {margin:-10px calc(-1 * var(--phone-gutter)) 0;border-radius:0;padding:8px var(--phone-gutter) 10px}
 :root[data-platform="android"] nav {grid-template-columns:repeat(3,minmax(0,1fr));padding:4px 6px max(4px,env(safe-area-inset-bottom))}
-:root[data-platform="android"] nav button {min-height:54px;gap:4px;font-size:.73rem}
-:root[data-platform="android"] nav button svg {width:21px;height:21px;padding:0;border-radius:0;background:transparent}
+:root[data-platform="android"] nav button {min-height:50px;gap:3px;font-size:.72rem}
+:root[data-platform="android"] nav button svg {width:20px;height:20px;padding:0;border-radius:0;background:transparent}
 :root[data-platform="android"] nav [aria-current="page"] svg {color:var(--ink);background:transparent;stroke-width:2.5}
 :root[data-platform="android"] nav [aria-current="page"] .home-door {stroke:var(--surface)}
 :root[data-platform="android"] nav [aria-current="page"][data-act="nav:diary"] svg {fill:currentColor}
-:root[data-platform="android"] .calendar-head h1 {font-size:1.22rem}
+:root[data-platform="android"] .calendar-head h1 {font-size:.98rem}
 @media(hover:hover) {
   .daily-card:hover .daily-tile {background:color-mix(in srgb,var(--card-tone) 43%,var(--surface))}
 }
@@ -512,8 +513,9 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 :root .top h1 {font:600 clamp(1.32rem,2vw,1.7rem)/1.25 system-ui,sans-serif;letter-spacing:-.025em}
 :root .config,.diary-settings,.stats-view,.top {width:100%;max-width:48rem;margin-inline:auto}
 :root .config {background:var(--action-surface);border:0}
-.agenda-head {flex-wrap:wrap}
-.agenda-actions .diary-add {font-size:.875rem;min-height:44px;padding:8px 12px}
+.agenda-head {flex-wrap:nowrap}
+:root .agenda-actions .iconbtn {width:36px;height:36px;min-width:36px;min-height:36px;padding:6px}
+:root .agenda-actions .diary-add {font-size:.8rem;min-height:36px;padding:6px 10px;white-space:nowrap}
 .daily-footer {justify-content:space-between;gap:6px}
 .daily-footer .text-button {padding-inline:8px}
 .diary-settings,.phone-options,#choose-total,#routine-editor {display:grid;gap:8px}
