@@ -72,3 +72,58 @@ body:has(.mw) aside {--surface:var(--mw-bg);--sidebar:var(--mw-bg);--rule:var(--
 .mw-detail svg {display:block;margin:3px auto;width:100%;height:36px;fill:#83a36b;stroke:none}
 .mw-detail svg path {stroke:var(--mw-dim);fill:none}
 .mw-hero {background-position:left center}
+
+/* Órbita shares the weekly data grid, with its own instrument-panel palette. */
+body:has(.orbit-week) {
+  --mw-bg:#eff5f8;--mw-card:#fff;--mw-line:#bed0da;--mw-ink:#12273c;
+  --mw-dim:#4f6578;--mw-mark:#007b69;--mw-tick:#fff;--mw-track:#d8e3ec;
+  --ow-soft:#e0f3ef;--ow-prior:#778ea4;--ow-warm:#a4510c
+}
+[data-theme="dark"] body:has(.orbit-week) {
+  --mw-bg:#0a1020;--mw-card:#111b2c;--mw-line:#334259;--mw-ink:#f1f5ff;
+  --mw-dim:#afc0d6;--mw-mark:#62efc6;--mw-tick:#062b27;--mw-track:#2a3549;
+  --ow-soft:#17383d;--ow-prior:#8c9fb9;--ow-warm:#ffb264
+}
+.ow-brand {display:flex;align-items:center;gap:7px;margin:2px 0 8px;font-weight:700;font-size:1.15rem}
+.ow-brand svg {width:25px;height:25px;color:var(--mw-mark)}
+.orbit-week .mw-tabs {background:var(--mw-card);border-color:var(--mw-line)}
+.orbit-week .mw-tabs [aria-pressed="true"] {background:var(--ow-soft);color:var(--mw-ink);box-shadow:inset 0 0 0 1px var(--mw-mark)}
+.ow-summary {border:1px solid var(--mw-line);background:var(--mw-card);border-radius:12px;padding:clamp(10px,2vw,18px)}
+.ow-intro {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:clamp(6px,1.6vw,14px);align-items:center;margin-bottom:10px}
+.ow-intro .mw-ring {width:clamp(48px,15vw,78px)}
+.ow-intro .mw-arc {stroke:var(--mw-mark)}
+.ow-copy {border-left:1px solid var(--mw-line);padding-left:clamp(7px,2vw,16px)}
+.ow-copy h2 {font:700 clamp(.9rem,3vw,1.18rem)/1.25 system-ui,sans-serif;color:inherit;letter-spacing:-.02em}
+.ow-copy p {margin:3px 0 0;color:var(--mw-dim);font-size:clamp(.69rem,2.6vw,.94rem)}
+.ow-delta {align-self:start;padding:3px 7px;border:1px solid var(--mw-mark);border-radius:1em;color:var(--mw-mark);background:var(--ow-soft);font-size:clamp(.64rem,2.5vw,.86rem);font-weight:700;white-space:nowrap}
+.ow-delta[data-down="true"] {color:var(--ow-warm);border-color:currentColor;background:transparent}
+.ow-bar {display:grid;grid-template-columns:6em minmax(0,1fr) 3em;align-items:center;gap:8px;margin:5px 0;font-size:clamp(.72rem,2.7vw,.95rem)}
+.ow-bar strong {text-align:right;color:var(--mw-mark)}
+.ow-bar progress {appearance:none;border:none;overflow:hidden;width:100%;height:8px;border-radius:8px;background:var(--mw-track)}
+.ow-bar progress::-webkit-progress-bar {background:var(--mw-track)}
+.ow-bar progress::-webkit-progress-value {background:var(--mw-mark);border-radius:8px}
+.ow-bar+.ow-bar strong {color:var(--mw-dim)}
+.ow-bar+.ow-bar progress::-webkit-progress-value {background:var(--ow-prior)}
+.ow-compare {display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:36px;margin-top:10px;padding:4px;border-radius:9px;border:1px solid var(--mw-mark);background:var(--ow-soft);color:var(--mw-ink);font-weight:650}
+.ow-compare svg {color:var(--mw-mark);width:16px;height:16px}
+.ow-table {width:100%;border-collapse:collapse;margin-top:12px;color:inherit;font-size:.8rem;table-layout:fixed}
+.ow-table caption {text-align:left;font-weight:bold;padding-bottom:6px}
+.ow-table :is(th,td) {padding:5px 2px;border-bottom:1px solid var(--mw-line);text-align:right;overflow-wrap:anywhere}
+.ow-table th:first-child {text-align:left;width:46%}
+.orbit-week .mw-labels small {font-size:.64rem}
+.orbit-week .mw-labels h2 {font-size:clamp(.85rem,3.2vw,1.08rem)}
+.orbit-week .mw-check {border-radius:50%}
+.orbit-week .mw-icon {border-radius:7px}
+.orbit-week .mw-icon,.orbit-week .mw-percent {color:var(--ow-glyph,var(--mw-mark))}
+.orbit-week .mw-icon {background:color-mix(in srgb,var(--ow-glyph,var(--mw-mark)) 14%,var(--mw-card))}
+.orbit-week [data-cat="water"] {--ow-glyph:#007caa}
+.orbit-week [data-cat="book"] {--ow-glyph:#677700}
+.orbit-week [data-cat="sun"] {--ow-glyph:#916500}
+.orbit-week [data-cat="study"] {--ow-glyph:#a15009}
+.orbit-week [data-cat="pause"] {--ow-glyph:#7956ae}
+[data-theme="dark"] .orbit-week [data-cat="water"] {--ow-glyph:#52c8ff}
+[data-theme="dark"] .orbit-week [data-cat="book"] {--ow-glyph:#cbe76b}
+[data-theme="dark"] .orbit-week [data-cat="sun"] {--ow-glyph:#ffd06e}
+[data-theme="dark"] .orbit-week [data-cat="study"] {--ow-glyph:#ffb267}
+[data-theme="dark"] .orbit-week [data-cat="pause"] {--ow-glyph:#c69bf5}
+.orbit-week .mw-detail svg {fill:var(--mw-mark)}

@@ -40,6 +40,7 @@ let showMonth = false;
 let calendarOpen = false;
 let historyDate = today;
 let expandedWeekHabit = null;
+let comparingWeeks = false;
 let syncStatus = '', pairingInfo;
 const dialog = $('#dialog');
 const isMac = Boolean(window.MacRetiro);
@@ -502,6 +503,9 @@ function historyScreen() {
   else if (historyMode === 'overall') content = overallScreen();
   else {
     const period = Retiro.historyPeriod(historyDate, 'week');
+    if (document.documentElement.dataset.style === 'orbit') {
+      return orbitWeekScreen(period, switcher, expandedWeekHabit, comparingWeeks);
+    }
     if (['pixel', 'monk'].includes(document.documentElement.dataset.style)) {
       return monkWeekScreen(period, switcher, expandedWeekHabit);
     }
@@ -803,6 +807,11 @@ document.addEventListener('click', e => {
   const [action, id] = button.dataset.act.split(':');
   const current = ['log', 'toggle', 'dose'].includes(action) ? habits(data, selected).find(h => h.id === id) : null;
 
+  if (action === 'compareWeeks') {
+    comparingWeeks = !comparingWeeks;
+    render();
+    return;
+  }
   if (action === 'weekHabit') {
     expandedWeekHabit = expandedWeekHabit === id ? null : id;
     render();
@@ -810,6 +819,7 @@ document.addEventListener('click', e => {
   }
   if (['historyMode', 'historyStep', 'statsRange'].includes(action)) {
     expandedWeekHabit = null;
+    comparingWeeks = false;
     if (action === 'historyMode') {
       historyMode = id;
       localStorage.setItem('monk.statsTab', id);
