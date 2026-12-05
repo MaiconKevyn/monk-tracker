@@ -39,6 +39,7 @@ let historyMode = ['week', 'overall'].includes(savedStatsTab) ? savedStatsTab : 
 let showMonth = false;
 let calendarOpen = false;
 let historyDate = today;
+let expandedWeekHabit = null;
 let syncStatus = '', pairingInfo;
 const dialog = $('#dialog');
 const isMac = Boolean(window.MacRetiro);
@@ -501,6 +502,9 @@ function historyScreen() {
   else if (historyMode === 'overall') content = overallScreen();
   else {
     const period = Retiro.historyPeriod(historyDate, 'week');
+    if (['pixel', 'monk'].includes(document.documentElement.dataset.style)) {
+      return monkWeekScreen(period, switcher, expandedWeekHabit);
+    }
     content = periodControl(period, shortDate(period.start) + ' – ' + shortDate(period.end) + ' · ' + period.end.slice(0,4)) + historyCards(period,'week');
   }
   return header('Estatísticas') + `<section class="history-view stats-view"><div class="history-mode" role="group" aria-label="Período das estatísticas">${switcher}</div>${content}</section>`;
@@ -799,7 +803,13 @@ document.addEventListener('click', e => {
   const [action, id] = button.dataset.act.split(':');
   const current = ['log', 'toggle', 'dose'].includes(action) ? habits(data, selected).find(h => h.id === id) : null;
 
+  if (action === 'weekHabit') {
+    expandedWeekHabit = expandedWeekHabit === id ? null : id;
+    render();
+    return;
+  }
   if (['historyMode', 'historyStep', 'statsRange'].includes(action)) {
+    expandedWeekHabit = null;
     if (action === 'historyMode') {
       historyMode = id;
       localStorage.setItem('monk.statsTab', id);
@@ -1097,7 +1107,7 @@ window.MacRetiro?.onNavigate?.(destination => {
 });
 
 let widgetInitialized = false;
-window.addEventListener('monk-style-change', () => { if (tab === 'diary') render(); });
+window.addEventListener('monk-style-change', () => { if (tab === 'diary' || tab === 'history') render(); });
 render();
 refresh();
 setInterval(refresh, 5000);

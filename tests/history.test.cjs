@@ -82,3 +82,22 @@ test('progresso do desafio calcula dias conquistados, nível da chama e hábitos
   assert.equal(ignited.flameLevel, 3);
   assert.equal(ignited.remainingDays, 4);
 });
+
+test('semana ilustrada usa metas vigentes e só acende dias elegíveis completos', () => {
+  const {weekReport} = require('../web/model.js');
+  const period = historyPeriod('2026-12-04', 'week');
+  let data = {};
+  const write = (key, value) => { data = change(data, 'teste', key, value); };
+  const water = {name:'Água', type:'count', unit:'L', goal:2};
+  write('habit/agua/2026-12-01', water);
+  write('log/agua/2026-12-01', 2);
+  write('habit/agua/2026-12-02', {...water, goal:3});
+  write('log/agua/2026-12-02', 1);
+  const week = weekReport(data, period, '2026-12-03', true);
+  assert.deepEqual(week.perfect, [false,true,false,false,false,false,false]);
+  assert.equal(week.percent, 33);
+  assert.equal(week.rows[0].details[1].goal, 2);
+  assert.equal(week.rows[0].details[2].total, 1);
+  assert.equal(week.rows[0].details[2].goal, 3);
+  assert.equal(weekReport({}, period, '2026-12-03').percent, null);
+});

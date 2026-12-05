@@ -118,7 +118,7 @@
     const next = offset(start, 32).slice(0, 7) + '-01';
     return {start, end: offset(next, -1), previous: offset(start, -1).slice(0, 7) + '-01', next};
   }
-  function habitHistory(map, period, today) {
+  function habitHistory(map, period, today, withDetails = false) {
     const dates = [];
     for (let d = period.start; d <= period.end; d = offset(d, 1)) dates.push(d);
     const active = new Map(), changes = new Map(), logs = new Map(), rows = new Map();
@@ -148,12 +148,26 @@
         row.type = habit.type;
         row.icon = habit.icon;
         const total = dailyTotal(logs.get(date) || {}, id, date, habit);
+        if (withDetails) {
+          row.details ??= Array(dates.length).fill(null);
+          row.details[index] = {total, goal:habit.goal, unit:habit.unit, type:habit.type};
+        }
         row.days[index] = total >= habit.goal ? 'done' : total > 0 ? 'partial' : 'empty';
         row.eligible++;
         if (total >= habit.goal) row.done++;
       }
     });
     return {dates, rows:[...rows.values()].sort((a,b) => a.name.localeCompare(b.name,'pt-BR'))};
+  }
+  function weekReport(map, period, today, withDetails = false) {
+    const {rows, dates} = habitHistory(map, period, today, withDetails);
+    const eligible = rows.reduce((sum, row) => sum + row.eligible, 0);
+    const done = rows.reduce((sum, row) => sum + row.done, 0);
+    const perfect = dates.map((date, i) => {
+      const active = rows.filter(row => row.days[i] !== 'inactive' && row.days[i] !== 'future');
+      return active.length > 0 && active.every(row => row.days[i] === 'done');
+    });
+    return {dates, rows, done, eligible, perfect, percent:eligible ? Math.round(100 * done / eligible) : null};
   }
   function overallStats(map, today) {
     const events = new Map();
@@ -343,7 +357,7 @@
       days
     };
   }
-  const api = {merge, change, day, offset, habits, pactHabits, streak, contributions, entryMode, doseAmount, volumeScale, weekStart, historyPeriod, habitHistory, overallStats, validIcons, challengeProgress};
+  const api = {merge, change, day, offset, habits, pactHabits, streak, contributions, entryMode, doseAmount, volumeScale, weekStart, historyPeriod, habitHistory, weekReport, overallStats, validIcons, challengeProgress};
   root.Retiro = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);
