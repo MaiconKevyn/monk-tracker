@@ -224,7 +224,7 @@ function optionCard(action, label, glyph, description = '') {
     ${description ? '<small>' + esc(description) + '</small>' : ''}</span>${icon('right')}</button>`;
 }
 
-function dailyCard(h, pactMeta = null) {
+function dailyCard(h, pactMeta = null, isMonk = false) {
   const mode = Retiro.entryMode(h);
   const dose = mode === 'dose';
   const done = h.total >= h.goal;
@@ -235,6 +235,21 @@ function dailyCard(h, pactMeta = null) {
   const inPact = !pactMeta || !pactMeta.pactSet || pactMeta.pactSet.has(h.id);
   const isSpotlight = Boolean(pactMeta?.spotlightLast && inPact && !done);
   const cue = isSpotlight ? `<em class="daily-flame-cue"> · Falta este para acender o Dia ${pactMeta.currentDay}!</em>` : '';
+  if (isMonk) {
+    const compactProgress = (mode === 'dose' || mode === 'count')
+      ? `${number(h.total)} / ${number(h.goal)} ${esc(h.unit)}`
+      : (mode === 'target' ? `${number(h.goal)} ${esc(h.unit)}` : (h.type === 'avoid' ? 'Evitar hoje' : 'Hoje'));
+    const rightControl = done
+      ? `<span class="monk-check-badge is-done" aria-hidden="true">${icon('check')}</span>`
+      : dose
+        ? `<span class="monk-dose-pill" aria-hidden="true">${amount}</span>`
+        : `<span class="monk-check-badge" aria-hidden="true"></span>`;
+    return `<button type="button" class="daily-card monk-card" data-cat="${glyph}" data-habit="${h.id}"
+      data-act="${dose ? 'dose' : 'toggle'}:${h.id}" ${dose ? '' : 'aria-pressed="' + done + '"'} data-done="${done}">
+      <span class="monk-icon symbol" aria-hidden="true">${icon(glyph)}</span>
+      <span class="monk-copy"><strong>${esc(h.name)}</strong><span class="monk-meta">${done ? '<span class="monk-done-txt"> · ✓ Feito</span>' : `<span class="monk-pending-txt"> · ${compactProgress}</span>`}</span></span>
+      ${rightControl}</button>`;
+  }
   return `<button type="button" class="daily-card" data-cat="${glyph}" data-habit="${h.id}"
     data-act="${dose ? 'dose' : 'toggle'}:${h.id}" ${dose ? '' : 'aria-pressed="' + done + '"'} data-done="${done}"${isSpotlight ? ' data-spotlight="last"' : ''}>
     <span class="daily-check" aria-hidden="true">${done ? icon('check') : ''}</span>
@@ -360,14 +375,17 @@ function diary() {
     spotlightLast: ch.todayRemainingHabits === 1,
     currentDay: ch.currentDay || 1
   } : null;
+  const isMonk = document.documentElement.dataset.style === 'monk';
   const finished = list.filter(h => h.total >= h.goal).length;
   const heading = current ? (hasChallenge ? 'Missões de hoje' : 'Hábitos de hoje') : 'Hábitos de ' + fmt(selected, {day:'numeric', month:'short'});
-  const shortcut = current ? (list.length ? iconBtn('voice', 'Registrar por voz', 'mic') : '')
+  const shortcut = current
+    ? (list.length ? (isMonk ? `<button type="button" class="monk-voice-pill" data-act="voice" aria-label="Falar hábito">${icon('mic')}<span>Falar hábito</span></button>` : iconBtn('voice', 'Registrar por voz', 'mic')) : '')
     : btn('day:' + today, 'Voltar para hoje', 'secondary diary-today-btn');
   const add = btn('pick', 'Adicionar', 'secondary diary-add', 'plus', 'Adicionar hábito');
+  const monkFooterAdd = isMonk && current && list.length ? btn('pick', 'Adicionar hábito', 'text-button', 'plus') : '';
   const editRoutineButton = current && list.length ? btn('routine', 'Editar rotina', 'text-button', 'pen') : '';
   const totals = list.some(correctable) ? btn('totals', 'Corrigir total', 'text-button', 'pen') : '';
-  const cards = list.length ? '<div class="daily-cards">' + list.map(h => dailyCard(h, pactMeta)).join('') + '</div>'
+  const cards = list.length ? '<div class="daily-cards">' + list.map(h => dailyCard(h, pactMeta, isMonk)).join('') + '</div>'
     : '<div class="stats-empty"><p>' + (current ? 'Qual missão você quer colocar no seu pacto?' : 'Nenhum hábito neste dia.') + '</p>' +
       (current ? btn('pick', 'Adicionar hábito', 'primary', 'plus') : '') + '</div>';
   const showCalendar = !hasChallenge || calendarOpen || !current;
@@ -377,10 +395,13 @@ function diary() {
   const topBlock = hasChallenge
     ? `${challengeSection}${showCalendar ? '<div class="calendar-drawer">' + week() + '</div>' : ''}`
     : `${week()}${challengeSection}`;
-  const countLabel = hasChallenge && current ? `${ch.todayDoneCount}/${ch.todayTotalCount} concluídas` : `${finished}/${list.length}`;
-  return `<div class="daily-view${hasChallenge ? ' has-challenge' : ''}">${topBlock}<section class="daily-agenda"><div class="agenda-head"><h2>${heading}</h2>
-    ${list.length ? '<small aria-label="Hábitos concluídos">' + countLabel + '</small>' : ''}<div class="agenda-actions">${shortcut}${current && list.length ? add : ''}</div></div>${cards}
-    <div class="daily-footer">${editRoutineButton}${totals}</div></section></div>`;
+  const countPair = hasChallenge && current ? `${ch.todayDoneCount}/${ch.todayTotalCount}` : `${finished}/${list.length}`;
+  const countLabel = hasChallenge && current ? `${countPair} concluídas` : countPair;
+  const agendaHead = isMonk
+    ? `<div class="agenda-head monk-agenda-head"><h2>${heading}${list.length ? ` <span class="monk-count">(${countPair})</span>` : ''}</h2><div class="agenda-actions">${shortcut}</div></div>`
+    : `<div class="agenda-head"><h2>${heading}</h2>${list.length ? '<small aria-label="Hábitos concluídos">' + countLabel + '</small>' : ''}<div class="agenda-actions">${shortcut}${current && list.length ? add : ''}</div></div>`;
+  return `<div class="daily-view${hasChallenge ? ' has-challenge' : ''}${isMonk ? ' is-monk-ui' : ''}">${topBlock}<section class="daily-agenda">${agendaHead}${cards}
+    <div class="daily-footer">${monkFooterAdd}${editRoutineButton}${totals}</div></section></div>`;
 }
 
 const historyLabels = {

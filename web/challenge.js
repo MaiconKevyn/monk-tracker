@@ -552,6 +552,256 @@
     </section>`;
   }
 
+  // =========================================================================
+  // TEMA MODO MONGE (Substitui Aurora): Layout fiel ao mockup + Barra de Fogo Animada
+  // =========================================================================
+  function monkHoodSvg() {
+    return `<svg class="ch-monk-hood" viewBox="0 0 32 32" aria-hidden="true">
+      <path fill="#e8f1ff" d="M16 2.5L7.6 14.2 5.4 24.4 16 29.2l10.6-4.8-2.2-10.2L16 2.5z"/>
+      <path fill="#0a1220" d="M16 7.8l-5.8 8.4 1.2 7.2L16 26.2l4.6-2.8 1.2-7.2L16 7.8z"/>
+      <path fill="#e8f1ff" d="M16 25.4l-4.5 2.1L16 29.5l4.5-2z" opacity="0.28"/>
+      <path fill="#7df9db" d="M12.2 16.8l2.5.8-.5 1.1-2.2-.7zm7.6 0l-2.5.8.5 1.1 2.2-.7z" opacity="0.9"/>
+    </svg>`;
+  }
+
+  function buildFireWavePath(x0, x1, baseY, maxH, phase, segments) {
+    const w = x1 - x0;
+    if (w < 16) return `M${x0.toFixed(1)},${baseY} L${x1.toFixed(1)},${baseY} Z`;
+    const n = Math.max(5, segments);
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const x = x0 + w * t;
+      // Dramatic organic fire-billow silhouette rising high above the capsule
+      const env = Math.pow(Math.sin(Math.PI * Math.pow(t, 0.88)), 0.72);
+      const waveA = Math.sin(t * Math.PI * 3.5 + phase);
+      const waveB = Math.cos(t * Math.PI * 6.2 - phase * 1.4);
+      const harmonic = 0.58 + 0.36 * waveA + 0.22 * waveB;
+      const y = baseY - Math.max(3, maxH * env * Math.max(0.24, harmonic));
+      pts.push([x, y]);
+    }
+    let d = `M${x0.toFixed(1)},${(baseY + 10).toFixed(1)} L${x0.toFixed(1)},${(baseY - 1).toFixed(1)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, ay] = pts[i];
+      const [bx, by] = pts[i + 1];
+      const mx = (ax + bx) / 2;
+      const my = (ay + by) / 2;
+      d += ` Q${ax.toFixed(1)},${ay.toFixed(1)} ${mx.toFixed(1)},${my.toFixed(1)}`;
+    }
+    const last = pts[pts.length - 1];
+    d += ` T${last[0].toFixed(1)},${(baseY - 1).toFixed(1)} L${x1.toFixed(1)},${(baseY + 10).toFixed(1)} Z`;
+    return d;
+  }
+
+  function buildDancingFlame(cx, baseY, scale, lit) {
+    if (!lit) {
+      return `<g class="ch-flame-head" transform="translate(${cx.toFixed(1)},${baseY.toFixed(1)}) scale(${(scale * 0.72).toFixed(2)})">
+        <path d="M0,-28 C7,-19 10,-9 8,0 C5,5 -5,5 -8,0 C-10,-9 -7,-19 0,-28 Z" fill="#64748b" opacity="0.55"/>
+      </g>`;
+    }
+    // 3 organic swaying flame-tongue keyframes for continuous fluid fire motion
+    const oA = 'M0,-36 C6,-27 14,-21 15,-10 C16,1 9,8 0,8 C-9,8 -16,1 -15,-10 C-14,-20 -7,-25 -5,-30 C-3,-26 -2,-31 0,-36 Z';
+    const oB = 'M2,-39 C9,-28 16,-19 14,-8 C13,2 8,8 0,8 C-9,8 -15,1 -16,-9 C-17,-18 -9,-24 -3,-31 C-1,-27 0,-33 2,-39 Z';
+    const oC = 'M-2,-37 C5,-28 13,-22 16,-11 C17,0 9,8 0,8 C-8,8 -14,2 -14,-9 C-14,-21 -8,-28 -2,-37 Z';
+
+    const mA = 'M0,-25 C5,-18 10,-12 10,-4 C10,3 5,7 0,7 C-5,7 -10,3 -10,-4 C-10,-12 -5,-18 0,-25 Z';
+    const mB = 'M1.5,-28 C7,-19 11,-11 9,-3 C8,3 4,7 0,7 C-5,7 -10,2 -10,-5 C-10,-13 -4,-20 1.5,-28 Z';
+    const mC = 'M-1.5,-26 C4,-18 9,-13 10,-4 C11,2 5,7 0,7 C-5,7 -9,3 -9,-4 C-9,-12 -6,-19 -1.5,-26 Z';
+
+    const cA = 'M0,-14 C3.5,-9 5.5,-5 5,0 C4.5,4 2.5,6 0,6 C-2.5,6 -4.5,4 -5,0 C-5.5,-5 -3.5,-9 0,-14 Z';
+    const cB = 'M1,-16 C4,-10 5.5,-4 4.8,0 C4.2,4 2.3,6 0,6 C-2.5,6 -4.8,3.8 -5.2,-0.5 C-5.5,-5.5 -2.5,-10 1,-16 Z';
+    const cC = 'M-1,-15 C3,-9.5 5,-5 5.2,0 C5.2,4 2.5,6 0,6 C-2.4,6 -4.2,4 -4.6,-0.2 C-5,-5 -3.5,-9.5 -1,-15 Z';
+
+    return `<g class="ch-flame-head" transform="translate(${cx.toFixed(1)},${baseY.toFixed(1)}) scale(${scale.toFixed(2)})">
+      <circle cx="0" cy="-12" r="28" fill="url(#monkTipGlow)" opacity="0.82">
+        <animate attributeName="r" values="25;32;27;25" dur="1.35s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.68;0.96;0.74;0.68" dur="1.35s" repeatCount="indefinite"/>
+      </circle>
+      <path d="${oA}" fill="url(#monkFlameOuter)">
+        <animate attributeName="d" values="${oA};${oB};${oC};${oA}" dur="0.92s" repeatCount="indefinite"/>
+      </path>
+      <path d="${mA}" fill="url(#monkFlameMid)">
+        <animate attributeName="d" values="${mA};${mB};${mC};${mA}" dur="0.74s" repeatCount="indefinite"/>
+      </path>
+      <path d="${cA}" fill="#fff9d6">
+        <animate attributeName="d" values="${cA};${cB};${cC};${cA}" dur="0.58s" repeatCount="indefinite"/>
+      </path>
+    </g>`;
+  }
+
+  function renderMonkFocus(ch, opts) {
+    const conquered = effectiveCount(ch);
+    const slots = buildSlots(ch, 10);
+    const count = slots.length;
+    const svgW = 420;
+    const trackX = 18;
+    const trackW = 384;
+    const trackY = 66;
+    const trackH = 24;
+    const denom = Math.max(1, count - 1);
+
+    const tickX = idx => trackX + 18 + (count <= 1 ? (trackW - 36) : (idx / denom) * (trackW - 36));
+
+    // Align tip flame and liquid-fire wave smoothly across conquered days + today's live progress
+    const litSlots = ch.broken ? 0 : Math.min(count, Math.round((conquered / Math.max(1, ch.totalDays)) * count));
+    const currentIdx = Math.max(0, slots.findIndex(s => s.isCurrent));
+    const todayFraction = ch.todayTotalCount > 0 ? (ch.todayDoneCount / ch.todayTotalCount) : 0;
+
+    let tipX = tickX(currentIdx);
+    let fillW = 0;
+    if (!ch.broken) {
+      if (litSlots > 0) {
+        // Advance smoothly from last conquered day toward today's frontier as habits are checked
+        const baseIdx = Math.min(count - 1, litSlots - 1);
+        const liveIdx = ch.todayDone ? baseIdx : Math.min(count - 1, baseIdx + todayFraction * 0.92);
+        tipX = tickX(liveIdx);
+        fillW = Math.min(trackW - 2, Math.max(40, Math.round((tipX - trackX) + 12)));
+      } else {
+        const starterW = Math.round(42 + todayFraction * 32);
+        fillW = Math.min(trackW - 2, Math.max(starterW, Math.round((tickX(0) - trackX) + 14)));
+        tipX = trackX + fillW - 10;
+      }
+    }
+    const barRight = trackX + 1 + fillW;
+    const isLit = !ch.broken;
+    const flameScale = ch.broken ? 0.65 : (litSlots > 0 ? Math.min(1.18, 0.92 + ch.flameLevel * 0.06) : (0.84 + todayFraction * 0.18));
+
+    // Generate 3 keyframes for tall, dramatic undulating liquid-fire wave crests
+    const waveX0 = trackX + 6;
+    const waveX1 = Math.max(waveX0 + 20, barRight - 3);
+    const segs = Math.max(5, Math.min(9, Math.round((waveX1 - waveX0) / 28)));
+    const frontW0 = buildFireWavePath(waveX0, waveX1, trackY + 3, 24, 0.25, segs);
+    const frontW1 = buildFireWavePath(waveX0, waveX1, trackY + 3, 27, 2.35, segs);
+    const frontW2 = buildFireWavePath(waveX0, waveX1, trackY + 3, 23, 4.45, segs);
+    const backW0 = buildFireWavePath(waveX0 + 2, waveX1 - 2, trackY + 2, 29, 1.4, segs);
+    const backW1 = buildFireWavePath(waveX0 + 2, waveX1 - 2, trackY + 2, 32, 3.5, segs);
+    const backW2 = buildFireWavePath(waveX0 + 2, waveX1 - 2, trackY + 2, 28, 5.6, segs);
+
+    // Rising animated glowing embers along the fire wave and flame tip
+    const sparks = isLit && fillW > 20 ? [
+      {x: waveX0 + (waveX1 - waveX0) * 0.18, y: trackY - 12, r: 1.7, c: '#ff9f43', dur: '1.9s', beg: '0s', dx: -4, dy: -19},
+      {x: waveX0 + (waveX1 - waveX0) * 0.42, y: trackY - 16, r: 2.1, c: '#ffd166', dur: '2.2s', beg: '0.45s', dx: 5, dy: -24},
+      {x: waveX0 + (waveX1 - waveX0) * 0.66, y: trackY - 14, r: 1.6, c: '#ffb84d', dur: '1.75s', beg: '0.9s', dx: -3, dy: -22},
+      {x: Math.max(waveX0 + 10, tipX - 18), y: trackY - 18, r: 1.9, c: '#ffe699', dur: '1.6s', beg: '0.25s', dx: -6, dy: -26},
+      {x: tipX + 4, y: trackY - 22, r: 2.0, c: '#ff7b29', dur: '1.5s', beg: '0.7s', dx: 6, dy: -28},
+      {x: Math.min(trackX + trackW - 10, tipX + 12), y: trackY - 10, r: 1.5, c: '#56f0c8', dur: '2.1s', beg: '1.2s', dx: 4, dy: -20}
+    ].map(s => `<circle cx="${s.x.toFixed(1)}" cy="${s.y.toFixed(1)}" r="${s.r}" fill="${s.c}" opacity="0">
+        <animate attributeName="cy" values="${s.y.toFixed(1)};${(s.y + s.dy).toFixed(1)}" dur="${s.dur}" begin="${s.beg}" repeatCount="indefinite"/>
+        <animate attributeName="cx" values="${s.x.toFixed(1)};${(s.x + s.dx).toFixed(1)}" dur="${s.dur}" begin="${s.beg}" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0;0.95;0.6;0" dur="${s.dur}" begin="${s.beg}" repeatCount="indefinite"/>
+      </circle>`).join('') : '';
+
+    // Milestone flags (Day 3, Day 7, Day 10 CONQUISTA)
+    const m1Idx = Math.max(1, Math.min(count - 2, Math.round(denom * 0.25)));
+    const m2Idx = Math.max(m1Idx + 1, Math.min(count - 2, Math.round(denom * 0.68)));
+    const milestones = count >= 5
+      ? [{idx: m1Idx, label: ''}, {idx: m2Idx, label: ''}, {idx: count - 1, label: 'CONQUISTA'}]
+      : [{idx: count - 1, label: 'CONQUISTA'}];
+
+    const flagEls = milestones.map(m => {
+      const fx = tickX(m.idx);
+      const reached = litSlots >= m.idx + 1;
+      const poleColor = reached ? '#76fae0' : '#73839e';
+      const flagColor = reached ? '#56f0c8' : (m.label ? '#c4d2e8' : '#73839e');
+      const pillW = 72;
+      const pillX = Math.min(svgW - pillW - 6, fx - pillW + 18);
+      return `<g class="ch-flag${reached ? ' is-reached' : ''}">
+        <line x1="${fx.toFixed(1)}" y1="${trackY - 1}" x2="${fx.toFixed(1)}" y2="${trackY - 25}" stroke="${poleColor}" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M${fx.toFixed(1)},${trackY - 25} L${(fx + 14).toFixed(1)},${trackY - 25} L${(fx + 10.5).toFixed(1)},${trackY - 20.5} L${(fx + 14).toFixed(1)},${trackY - 16} L${fx.toFixed(1)},${trackY - 16} Z" fill="${flagColor}"/>
+        ${m.label ? `<rect x="${pillX.toFixed(1)}" y="16" width="${pillW}" height="20" rx="7" fill="${reached ? 'rgba(86,240,200,0.22)' : 'rgba(130,152,188,0.22)'}" stroke="${reached ? 'rgba(86,240,200,0.55)' : 'rgba(165,186,218,0.2)'}" stroke-width="0.9"/>
+          <text x="${(pillX + pillW / 2).toFixed(1)}" y="29.5" text-anchor="middle" class="ch-conquista-txt">${m.label}</text>` : ''}
+      </g>`;
+    }).join('');
+
+    const ticks = slots.map((slot, i) => {
+      const tx = tickX(i);
+      const isNow = slot.isCurrent || (litSlots > 0 && i === litSlots - 1 && ch.todayDone);
+      const cls = isNow ? 'ch-day-num is-now' : (slot.status === 'done' && !ch.broken) ? 'ch-day-num is-done' : 'ch-day-num';
+      return `<text x="${tx.toFixed(1)}" y="114" text-anchor="middle" class="${cls}">${slot.label}</text>`;
+    }).join('');
+
+    const titleText = /foco/i.test(ch.name) ? ch.name : `${ch.name} · Foco Total`;
+    const subtitle = ch.broken
+      ? `Chama apagada no Dia ${ch.failedOnDay} · Reacenda hoje`
+      : ch.remainingDays === 0
+        ? `Fronteira conquistada · ${conquered} de ${ch.totalDays} dias`
+        : `Fronteira: ${ch.rule === 'strict' ? 'Modo Raiz' : 'Modo Travessia'} · ${ch.remainingDays === 1 ? 'Falta 1 dia' : `Faltam ${ch.remainingDays} dias`}`;
+
+    const calSvg = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>';
+    const calBtn = `<button type="button" class="ch-monk-cal-btn" data-act="toggleCalendar" aria-pressed="${Boolean(opts?.calendarOpen)}" aria-label="${opts?.calendarOpen ? 'Ocultar calendário' : 'Ver calendário'}" title="Calendário">${calSvg}</button>`;
+
+    return `<div class="ch-monk-wrap">
+      <div class="ch-monk-topbar">
+        <div class="ch-monk-brand">${monkHoodSvg()}<span class="ch-monk-brand-title">Desafio Modo Monge</span></div>
+        <button type="button" class="ch-monk-day-pill" data-act="focus" title="Configurar desafio">DIA ${ch.currentDay} DE ${ch.totalDays}</button>
+      </div>
+      <section class="challenge-card ch-monk-card" aria-label="Desafio Modo Monge">
+        ${calBtn}
+        <div class="ch-monk-head">
+          <h2 class="ch-monk-title">${esc(titleText)}</h2>
+          <p class="ch-monk-sub">${esc(subtitle)}</p>
+        </div>
+        <div class="ch-monk-stage">
+          <svg viewBox="0 0 ${svgW} 124" class="ch-monk-svg" role="img" aria-label="Barra de fogo animada: ${conquered} de ${ch.totalDays} dias concluídos">
+            <defs>
+              <linearGradient id="monkBarGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#ff5a17"/>
+                <stop offset="36%" stop-color="#ff9929"/>
+                <stop offset="72%" stop-color="#ffd966"/>
+                <stop offset="100%" stop-color="#56f0c8"/>
+              </linearGradient>
+              <linearGradient id="monkWaveBackGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#ff5100"/>
+                <stop offset="55%" stop-color="#ffaa33"/>
+                <stop offset="100%" stop-color="#4beec2"/>
+              </linearGradient>
+              <linearGradient id="monkShimmer" x1="-0.4" y1="0" x2="0.1" y2="0">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+                <stop offset="50%" stop-color="#fff8d6" stop-opacity="0.45"/>
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+                <animate attributeName="x1" values="-0.5;1.2" dur="2.6s" repeatCount="indefinite"/>
+                <animate attributeName="x2" values="0.0;1.7" dur="2.6s" repeatCount="indefinite"/>
+              </linearGradient>
+              <linearGradient id="monkFlameOuter" x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0%" stop-color="#ff4800"/>
+                <stop offset="55%" stop-color="#ff9424"/>
+                <stop offset="100%" stop-color="#ffe066"/>
+              </linearGradient>
+              <linearGradient id="monkFlameMid" x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0%" stop-color="#ffa726"/>
+                <stop offset="100%" stop-color="#fff5a8"/>
+              </linearGradient>
+              <radialGradient id="monkTipGlow" cx="50%" cy="55%" r="50%">
+                <stop offset="0%" stop-color="#ff9d2e" stop-opacity="0.88"/>
+                <stop offset="48%" stop-color="#ff6b1a" stop-opacity="0.34"/>
+                <stop offset="100%" stop-color="#ff5a17" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            ${flagEls}
+            ${fillW > 0 ? `<rect x="${trackX - 4}" y="${trackY - 4}" width="${fillW + 8}" height="${trackH + 8}" rx="16" fill="url(#monkBarGrad)" opacity="0.22">
+              <animate attributeName="opacity" values="0.16;0.34;0.20;0.16" dur="2.4s" repeatCount="indefinite"/>
+            </rect>` : ''}
+            <rect x="${trackX}" y="${trackY}" width="${trackW}" height="${trackH}" rx="12" fill="#070c17" stroke="rgba(148,174,214,0.22)" stroke-width="1"/>
+            ${fillW > 0 ? `<g class="ch-monk-waves">
+              <path d="${backW0}" fill="url(#monkWaveBackGrad)" opacity="0.48">
+                <animate attributeName="d" values="${backW0};${backW1};${backW2};${backW0}" dur="2.3s" repeatCount="indefinite"/>
+              </path>
+              <path d="${frontW0}" fill="url(#monkBarGrad)" opacity="0.94">
+                <animate attributeName="d" values="${frontW0};${frontW1};${frontW2};${frontW0}" dur="1.65s" repeatCount="indefinite"/>
+              </path>
+            </g>
+            <rect x="${trackX + 2}" y="${trackY + 2}" width="${Math.max(12, fillW - 2)}" height="${trackH - 4}" rx="10" fill="url(#monkBarGrad)"/>
+            <rect x="${trackX + 2}" y="${trackY + 2}" width="${Math.max(12, fillW - 2)}" height="${trackH - 4}" rx="10" fill="url(#monkShimmer)"/>` : ''}
+            ${sparks}
+            ${buildDancingFlame(tipX, trackY - 6, flameScale, isLit)}
+            ${ticks}
+          </svg>
+        </div>
+        ${actionFooter(ch)}
+      </section>
+    </div>`;
+  }
+
   function render(data, today, optsOrStyle) {
     const ch = model.challengeProgress(data, today);
     const opts = typeof optsOrStyle === 'object' && optsOrStyle ? optsOrStyle : {};
@@ -559,6 +809,7 @@
     if (!ch.active) return renderLauncher(activeStyle);
     if (activeStyle === 'pixel') return renderPixel(ch, opts);
     if (activeStyle === 'kintsugi' || activeStyle === 'brisa') return renderExpeditionMap(ch, activeStyle, opts);
+    if (activeStyle === 'monk' || activeStyle === 'aurora') return renderMonkFocus(ch, opts);
     return renderFrontierTrail(ch, activeStyle, opts);
   }
 

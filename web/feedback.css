@@ -28,7 +28,7 @@
   --motion-curve:cubic-bezier(.25,.75,.3,1);
   --motion-confirm-from:scale(.95);
 }
-:root[data-style="aurora"] {
+:root[data-style="monk"] {
   --motion-enter:190ms;
   --motion-complete:270ms;
   --motion-curve:cubic-bezier(.18,.88,.32,1);
@@ -114,8 +114,8 @@
 .fx-sweep-kintsugi {
   background:linear-gradient(90deg,transparent,rgba(232,185,84,.18) 38%,rgba(255,244,196,.55) 50%,rgba(232,185,84,.18) 62%,transparent);
 }
-.fx-sweep-aurora {
-  background:linear-gradient(90deg,transparent,rgba(86,240,200,.24) 35%,rgba(192,132,252,.32) 60%,transparent);
+.fx-sweep-monk {
+  background:linear-gradient(90deg,transparent,rgba(255,140,43,.22) 30%,rgba(86,240,200,.34) 62%,transparent);
 }
 
 #appearance [hidden] {display:none}

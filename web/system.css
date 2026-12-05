@@ -443,7 +443,7 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 :root[data-style="orbit"] {--calendar:#233e50;--calendar-end:#2c505e}
 :root[data-style="brisa"] {--calendar:#315442;--calendar-end:#47664c}
 :root[data-style="kintsugi"] {--calendar:#4c3d32;--calendar-end:#655041}
-:root[data-style="aurora"] {--calendar:#253956;--calendar-end:#2c575b}
+:root[data-style="monk"] {--calendar:#0f262a;--calendar-end:#143537}
 .diary-calendar {padding:16px 20px 22px;border-radius:16px;background:linear-gradient(105deg,var(--calendar),var(--calendar-end));color:#fbfaf4}
 .calendar-head,.agenda-head,.daily-footer {display:flex;align-items:center;gap:8px}
 .calendar-head {margin-bottom:10px}

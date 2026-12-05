@@ -2,11 +2,15 @@
   const system = matchMedia('(prefers-color-scheme: dark)');
   const styleKey = 'monk.style';
   const modeKey = 'monk.theme'; // Preserve the mode chosen in earlier versions.
-  const styles = ['pixel', 'orbit', 'brisa', 'kintsugi', 'aurora'];
+  const styles = ['pixel', 'orbit', 'brisa', 'kintsugi', 'monk'];
   const modes = ['light', 'dark'];
 
   function apply() {
-    const style = localStorage.getItem(styleKey);
+    let style = localStorage.getItem(styleKey);
+    if (style === 'aurora') {
+      style = 'monk';
+      localStorage.setItem(styleKey, style);
+    }
     const mode = localStorage.getItem(modeKey);
     const explicit = modes.includes(mode);
     const systemDark = window.AndroidRetiro?.systemDark?.() ?? system.matches;
@@ -26,9 +30,10 @@
       const selected = choice.name === 'style' ? root.dataset.style : (explicit ? mode : 'system');
       choice.checked = choice.value === selected;
     }
-    window.AndroidRetiro?.appearance?.(root.dataset.theme === 'dark', paper);
-    window.AndroidRetiro?.widgetTheme?.(root.dataset.style, root.dataset.theme === 'dark', surface, accent, ink);
-    window.MacRetiro?.appearance?.(explicit ? mode : 'system');
+    const isDarkSurface = root.dataset.theme === 'dark' || root.dataset.style === 'monk';
+    window.AndroidRetiro?.appearance?.(isDarkSurface, paper);
+    window.AndroidRetiro?.widgetTheme?.(root.dataset.style, isDarkSurface, surface, accent, ink);
+    window.MacRetiro?.appearance?.(root.dataset.style === 'monk' ? 'dark' : (explicit ? mode : 'system'));
   }
 
   apply();

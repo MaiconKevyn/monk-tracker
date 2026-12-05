@@ -8,7 +8,7 @@
     orbit: 'orbit.wav',
     brisa: 'brisa.wav',
     kintsugi: 'kintsugi.wav',
-    aurora: 'aurora.wav'
+    monk: 'aurora.wav'
   };
   const sound = document.querySelector('#feedback-sound');
   const effects = document.querySelector('#feedback-effects');
@@ -90,7 +90,7 @@
       }
 
       const style = root.dataset.style || 'pixel';
-      const wave = style === 'pixel' ? 'square' : style === 'aurora' ? 'triangle' : 'sine';
+      const wave = style === 'pixel' ? 'square' : style === 'monk' ? 'triangle' : 'sine';
       if (habitKind === 'water') tone(580, 0.04, 0.14, 'sine', 960, 0.6);
       else if (habitKind === 'fitness') tone(330, 0.02, 0.14, wave, 660, 0.55);
       else if (habitKind === 'meditate' || habitKind === 'leaf') tone(432, 0.05, 0.34, 'sine', null, 0.5);
@@ -168,7 +168,7 @@
       orbit: ['#7dd3fc', '#38bdf8', '#adddf4', '#a5f3fc'],
       brisa: ['#6ea87d', '#a5c89e', '#d6e5c5', '#4c805c'],
       kintsugi: ['#e8b954', '#f7da88', '#c48b28', '#fff2c2'],
-      aurora: ['#56f0c8', '#7c8cff', '#c084fc', '#38e8ff']
+      monk: ['#56f0c8', '#ff8c2b', '#ffd166', '#4ef2c5']
     };
     const base = styleTints[style] || styleTints.pixel;
     const habit = habitTints[habitKind];
@@ -183,7 +183,7 @@
     if (style === 'pixel') return 'fx-pixel';
     if (style === 'brisa') return 'fx-leaf';
     if (style === 'kintsugi') return 'fx-flake';
-    if (style === 'aurora') return 'fx-star';
+    if (style === 'monk') return 'fx-spark';
     return 'fx-dot';
   }
 
@@ -397,7 +397,7 @@
     const count = style === 'brisa' ? 18 : 24;
     for (let i = 0; i < count; i++) {
       const startX = width * (0.1 + 0.8 * Math.random());
-      const startY = style === 'kintsugi' || style === 'aurora' ? window.innerHeight * 0.22 : 16;
+      const startY = style === 'kintsugi' || style === 'monk' ? window.innerHeight * 0.22 : 16;
       const dx = (Math.random() - 0.5) * 140;
       const dy = style === 'kintsugi' ? -(90 + Math.random() * 120) : (180 + Math.random() * 220);
       const item = spawnNode(pClass + ' fx-celebrate', startX, startY, palette[i % palette.length]);

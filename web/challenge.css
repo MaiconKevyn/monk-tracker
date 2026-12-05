@@ -178,6 +178,154 @@
 .ch-trail-stage {padding:2px 0}
 .ch-conquista-txt {font:700 9.5px/1 system-ui,sans-serif; fill:#e8f4ff; letter-spacing:.06em}
 
+/* =========================================================================
+   TEMA MODO MONGE (Substitui Aurora): Layout fiel ao mockup + Chama Viva
+   ========================================================================= */
+:root[data-style="monk"] body {
+  background:radial-gradient(ellipse 95% 48% at 50% 0%, #121d36 0%, #080d18 66%);
+}
+:root[data-platform="android"][data-style="monk"] main {padding-top:12px}
+.ch-monk-wrap {display:grid; gap:12px; margin:0 0 6px}
+.ch-monk-topbar {
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+}
+.ch-monk-brand {display:flex; align-items:center; gap:10px; min-width:0}
+.ch-monk-hood {
+  width:28px; height:28px; flex:none;
+  filter:drop-shadow(0 0 8px rgba(159,251,226,.24));
+}
+.ch-monk-brand-title {
+  font-size:clamp(1.1rem,4.5vw,1.32rem); font-weight:700; color:#f3f7ff;
+  letter-spacing:-.025em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+:root .ch-monk-day-pill {
+  min-height:32px; padding:6px 13px; border-radius:999px; flex:none;
+  border:1.4px solid #4ef2c5; background:rgba(78,242,197,.11); color:#7efce1;
+  font:700 11.5px/1 system-ui,sans-serif; letter-spacing:.045em; white-space:nowrap;
+  box-shadow:0 0 14px rgba(78,242,197,.28), inset 0 0 8px rgba(78,242,197,.12);
+}
+.ch-monk-card {
+  margin:0; padding:20px 15px 17px; border-radius:20px; gap:10px;
+  background:linear-gradient(180deg, rgba(20,30,51,.95) 0%, rgba(12,19,35,.98) 100%);
+  border:1px solid rgba(136,164,206,.24); color:#f2f7ff;
+  box-shadow:0 14px 36px rgba(2,6,16,.52), inset 0 1px 0 rgba(255,255,255,.06);
+}
+:root .ch-monk-cal-btn {
+  position:absolute; top:9px; right:9px; width:26px; height:26px; min-width:26px; min-height:26px; padding:0;
+  border-radius:999px; border:1px solid rgba(148,174,214,.16); background:rgba(255,255,255,.03); color:#7d92b3;
+  display:inline-flex; align-items:center; justify-content:center; opacity:.78;
+}
+:root .ch-monk-cal-btn svg {width:13px; height:13px}
+:root .ch-monk-cal-btn[aria-pressed="true"] {
+  border-color:rgba(86,240,200,.55); background:rgba(86,240,200,.14); color:#76fae0; opacity:1;
+}
+.ch-monk-head {text-align:center; padding:0 18px}
+.ch-monk-title {
+  margin:0; font-size:clamp(1.02rem,4.3vw,1.18rem); font-weight:700;
+  line-height:1.22; color:#f4f8ff; letter-spacing:-.025em;
+}
+.ch-monk-sub {margin:4px 0 0; font-size:12.8px; color:#8d9fb8; line-height:1.3}
+.ch-monk-stage {padding:0; margin:4px -2px 0}
+.ch-monk-card .ch-day-num {font:500 12px/1 system-ui,sans-serif; fill:#7b8da8}
+.ch-monk-card .ch-day-num.is-done {fill:#a6b9d4}
+.ch-monk-card .ch-day-num.is-now {fill:#ffffff; font-weight:800; font-size:13.5px}
+.ch-monk-card .ch-callout {
+  border-radius:999px; justify-content:center; text-align:center; padding:8px 12px;
+  font-size:11.8px; font-weight:550; line-height:1.28;
+  background:linear-gradient(90deg, rgba(112,56,22,.44), rgba(82,42,18,.38));
+  border:1px solid rgba(246,152,70,.52); color:#f7e7d2;
+  box-shadow:0 0 18px rgba(255,130,36,.16);
+}
+.ch-monk-card .ch-callout.is-done {
+  background:linear-gradient(90deg, rgba(16,66,60,.48), rgba(14,48,54,.44));
+  border-color:rgba(86,240,200,.54); color:#d8fff5;
+  box-shadow:0 0 16px rgba(86,240,200,.16);
+}
+.ch-monk-card .ch-callout.is-broken {
+  background:rgba(128,34,34,.36); border-color:rgba(248,113,113,.5); color:#ffe4e4;
+}
+
+/* Mockup Missões de hoje + Falar hábito + Habit Cards for Modo Monge */
+.is-monk-ui .daily-agenda {margin-top:16px}
+.monk-agenda-head {
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  min-height:42px; margin-bottom:12px; flex-wrap:nowrap;
+}
+.monk-agenda-head h2 {
+  font-size:1.12rem; font-weight:700; color:#f3f7ff; letter-spacing:-.02em; white-space:nowrap;
+}
+.monk-count {color:#d8e4f5; font-weight:600; font-variant-numeric:tabular-nums}
+:root .monk-voice-pill {
+  min-height:36px; padding:7px 14px; border-radius:999px;
+  border:1.4px solid #4ef2c5; background:rgba(78,242,197,.11); color:#c2fff0;
+  font-size:13px; font-weight:650; line-height:1;
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap;
+  box-shadow:0 0 14px rgba(78,242,197,.24), inset 0 0 8px rgba(78,242,197,.1);
+}
+:root .monk-voice-pill svg {width:15px; height:15px; color:#56f0c8}
+.is-monk-ui .daily-cards {gap:11px}
+:root .daily-card.monk-card {
+  display:grid; grid-template-columns:44px minmax(0,1fr) auto; align-items:center; gap:12px;
+  width:100%; min-height:70px; padding:12px 14px; border-radius:16px;
+  border:1px solid rgba(136,164,206,.24);
+  background:linear-gradient(180deg, rgba(21,31,51,.9), rgba(14,22,39,.94));
+  color:#f2f7ff; text-align:left;
+  box-shadow:0 6px 20px rgba(2,6,16,.36);
+  transition:border-color .2s ease, box-shadow .2s ease, background .2s ease;
+}
+:root .daily-card.monk-card[data-done="true"] {
+  border:1.5px solid #4ef2c5;
+  background:linear-gradient(90deg, rgba(16,53,54,.92) 0%, rgba(13,34,46,.95) 100%);
+  box-shadow:0 0 20px rgba(78,242,197,.26), inset 0 0 18px rgba(78,242,197,.1);
+}
+:root .daily-card.monk-card[data-spotlight="last"] {
+  border-color:rgba(255,148,56,.68);
+  box-shadow:0 0 18px rgba(255,132,36,.22);
+}
+:root .monk-icon {
+  width:44px; height:44px; min-width:44px; min-height:44px; border-radius:50%;
+  display:grid; place-items:center; border:0;
+  background:rgba(148,174,214,.14); color:#dde8f9;
+}
+:root .daily-card.monk-card[data-done="true"] .monk-icon {
+  background:rgba(78,242,197,.16); color:#5ef4cb;
+  box-shadow:0 0 12px rgba(78,242,197,.18);
+}
+.monk-icon svg {width:21px; height:21px}
+.monk-copy {min-width:0; font-size:.98rem; line-height:1.32; overflow-wrap:anywhere}
+.monk-copy strong {font-weight:650; color:#f4f8ff}
+.monk-pending-txt {color:#8ea0bc; font-weight:450}
+.monk-done-txt {color:#5ef4cb; font-weight:600}
+.monk-dose-pill {
+  display:inline-flex; align-items:center; justify-content:center;
+  padding:6px 13px; border-radius:999px;
+  border:1px solid rgba(158,182,218,.34); background:rgba(255,255,255,.04);
+  color:#e6effc; font-size:13px; font-weight:550; white-space:nowrap;
+}
+.monk-check-badge {
+  width:26px; height:26px; border-radius:50%;
+  border:1.6px solid rgba(148,174,214,.38);
+  display:grid; place-items:center; flex:none;
+}
+.monk-check-badge.is-done {
+  border-color:transparent; background:#56f0c8; color:#07191f;
+  box-shadow:0 0 12px rgba(86,240,200,.52);
+}
+.monk-check-badge svg {width:15px; height:15px; stroke-width:2.8}
+.is-monk-ui .daily-footer {margin-top:12px; gap:8px}
+.is-monk-ui .daily-footer .text-button {color:#899db8}
+
+/* Obsidian frosted bottom navigation bar for Modo Monge on Android */
+:root[data-platform="android"][data-style="monk"] nav {
+  background:rgba(11,18,32,.96); border-top:1px solid rgba(136,164,206,.16);
+}
+:root[data-platform="android"][data-style="monk"] nav button {color:#7a8da8}
+:root[data-platform="android"][data-style="monk"] nav [aria-current="page"] {color:#56f0c8}
+:root[data-platform="android"][data-style="monk"] nav [aria-current="page"] svg {
+  color:#56f0c8; filter:drop-shadow(0 0 8px rgba(86,240,200,.48));
+}
+:root[data-platform="android"][data-style="monk"] nav [aria-current="page"] .home-door {stroke:#0b1220}
+
 /* Calendar Drawer, Last-Mission Spotlight & Pact Creation Modal */
 .calendar-drawer {margin:0 0 14px}
 :root[data-platform="android"] .daily-view .calendar-drawer .diary-calendar {margin:0 calc(-1 * var(--phone-gutter)); border-radius:0}

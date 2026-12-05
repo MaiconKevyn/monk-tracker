@@ -130,13 +130,18 @@ test('renderizador gera as 3 propostas por tema sem estilos inline e com botão 
     assert.doesNotMatch(map, /\sstyle=/);
   }
 
-  for (const style of ['aurora', 'orbit']) {
-    const trail = globalThis.MonkChallenge.render(data, '2026-12-02', {style});
-    assert.ok(trail.includes('ch-trail-' + style));
-    assert.match(trail, /CONQUISTA/);
-    assert.match(trail, /DIA 2 DE 10/);
-    assert.doesNotMatch(trail, /\sstyle=/);
-  }
+  const orbit = globalThis.MonkChallenge.render(data, '2026-12-02', {style: 'orbit'});
+  assert.ok(orbit.includes('ch-trail-orbit'));
+  assert.match(orbit, /CONQUISTA/);
+  assert.match(orbit, /DIA 2 DE 10/);
+  assert.doesNotMatch(orbit, /\sstyle=/);
+
+  const monk = globalThis.MonkChallenge.render(data, '2026-12-02', {style: 'monk'});
+  assert.ok(monk.includes('ch-monk-card'));
+  assert.match(monk, /CONQUISTA/);
+  assert.match(monk, /DIA 2 DE 10/);
+  assert.match(monk, /<animate\s/);
+  assert.doesNotMatch(monk, /\sstyle=/);
 });
 
 test('estado apagado no Modo Raiz exibe 0/N e pílula APAGADA em vez de progresso antigo', () => {

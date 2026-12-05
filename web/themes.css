@@ -32,7 +32,7 @@
 .sw-orbit-1 {background:#192b37} .sw-orbit-2 {background:#265e69} .sw-orbit-3 {background:#adddf4}
 .sw-brisa-1 {background:#355a43} .sw-brisa-2 {background:#a5c89e} .sw-brisa-3 {background:#f7f8f2}
 .sw-kintsugi-1 {background:#1f1c19} .sw-kintsugi-2 {background:#e8b954} .sw-kintsugi-3 {background:#f7f2e8}
-.sw-aurora-1 {background:#0b1020} .sw-aurora-2 {background:#56f0c8} .sw-aurora-3 {background:#a78bfa}
+.sw-monk-1 {background:#080d18} .sw-monk-2 {background:#ff7a24} .sw-monk-3 {background:#56f0c8}
 
 #appearance input {
   accent-color:var(--accent); width:16px; height:16px; min-height:0; padding:0; flex:none;
@@ -52,7 +52,15 @@
 }
 .sample-brisa {background:#c5cfb1 url("assets/brisa.jpg") center/cover}
 .sample-kintsugi {background:#1f1c19 url("assets/kintsugi.jpg") center/cover}
-.sample-aurora {background:#101935 url("assets/aurora.jpg") center/cover}
+.sample-monk {
+  background:radial-gradient(circle at 62% 38%, rgba(255,145,42,.45), transparent 48%), linear-gradient(160deg,#111a2e 0%,#080d18 100%);
+  border-color:rgba(86,240,200,.52);
+}
+.sample-monk::after {
+  content:""; position:absolute; left:6px; right:6px; bottom:7px; height:6px; border-radius:999px;
+  background:linear-gradient(90deg,#ff5e1a 0%,#ffba3c 55%,#56f0c8 100%);
+  box-shadow:0 0 8px rgba(86,240,200,.5);
+}
 
 .widget-pin-box p {margin:0 0 10px}
 .widget-pin-actions {display:flex; flex-wrap:wrap; gap:6px}
@@ -131,42 +139,37 @@
   --hero:#1c1915; --heroBar:#14120f; --track:#383024;
 }
 
-/* Aurora: Nordic twilight & luminous emerald-violet polar lights. */
-:root[data-style="aurora"] {
-  --paper:#f2f5fb; --surface:#ffffff; --sidebar:#e8effa; --ink:#141e33;
-  --muted:#51607a; --rule:#d3deee; --edge:#8ba3cc; --soft:#e5eefc;
-  --accent:#4338ca; --gold:#3533b8; --actionInk:#f6f9ff;
-  --selected:#dce6fc; --selectedInk:#262f8c; --tint:#e2f5f1;
-  --success:#daf6ee; --successInk:#11614e; --ring:#4f46e5;
-  --hero:#101935; --heroBar:#0b1228; --track:#27355d;
-  --display:Roboto,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; --radius:14px; --lift:transparent;
-}
-:root[data-style="aurora"][data-theme="dark"] {
-  --paper:#0b1020; --surface:#131b31; --sidebar:#0e1528; --ink:#eaf2ff;
-  --muted:#95a7cb; --rule:#243255; --edge:#41578a; --soft:#1b2644;
-  --accent:#56f0c8; --gold:#56f0c8; --actionInk:#091d22;
-  --selected:#1d2e52; --selectedInk:#8ef8dc; --tint:#222448;
-  --success:#143836; --successInk:#79f4d0; --ring:#74f7d5;
-  --hero:#101935; --heroBar:#0a1024; --track:#26345c;
+/* Modo Monge: Deep obsidian sanctuary, living fire & luminous emerald focus */
+:root[data-style="monk"],
+:root[data-style="monk"][data-theme="dark"] {
+  color-scheme:dark;
+  --paper:#080d18; --surface:#111a2c; --sidebar:#0b1222; --ink:#f2f7ff;
+  --muted:#8d9fb8; --rule:rgba(136,164,206,.22); --edge:rgba(86,240,200,.42); --soft:#17253a;
+  --accent:#56f0c8; --gold:#56f0c8; --actionInk:#07191f;
+  --selected:rgba(86,240,200,.14); --selectedInk:#76fae0; --tint:#142834;
+  --success:#113638; --successInk:#5ef4cb; --ring:#56f0c8;
+  --hero:#10192b; --heroBar:#0b1220; --track:#1d2a42;
+  --display:-apple-system,BlinkMacSystemFont,"SF Pro Display",Roboto,"Segoe UI",sans-serif;
+  --radius:16px; --lift:transparent;
 }
 
 /* Shared clean overrides for modern themes */
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="aurora"]) aside {border-width:1px}
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="aurora"]) nav [aria-current="page"],
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="aurora"]) .day[aria-pressed="true"] {box-shadow:none; border-color:transparent}
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="aurora"]) :is(nav button,.day,.brandmark,.symbol,.primary,.secondary,.iconbtn,.cycle-button,.date-control,.suggestion,.list,.config,dialog,input,select) {border-radius:var(--radius); box-shadow:none}
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="aurora"]) :is(.primary,.cycle-button) {color:var(--actionInk); border:1px solid transparent}
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="aurora"]) .primary:not(:disabled):hover,
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="aurora"]) .cycle-button:not(:disabled):hover {background:var(--gold); filter:brightness(1.06)}
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="aurora"]) .brandmark {position:relative; background:var(--soft); border:0; overflow:hidden}
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="aurora"]) .brandmark img {display:none}
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="aurora"]) .hero {border:1px solid var(--rule); border-radius:var(--radius); box-shadow:none; margin-right:0; overflow:hidden}
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="aurora"]) .scene {border:0}
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="aurora"]) .metric {border-top:1px solid var(--rule)}
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="aurora"]) .metric progress {height:5px; background:var(--track); border-radius:9px; overflow:hidden}
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="aurora"]) .metric progress::-webkit-progress-bar {background:var(--track); border-radius:9px}
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="aurora"]) .metric progress::-webkit-progress-value {background:var(--accent); border-radius:9px}
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="aurora"]) #notice:not(:empty) {background:var(--ink); color:var(--paper); box-shadow:none; border:0; border-radius:var(--radius)}
+:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) aside {border-width:1px}
+:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) nav [aria-current="page"],
+:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) .day[aria-pressed="true"] {box-shadow:none; border-color:transparent}
+:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) :is(nav button,.day,.brandmark,.symbol,.primary,.secondary,.iconbtn,.cycle-button,.date-control,.suggestion,.list,.config,dialog,input,select) {border-radius:var(--radius); box-shadow:none}
+:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) :is(.primary,.cycle-button) {color:var(--actionInk); border:1px solid transparent}
+:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) .primary:not(:disabled):hover,
+:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) .cycle-button:not(:disabled):hover {background:var(--gold); filter:brightness(1.06)}
+:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) .brandmark {position:relative; background:var(--soft); border:0; overflow:hidden}
+:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) .brandmark img {display:none}
+:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) .hero {border:1px solid var(--rule); border-radius:var(--radius); box-shadow:none; margin-right:0; overflow:hidden}
+:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) .scene {border:0}
+:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) .metric {border-top:1px solid var(--rule)}
+:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) .metric progress {height:5px; background:var(--track); border-radius:9px; overflow:hidden}
+:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) .metric progress::-webkit-progress-bar {background:var(--track); border-radius:9px}
+:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) .metric progress::-webkit-progress-value {background:var(--accent); border-radius:9px}
+:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) #notice:not(:empty) {background:var(--ink); color:var(--paper); box-shadow:none; border:0; border-radius:var(--radius)}
 
 /* Light-hero themes (Órbita & Brisa) */
 :is([data-style="orbit"],[data-style="brisa"]) .hero {color:var(--ink)}
@@ -238,38 +241,43 @@
   background:linear-gradient(90deg,#c99029,#f7dc92);
 }
 
-/* Aurora specific: Nordic twilight fjord hero + glowing aurora ribbons */
-[data-style="aurora"] h1, [data-style="aurora"] h2, [data-style="aurora"] .wordmark {font-weight:620; letter-spacing:-.04em}
-[data-style="aurora"] .brandmark {
-  border-radius:50%; border:1.5px solid rgb(86 240 200 / .45);
-  background:#0b1020 url("assets/aurora-mark.jpg") center/114% no-repeat;
+/* Modo Monge specific: Obsidian glass + living fire + neon emerald */
+[data-style="monk"] h1, [data-style="monk"] h2, [data-style="monk"] .wordmark {font-weight:700; letter-spacing:-.03em}
+[data-style="monk"] .brandmark {
+  border-radius:50%; border:1.5px solid rgb(86 240 200 / .5);
+  background:radial-gradient(circle at 50% 40%, #1a2b44, #080d18);
+  box-shadow:0 0 12px rgba(86,240,200,.24);
 }
-[data-style="aurora"] .hero {
-  color:#eff6ff; border-color:#263761;
-  box-shadow:0 10px 30px rgb(10 18 42 / .18);
+[data-style="monk"] .brandmark::before {
+  content:""; width:20px; height:22px; background:#eaf4ff;
+  clip-path:polygon(50% 6%, 82% 38%, 90% 76%, 50% 96%, 10% 76%, 18% 38%);
 }
-[data-style="aurora"] .cycle .eyebrow {color:#56f0c8}
-[data-style="aurora"] .cycle-dates {color:#c3d4f0}
-[data-style="aurora"] .cycle-button {
-  background:linear-gradient(135deg,#56f0c8,#74c0fc); color:#081a21; font-weight:700;
+[data-style="monk"] .brandmark::after {
+  content:""; position:absolute; width:10px; height:12px; background:#0b1322;
+  clip-path:polygon(50% 10%, 86% 48%, 74% 88%, 50% 96%, 26% 88%, 14% 48%);
 }
-[data-style="aurora"] .cycle-button:not(:disabled):hover {filter:brightness(1.07)}
-[data-style="aurora"] .scene {
-  background:#101935 url("assets/aurora.jpg") center/cover;
+[data-style="monk"] .hero {
+  color:#eff6ff; border-color:rgba(136,164,206,.24);
+  box-shadow:0 12px 32px rgb(3 7 18 / .45);
 }
-[data-style="aurora"] .scene::after {
-  content:""; position:absolute; inset:0;
-  background:linear-gradient(90deg,#101935 0%,transparent 32%);
+[data-style="monk"] .cycle .eyebrow {color:#56f0c8}
+[data-style="monk"] .cycle-dates {color:#9cb0ce}
+[data-style="monk"] .cycle-button {
+  background:linear-gradient(135deg,#ff7a24,#56f0c8); color:#07181e; font-weight:700;
 }
-[data-style="aurora"] .metric {color:#b8cae8; border-top-color:#202e54}
-[data-style="aurora"] .metric b {color:#56f0c8}
-[data-style="aurora"] .metric progress::-webkit-progress-value {
-  background:linear-gradient(90deg,#56f0c8,#818cf8,#c084fc);
+[data-style="monk"] .cycle-button:not(:disabled):hover {filter:brightness(1.07)}
+[data-style="monk"] .scene {
+  background:radial-gradient(circle at 60% 40%, rgba(255,130,36,.32), transparent 55%), linear-gradient(160deg,#121c30,#080d18);
 }
-[data-style="aurora"][data-theme="dark"] .list,
-[data-style="aurora"][data-theme="dark"] .history-card,
-[data-style="aurora"][data-theme="dark"] .quick-add {
-  box-shadow:0 4px 20px rgb(0 0 0 / .24);
+[data-style="monk"] .metric {color:#9cb0ce; border-top-color:rgba(136,164,206,.2)}
+[data-style="monk"] .metric b {color:#56f0c8}
+[data-style="monk"] .metric progress::-webkit-progress-value {
+  background:linear-gradient(90deg,#ff5e1a,#ffba3c,#56f0c8);
+}
+[data-style="monk"] .list,
+[data-style="monk"] .history-card,
+[data-style="monk"] .quick-add {
+  box-shadow:0 6px 24px rgb(0 0 0 / .32);
 }
 
 @media(max-width:740px) {
@@ -284,7 +292,7 @@
 
 .history-view {--mark:var(--accent);--mark-ink:var(--paper);max-width:850px}
 [data-style="orbit"][data-theme="dark"] .history-view {--mark:#a6dcf5;--mark-ink:#102334}
-[data-style="aurora"][data-theme="dark"] .history-view {--mark:#56f0c8;--mark-ink:#091d22}
+[data-style="monk"] .history-view {--mark:#56f0c8;--mark-ink:#07191f}
 .history-mode {display:flex;border:1px solid var(--edge);border-radius:24px;max-width:420px;padding:3px}
 .history-mode button {flex:1;border-radius:22px;font-weight:650;min-width:0}
 .history-mode [aria-pressed="true"] {background:var(--mark);color:var(--mark-ink)}
