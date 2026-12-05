@@ -88,3 +88,34 @@
 
 :root[data-style="prism"] .pr-chips .secondary {border-radius:24px}
 .pr-views [aria-expanded="true"] {background:var(--selected);color:var(--selectedInk)}
+
+/* Overall history and its legend use the same circular markers. */
+:root[data-style="prism"] .stats-view .history-cell {
+  box-sizing: border-box;
+  width: min(100%, 14px);
+  height: auto;
+  aspect-ratio: 1;
+  place-self: center;
+  padding: 0;
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+  background: transparent;
+}
+:root[data-style="prism"] .stats-view .history-cell.done {
+  border-color: var(--mark);
+  background: var(--mark);
+}
+:root[data-style="prism"] .stats-view .history-cell.partial {
+  border-color: var(--mark);
+  background: linear-gradient(to right, var(--mark) 50%, transparent 50%);
+}
+:root[data-style="prism"] .stats-view .history-cell.inactive {
+  border-color: var(--edge);
+  border-style: dotted;
+}
+:root[data-style="prism"] .stats-view .history-cell.future {
+  border-style: dashed;
+}
+:root[data-style="prism"] .history-legend .history-cell {
+  width: 12px;
+}
