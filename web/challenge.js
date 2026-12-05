@@ -797,6 +797,12 @@
     const opts = typeof optsOrStyle === 'object' && optsOrStyle ? optsOrStyle : {};
     const activeStyle = typeof optsOrStyle === 'string' ? optsOrStyle : (opts.style || (typeof document !== 'undefined' ? document.documentElement.dataset.style : '') || 'pixel');
     if (!ch.active) return renderLauncher(activeStyle);
+    if (activeStyle === 'prism') {
+      const dayLabel = ch.phase === 'upcoming' ? 'Início · ' + new Date(ch.start + 'T12:00:00').toLocaleDateString('pt-BR') : 'Dia ' + ch.currentDay + ' de ' + ch.totalDays;
+      return `<section class="challenge-card pr-challenge"><div><span>${dayLabel}</span><button type="button" data-act="focus">Editar desafio</button></div>
+        <h2>${esc(ch.name)}</h2><progress aria-label="Progresso do desafio" max="100" value="${ch.percent}"></progress>
+        ${actionFooter(ch)}</section>`;
+    }
     if (activeStyle === 'pixel') return renderPixel(ch, opts);
     if (activeStyle === 'kintsugi' || activeStyle === 'brisa') return renderExpeditionMap(ch, activeStyle, opts);
     if (activeStyle === 'monk' || activeStyle === 'aurora') return renderMonkFocus(ch, opts);

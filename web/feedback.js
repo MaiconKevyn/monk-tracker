@@ -5,6 +5,7 @@
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const samples = {
     pixel: 'pixel.wav',
+    prism: 'orbit.wav',
     orbit: 'orbit.wav',
     brisa: 'brisa.wav',
     kintsugi: 'kintsugi.wav',
@@ -164,6 +165,7 @@
       moon: ['#93c5fd', '#c4b5fd', '#60a5fa']
     };
     const styleTints = {
+      prism: ['#a991ff', '#34c6d0', '#ed77a1', '#b69aff'],
       pixel: ['#ffbd73', '#ff8c42', '#dedaf5', '#ffd89b'],
       orbit: ['#7dd3fc', '#38bdf8', '#adddf4', '#a5f3fc'],
       brisa: ['#6ea87d', '#a5c89e', '#d6e5c5', '#4c805c'],

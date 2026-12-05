@@ -12,7 +12,7 @@ The interface is in Brazilian Portuguese. The labels below match what you’ll s
 
 On Android and Mac, open **Diário → Adicionar** to create a habit, choose a suggestion, or set a custom goal. Use **Editar rotina** below today's list to change a goal, edit a serving size, or archive a habit. Previous days keep their original goals. The navigation has three destinations on both platforms: **Diário**, **Estatísticas**, and **Ajustes**. Open **Ajustes** for appearance, focus cycles, and pairing.
 
-**Estatísticas** has three views. **Hoje** shows progress toward each daily goal. **Semana** shows which days you met each goal. **Geral** shows lifetime totals, streaks, and a 12-week calendar for each habit. Choose **Consultar mês** to revisit earlier months. Under **Aparência**, each device can use **Monge Pixel**, **Órbita**, **Brisa**, **Kintsugi**, or **Aurora** in light or dark mode, each with its own artwork, custom per-habit visual effects, and synthesized sounds.
+**Estatísticas** has three views. **Hoje** shows progress toward each daily goal. **Semana** shows which days you met each goal. **Geral** shows lifetime totals, streaks, and a 12-week calendar for each habit. Choose **Consultar mês** to revisit earlier months. Under **Aparência**, each device can use **Monge Pixel**, **Órbita**, **Brisa**, **Kintsugi**, **Modo Monge**, or **Prisma** in light or dark mode. Prisma uses color-coded habit cards with progress rings. Switch between list and grid in the diary, tap a daily goal to check it off, or use the plus and minus buttons to adjust water and other counters.
 
 ## Run on a Mac
 

@@ -369,6 +369,7 @@ function diary() {
   const list = habits(data, selected);
   const current = selected === today;
   const ch = Retiro.challengeProgress(data, today);
+  if (document.documentElement.dataset.style === 'prism') return prismDiary(list, ch);
   const hasChallenge = ch.active;
   const pactSet = hasChallenge && ch.pactIds?.length ? new Set(ch.pactIds) : null;
   const pactActiveOnSelected = pactSet ? list.some(h => pactSet.has(h.id)) : false;
@@ -503,6 +504,7 @@ function historyScreen() {
   else if (historyMode === 'overall') content = overallScreen();
   else {
     const period = Retiro.historyPeriod(historyDate, 'week');
+    if (document.documentElement.dataset.style === 'prism') return prismWeek(period, switcher, expandedWeekHabit);
     if (document.documentElement.dataset.style === 'orbit') {
       return orbitWeekScreen(period, switcher, expandedWeekHabit, comparingWeeks);
     }
@@ -805,8 +807,20 @@ document.addEventListener('click', e => {
   const button = e.target.closest('[data-act]');
   if (!button) return;
   const [action, id] = button.dataset.act.split(':');
-  const current = ['log', 'toggle', 'dose'].includes(action) ? habits(data, selected).find(h => h.id === id) : null;
+  const current = ['log', 'toggle', 'dose', 'prismLess', 'prismMore'].includes(action) ? habits(data, selected).find(h => h.id === id) : null;
 
+  if (action === 'prismLayout') {
+    localStorage.setItem('monk.prismLayout', id);
+    render();
+    return;
+  }
+  if ((action === 'prismLess' || action === 'prismMore') && current && correctable(current)) {
+    const step = Retiro.entryMode(current) === 'dose' ? Retiro.doseAmount(current) : 1;
+    const total = Math.round((current.total + (action === 'prismLess' ? -step : step)) * 1000) / 1000;
+    editingSeen = undefined;
+    write('log/' + id + '/' + selected, Math.max(0, Math.min(1000000, total)));
+    return;
+  }
   if (action === 'compareWeeks') {
     comparingWeeks = !comparingWeeks;
     render();
