@@ -138,3 +138,18 @@ test('renderizador gera as 3 propostas por tema sem estilos inline e com botão 
     assert.doesNotMatch(trail, /\sstyle=/);
   }
 });
+
+test('estado apagado no Modo Raiz exibe 0/N e pílula APAGADA em vez de progresso antigo', () => {
+  let data = {};
+  data = change(data, 'mac', 'habit/meditar/2026-12-01', {name: 'Meditar', type: 'check', goal: 1, unit: 'vez'});
+  data = change(data, 'mac', 'focus', {name: '7 Dias Raiz', start: '2026-12-01', end: '2026-12-07', rule: 'strict'});
+  data = change(data, 'mac', 'log/meditar/2026-12-01', 1);
+  data = change(data, 'mac', 'log/meditar/2026-12-02', 1);
+  // Dia 3 falhou; hoje é Dia 4
+  const pxBroken = globalThis.MonkChallenge.render(data, '2026-12-04', {style: 'pixel'});
+  assert.match(pxBroken, /APAGADA/);
+  assert.doesNotMatch(pxBroken, /NÍVEL 1/);
+  const mapBroken = globalThis.MonkChallenge.render(data, '2026-12-04', {style: 'kintsugi'});
+  assert.match(mapBroken, /0\/7/);
+  assert.match(mapBroken, /restartChallenge/);
+});

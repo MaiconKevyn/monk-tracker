@@ -10,11 +10,13 @@ import android.content.res.Configuration;
 import android.graphics.Color;
 import android.media.AudioManager;
 import android.Manifest;
+import android.os.Build;
 import android.os.Bundle;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.view.HapticFeedbackConstants;
+import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.*;
@@ -80,6 +82,9 @@ public class MainActivity extends Activity {
         quickRequested = VoiceWidget.isVoiceIntent(this, getIntent());
         frame = new FrameLayout(this);
         web = new WebView(this);
+        if (isEmulator()) {
+            web.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+        }
         frame.addView(web);
         setContentView(frame);
         getWindow().setNavigationBarContrastEnforced(false);
@@ -498,6 +503,15 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("window.dismissRetiro ? window.dismissRetiro() : false", handled -> {
             if (!"true".equals(handled)) super.onBackPressed();
         });
+    }
+
+    private static boolean isEmulator() {
+        String fp = Build.FINGERPRINT != null ? Build.FINGERPRINT.toLowerCase(Locale.ROOT) : "";
+        String hw = Build.HARDWARE != null ? Build.HARDWARE.toLowerCase(Locale.ROOT) : "";
+        String prod = Build.PRODUCT != null ? Build.PRODUCT.toLowerCase(Locale.ROOT) : "";
+        return fp.contains("generic") || fp.contains("emulator")
+            || hw.contains("ranchu") || hw.contains("goldfish")
+            || prod.contains("sdk_gphone") || prod.contains("emulator");
     }
 
     @Override

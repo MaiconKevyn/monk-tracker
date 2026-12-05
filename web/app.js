@@ -181,7 +181,7 @@ function write(key, value) {
       const completedAll = (nowAllDone && !wasAllDone) || ignitedToday;
       MonkFeedback.complete(target, {habitKind: effectKind, allDone: completedAll});
       if (ignitedToday) {
-        MonkFeedback.ignite?.($('.ch-col[data-frontier="head"]') || $('.challenge-card'), {
+        MonkFeedback.ignite?.($('.ch-flame-head') || $('.challenge-card'), {
           conquered: afterChallenge.phase === 'conquered',
           level: afterChallenge.flameLevel
         });

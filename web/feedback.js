@@ -519,7 +519,7 @@
           {transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.25)`, opacity: 0}
         ], {duration: 620 + Math.random() * 380, delay: i * 22, easing: 'cubic-bezier(.18,.84,.3,1)'});
       }
-      animate(anchor, 'complete');
+      animate(anchor.closest?.('.challenge-card') || anchor, 'complete');
     }
   };
 })();
