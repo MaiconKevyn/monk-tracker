@@ -6,6 +6,7 @@
   const samples = {
     pixel: 'pixel.wav',
     prism: 'orbit.wav',
+    glass: 'orbit.wav',
     orbit: 'orbit.wav',
     brisa: 'brisa.wav',
     kintsugi: 'kintsugi.wav',
@@ -166,6 +167,7 @@
     };
     const styleTints = {
       prism: ['#a991ff', '#34c6d0', '#ed77a1', '#b69aff'],
+      glass: ['#6ec4ff', '#5eead4', '#a5b4fc', '#e0f2fe'],
       pixel: ['#ffbd73', '#ff8c42', '#dedaf5', '#ffd89b'],
       orbit: ['#7dd3fc', '#38bdf8', '#adddf4', '#a5f3fc'],
       brisa: ['#6ea87d', '#a5c89e', '#d6e5c5', '#4c805c'],
@@ -239,7 +241,7 @@
     const cy = rect.top + rect.height / 2;
     const palette = themePalette(style, habitKind);
     const pClass = themeParticleClass(style, habitKind);
-    const row = anchor.closest?.('.daily-tile, .row');
+    const row = anchor.closest?.('.daily-tile, .row, .gl-habit, .pr-habit');
     const isStepped = style === 'pixel';
     const easing = isStepped ? 'steps(6,end)' : 'cubic-bezier(.16,.84,.3,1)';
 

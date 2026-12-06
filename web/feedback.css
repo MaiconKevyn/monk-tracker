@@ -34,6 +34,12 @@
   --motion-curve:cubic-bezier(.18,.88,.32,1);
   --motion-confirm-from:scale(.93);
 }
+:root[data-style="glass"] {
+  --motion-enter:180ms;
+  --motion-complete:250ms;
+  --motion-curve:cubic-bezier(.22,.82,.28,1);
+  --motion-confirm-from:scale(.95);
+}
 
 /* FX Overlay Layer */
 #fx-layer {
@@ -116,6 +122,9 @@
 }
 .fx-sweep-monk {
   background:linear-gradient(90deg,transparent,rgba(255,140,43,.22) 30%,rgba(86,240,200,.34) 62%,transparent);
+}
+.fx-sweep-glass {
+  background:linear-gradient(90deg,transparent,rgba(110,196,255,.22) 34%,rgba(255,255,255,.65) 50%,rgba(94,234,212,.22) 66%,transparent);
 }
 
 #appearance [hidden] {display:none}

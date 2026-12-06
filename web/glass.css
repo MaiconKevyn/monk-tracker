@@ -1,0 +1,1476 @@
+/* =========================================================================
+   GLASS THEME — Liquid Glassmorphism (Light / White & Dark Modes)
+   Inspired by frosted luminous crystal surfaces, soft atmospheric waves,
+   specular edge highlights, calm typography, and tactile rounded geometry.
+   ========================================================================= */
+
+/* Theme picker preview & swatches */
+.sample-glass {
+  background:
+    radial-gradient(circle at 26% 24%, rgba(124, 214, 255, .85), transparent 56%),
+    radial-gradient(circle at 78% 76%, rgba(145, 134, 255, .68), transparent 58%),
+    linear-gradient(145deg, #e7f1fb 0%, #c6daf0 100%);
+  border-color: rgba(255, 255, 255, .75);
+}
+.sample-glass::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 6px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, .62), rgba(255, 255, 255, .18));
+  border: 1px solid rgba(255, 255, 255, .82);
+  box-shadow: 0 3px 8px rgba(24, 52, 92, .16), inset 0 1px 0 rgba(255, 255, 255, .92);
+}
+.sample-glass::after {
+  content: "";
+  position: absolute;
+  left: 11px;
+  right: 11px;
+  top: 14px;
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38bdf8, #6366f1);
+  opacity: .85;
+}
+.sw-glass-1 {background: #dceaf7}
+.sw-glass-2 {background: #38bdf8}
+.sw-glass-3 {background: #162438}
+
+/* -------------------------------------------------------------------------
+   1. DESIGN TOKENS — LIGHT (WHITE) & DARK MODES
+   Note: --paper, --surface, --accent, --ink stay solid #RRGGBB hex so native
+   Android Color.parseColor() and meta theme-color always parse safely.
+   ------------------------------------------------------------------------- */
+:root[data-style="glass"] {
+  color-scheme: light;
+  --paper: #e8eff8;
+  --surface: #f4f8fd;
+  --sidebar: #e4ecf6;
+  --ink: #132033;
+  --muted: #4b5f7a;
+  --rule: rgba(255, 255, 255, .72);
+  --edge: rgba(112, 146, 186, .34);
+  --soft: rgba(255, 255, 255, .56);
+  --accent: #1d74d8;
+  --gold: #0ea5c6;
+  --actionInk: #ffffff;
+  --selected: rgba(29, 116, 216, .14);
+  --selectedInk: #0f4c9c;
+  --tint: rgba(56, 189, 248, .15);
+  --success: rgba(16, 185, 129, .16);
+  --successInk: #0a6e54;
+  --ring: #2c88f0;
+  --lift: transparent;
+  --hero: #edf4fc;
+  --heroBar: #e3edf8;
+  --action-surface: rgba(255, 255, 255, .62);
+  --calendar: #1d74d8;
+  --calendar-end: #38a3e0;
+  --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+  --radius-control: 16px;
+  --radius-panel: 22px;
+
+  /* Liquid glass specific tokens (Light) */
+  --gl-bg-base: linear-gradient(155deg, #eef4fb 0%, #dde8f5 46%, #e7eef8 100%);
+  --gl-orb-1: radial-gradient(circle, rgba(118, 206, 255, .44) 0%, rgba(118, 206, 255, .12) 45%, transparent 72%);
+  --gl-orb-2: radial-gradient(circle, rgba(162, 148, 255, .32) 0%, rgba(162, 148, 255, .08) 48%, transparent 74%);
+  --gl-orb-3: radial-gradient(circle, rgba(94, 224, 216, .28) 0%, transparent 68%);
+  --gl-surface: linear-gradient(155deg, rgba(255, 255, 255, .74) 0%, rgba(244, 249, 255, .48) 100%);
+  --gl-surface-strong: linear-gradient(160deg, rgba(255, 255, 255, .86) 0%, rgba(242, 248, 255, .68) 100%);
+  --gl-surface-solid: rgba(245, 250, 255, .94);
+  --gl-surface-hover: linear-gradient(155deg, rgba(255, 255, 255, .88) 0%, rgba(240, 247, 255, .62) 100%);
+  --gl-border: rgba(255, 255, 255, .84);
+  --gl-border-subtle: rgba(142, 170, 204, .26);
+  --gl-inner-top: rgba(255, 255, 255, .96);
+  --gl-inner-bot: rgba(148, 178, 212, .18);
+  --gl-shadow: 0 12px 32px rgba(26, 52, 86, .08), 0 2px 6px rgba(26, 52, 86, .04);
+  --gl-shadow-lg: 0 22px 54px rgba(20, 44, 78, .14), 0 4px 12px rgba(20, 44, 78, .06);
+  --gl-pill-bg: rgba(255, 255, 255, .58);
+  --gl-input-bg: rgba(255, 255, 255, .66);
+  --gl-track: rgba(26, 56, 94, .11);
+  --gl-glow: rgba(34, 146, 242, .22);
+  --gl-primary-bg: linear-gradient(135deg, #2584eb 0%, #1c9fd6 100%);
+  --gl-primary-shadow: 0 8px 20px rgba(29, 116, 216, .28), inset 0 1px 0 rgba(255, 255, 255, .42);
+
+  /* Category crystal hues (Light) */
+  --gl-water: #0284c7;
+  --gl-fitness: #d94868;
+  --gl-study: #4f46e5;
+  --gl-book: #b86a0b;
+  --gl-sun: #0d8a8a;
+  --gl-meditate: #0e8a6c;
+  --gl-pause: #7c4dff;
+  --gl-journal: #c44b86;
+  --gl-moon: #2563eb;
+  --gl-amber: #c26d10;
+}
+
+:root[data-style="glass"][data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #080d16;
+  --surface: #111b2b;
+  --sidebar: #0c1422;
+  --ink: #eef5ff;
+  --muted: #99aec8;
+  --rule: rgba(255, 255, 255, .13);
+  --edge: rgba(154, 194, 238, .24);
+  --soft: rgba(255, 255, 255, .07);
+  --accent: #6ec4ff;
+  --gold: #5eead4;
+  --actionInk: #061423;
+  --selected: rgba(110, 196, 255, .18);
+  --selectedInk: #d6eeff;
+  --tint: rgba(110, 196, 255, .14);
+  --success: rgba(52, 211, 153, .16);
+  --successInk: #6ee7b7;
+  --ring: #7dd3fc;
+  --hero: #101a2a;
+  --heroBar: #0b1220;
+  --action-surface: rgba(255, 255, 255, .07);
+  --calendar: #3898e8;
+  --calendar-end: #52c6e8;
+
+  /* Liquid glass specific tokens (Dark) */
+  --gl-bg-base: linear-gradient(155deg, #060a12 0%, #0b1422 48%, #070d18 100%);
+  --gl-orb-1: radial-gradient(circle, rgba(56, 146, 245, .26) 0%, rgba(56, 146, 245, .07) 48%, transparent 72%);
+  --gl-orb-2: radial-gradient(circle, rgba(118, 108, 245, .22) 0%, rgba(118, 108, 245, .05) 50%, transparent 74%);
+  --gl-orb-3: radial-gradient(circle, rgba(56, 212, 206, .18) 0%, transparent 68%);
+  --gl-surface: linear-gradient(155deg, rgba(28, 41, 62, .64) 0%, rgba(14, 22, 36, .48) 100%);
+  --gl-surface-strong: linear-gradient(160deg, rgba(32, 47, 72, .82) 0%, rgba(15, 24, 39, .72) 100%);
+  --gl-surface-solid: rgba(17, 27, 43, .94);
+  --gl-surface-hover: linear-gradient(155deg, rgba(38, 55, 82, .72) 0%, rgba(20, 31, 50, .58) 100%);
+  --gl-border: rgba(255, 255, 255, .14);
+  --gl-border-subtle: rgba(160, 198, 242, .14);
+  --gl-inner-top: rgba(255, 255, 255, .19);
+  --gl-inner-bot: rgba(0, 0, 0, .34);
+  --gl-shadow: 0 14px 36px rgba(0, 0, 0, .42), 0 2px 8px rgba(0, 0, 0, .24);
+  --gl-shadow-lg: 0 24px 58px rgba(0, 0, 0, .58), 0 4px 14px rgba(0, 0, 0, .34);
+  --gl-pill-bg: rgba(255, 255, 255, .07);
+  --gl-input-bg: rgba(8, 14, 24, .52);
+  --gl-track: rgba(255, 255, 255, .11);
+  --gl-glow: rgba(110, 196, 255, .28);
+  --gl-primary-bg: linear-gradient(135deg, #6ec4ff 0%, #5eead4 100%);
+  --gl-primary-shadow: 0 8px 22px rgba(94, 212, 245, .26), inset 0 1px 0 rgba(255, 255, 255, .48);
+
+  /* Category crystal hues (Dark) */
+  --gl-water: #56ccf2;
+  --gl-fitness: #fb7192;
+  --gl-study: #9398ff;
+  --gl-book: #f6c465;
+  --gl-sun: #4de0d6;
+  --gl-meditate: #52e3b6;
+  --gl-pause: #c09eff;
+  --gl-journal: #f48fb8;
+  --gl-moon: #7ab8ff;
+  --gl-amber: #fbbf58;
+}
+
+/* Category hue mapping */
+:root[data-style="glass"] [data-cat] {--gl-tone: var(--accent); --card-tone: var(--gl-tone)}
+:root[data-style="glass"] [data-cat="water"] {--gl-tone: var(--gl-water)}
+:root[data-style="glass"] :is([data-cat="fitness"]) {--gl-tone: var(--gl-fitness)}
+:root[data-style="glass"] [data-cat="study"] {--gl-tone: var(--gl-study)}
+:root[data-style="glass"] [data-cat="book"] {--gl-tone: var(--gl-book)}
+:root[data-style="glass"] [data-cat="sun"] {--gl-tone: var(--gl-sun)}
+:root[data-style="glass"] :is([data-cat="meditate"], [data-cat="leaf"], [data-cat="utensils"]) {--gl-tone: var(--gl-meditate)}
+:root[data-style="glass"] [data-cat="pause"] {--gl-tone: var(--gl-pause)}
+:root[data-style="glass"] [data-cat="journal"] {--gl-tone: var(--gl-journal)}
+:root[data-style="glass"] :is([data-cat="moon"], [data-cat="sync"]) {--gl-tone: var(--gl-moon)}
+:root[data-style="glass"] :is([data-cat="flame"], [data-cat="crown"]) {--gl-tone: var(--gl-amber)}
+
+/* -------------------------------------------------------------------------
+   2. ATMOSPHERIC BACKGROUND CANVAS (Liquid Waves & Ambient Orbs)
+   ------------------------------------------------------------------------- */
+:root[data-style="glass"] body {
+  position: relative;
+  background: var(--paper);
+  background-image: var(--gl-bg-base);
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: var(--display);
+}
+:root[data-style="glass"] body::before,
+:root[data-style="glass"] body::after {
+  content: "";
+  position: fixed;
+  pointer-events: none;
+  z-index: 0;
+  border-radius: 50%;
+}
+:root[data-style="glass"] body::before {
+  width: min(78vw, 680px);
+  height: min(78vw, 680px);
+  top: -18vh;
+  left: -12vw;
+  background: var(--gl-orb-1);
+}
+:root[data-style="glass"] body::after {
+  width: min(74vw, 640px);
+  height: min(74vw, 640px);
+  right: -16vw;
+  bottom: -14vh;
+  background: var(--gl-orb-2);
+}
+:root[data-style="glass"] main {
+  position: relative;
+  z-index: 1;
+}
+:root[data-style="glass"] :is(h1, h2, h3, .wordmark) {
+  font-family: var(--display);
+  letter-spacing: -.03em;
+}
+
+/* Reusable glass surface utility */
+:root[data-style="glass"] .gl-panel,
+:root[data-style="glass"] :is(.option-card, .stats-card, .stats-list li, .stats-metrics div, .stats-figure, .config, .stats-empty, .history-mode) {
+  background: var(--gl-surface);
+  border: 1px solid var(--gl-border);
+  box-shadow: var(--gl-shadow), inset 0 1px 0 var(--gl-inner-top), inset 0 -1px 0 var(--gl-inner-bot);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border-radius: var(--radius-panel);
+}
+@supports not (backdrop-filter: blur(1px)) {
+  :root[data-style="glass"] .gl-panel,
+  :root[data-style="glass"] :is(.option-card, .stats-card, .stats-list li, .stats-metrics div, .stats-figure, .config, .stats-empty, .history-mode, aside, nav, dialog) {
+    background: var(--gl-surface-solid);
+  }
+}
+
+/* -------------------------------------------------------------------------
+   3. APP SHELL — FROSTED SIDEBAR & MOBILE FLOATING GLASS DOCK
+   ------------------------------------------------------------------------- */
+:root[data-style="glass"] aside {
+  z-index: 2;
+  background: var(--gl-surface-strong);
+  border-right: 1px solid var(--gl-border);
+  box-shadow: 4px 0 28px rgba(15, 32, 60, .06), inset -1px 0 0 var(--gl-inner-top);
+  backdrop-filter: blur(26px) saturate(165%);
+  -webkit-backdrop-filter: blur(26px) saturate(165%);
+}
+:root[data-style="glass"][data-theme="dark"] aside {
+  box-shadow: 4px 0 32px rgba(0, 0, 0, .38), inset -1px 0 0 rgba(255, 255, 255, .08);
+}
+:root[data-style="glass"] .brandmark {
+  position: relative;
+  border-radius: 15px;
+  border: 1px solid var(--gl-border);
+  background: linear-gradient(145deg, rgba(110, 196, 255, .36), rgba(145, 134, 255, .24));
+  box-shadow: 0 6px 16px var(--gl-glow), inset 0 1.5px 0 rgba(255, 255, 255, .75);
+  overflow: hidden;
+}
+:root[data-style="glass"] .brandmark img {display: none}
+:root[data-style="glass"] .brandmark::before {
+  content: "";
+  width: 22px;
+  height: 22px;
+  border-radius: 8px;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, rgba(255, 255, 255, .95), rgba(110, 196, 255, .55));
+  box-shadow: 0 2px 10px var(--gl-glow);
+}
+:root[data-style="glass"] .brandmark::after {
+  content: "";
+  position: absolute;
+  inset: 3px 3px 50% 3px;
+  border-radius: 12px 12px 4px 4px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .45), transparent);
+}
+:root[data-style="glass"] .wordmark {font-weight: 700; font-size: 28px}
+:root[data-style="glass"] .wordmark small {font-family: var(--display); font-weight: 600; letter-spacing: .12em; color: var(--muted)}
+
+:root[data-style="glass"] nav button {
+  border-radius: 999px;
+  border: 1px solid transparent;
+  color: var(--muted);
+  font-weight: 600;
+  transition: background .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease;
+}
+:root[data-style="glass"] nav [aria-current="page"] {
+  background: var(--gl-surface-strong);
+  border-color: var(--gl-border);
+  color: var(--accent);
+  box-shadow: 0 6px 16px rgba(24, 52, 92, .08), inset 0 1px 0 var(--gl-inner-top);
+}
+:root[data-style="glass"][data-theme="dark"] nav [aria-current="page"] {
+  background: linear-gradient(145deg, rgba(110, 196, 255, .20), rgba(94, 234, 212, .10));
+  border-color: rgba(110, 196, 255, .36);
+  color: #e6f6ff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .22);
+}
+:root[data-style="glass"] nav [aria-current="page"] svg {
+  background: none;
+  padding: 0;
+  color: var(--accent);
+}
+
+@media (max-width: 740px) {
+  :root[data-style="glass"] aside {
+    z-index: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--gl-border);
+    background: var(--gl-surface-solid);
+    box-shadow: 0 4px 18px rgba(15, 32, 60, .06);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  :root[data-style="glass"][data-theme="dark"] aside {
+    box-shadow: 0 4px 20px rgba(0, 0, 0, .34);
+  }
+  :root[data-style="glass"]:not([data-platform="mac"]) nav,
+  :root[data-platform="android"][data-style="glass"] nav {
+    position: fixed;
+    top: auto;
+    left: 14px;
+    right: 14px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    padding: 5px 6px;
+    border-radius: 28px;
+    border: 1px solid var(--gl-border);
+    background: var(--gl-surface-strong);
+    box-shadow: var(--gl-shadow-lg), inset 0 1px 0 var(--gl-inner-top);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    z-index: 20;
+  }
+  :root[data-style="glass"] nav button,
+  :root[data-platform="android"][data-style="glass"] nav button {
+    min-height: 48px;
+    border-radius: 22px;
+    padding: 4px 6px;
+    gap: 2px;
+    color: var(--muted);
+  }
+  :root[data-style="glass"] nav [aria-current="page"],
+  :root[data-platform="android"][data-style="glass"] nav [aria-current="page"] {
+    background: var(--selected);
+    border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--gl-border));
+    color: var(--selectedInk);
+    box-shadow: inset 0 1px 0 var(--gl-inner-top);
+  }
+  :root[data-platform="android"][data-style="glass"] nav [aria-current="page"] svg {
+    color: var(--accent);
+    stroke-width: 2.1;
+  }
+  :root[data-platform="android"][data-style="glass"] nav [aria-current="page"][data-act="nav:diary"] svg {
+    fill: none;
+  }
+  :root[data-style="glass"] main,
+  :root[data-platform="android"][data-style="glass"] main {
+    padding-bottom: calc(6.4rem + env(safe-area-inset-bottom));
+  }
+  :root[data-style="glass"] #notice:not(:empty),
+  :root[data-platform="android"][data-style="glass"] #notice:not(:empty) {
+    bottom: calc(82px + env(safe-area-inset-bottom));
+  }
+}
+
+/* -------------------------------------------------------------------------
+   4. GLOBAL CONTROLS & BUTTONS (Pills, Inputs, Chips)
+   ------------------------------------------------------------------------- */
+:root[data-style="glass"] :is(.primary, .secondary, .chip, .mode-options label) {
+  border-radius: 999px;
+}
+:root[data-style="glass"] .primary {
+  background: var(--gl-primary-bg);
+  color: var(--actionInk);
+  border: 1px solid rgba(255, 255, 255, .28);
+  box-shadow: var(--gl-primary-shadow);
+  font-weight: 650;
+}
+:root[data-style="glass"] .primary:not(:disabled):hover {
+  filter: brightness(1.06);
+}
+:root[data-style="glass"] :is(.secondary, .iconbtn, .chip, .type-card, .icon-pick) {
+  background: var(--gl-pill-bg);
+  border: 1px solid var(--gl-border);
+  color: var(--ink);
+  box-shadow: 0 3px 10px rgba(15, 32, 60, .05), inset 0 1px 0 var(--gl-inner-top);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+:root[data-style="glass"] .iconbtn {border-radius: 50%}
+:root[data-style="glass"] .text-button {
+  color: var(--accent);
+  border-radius: 999px;
+  padding-inline: 10px;
+}
+:root[data-style="glass"] :is(.chip, .type-card, .icon-pick)[aria-pressed="true"] {
+  background: var(--selected);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--gl-border));
+  color: var(--selectedInk);
+  box-shadow: inset 0 1px 0 var(--gl-inner-top), 0 0 0 1px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+:root[data-style="glass"] input:not([type="radio"]):not([type="checkbox"]):not([type="range"]),
+:root[data-style="glass"] select {
+  background: var(--gl-input-bg);
+  border: 1px solid var(--gl-border-subtle);
+  border-radius: 14px;
+  color: var(--ink);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .06);
+}
+:root[data-style="glass"] input:not([type="radio"]):not([type="checkbox"]):not([type="range"]):focus,
+:root[data-style="glass"] select:focus {
+  border-color: var(--accent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :root[data-style="glass"] :is(.secondary, .iconbtn, .chip, .type-card, .option-card, .gl-pill-btn):not(:disabled):hover {
+    background: var(--gl-surface-hover);
+    border-color: color-mix(in srgb, var(--accent) 34%, var(--gl-border));
+    outline: 0;
+  }
+}
+
+/* -------------------------------------------------------------------------
+   5. DIARY SCREEN — LIQUID GLASS DASHBOARD
+   ------------------------------------------------------------------------- */
+.gl-diary {
+  max-width: 50rem;
+  margin-inline: auto;
+  display: grid;
+  gap: 12px;
+}
+
+/* Greeting + Circular Progress Hero Card */
+.gl-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: clamp(16px, 2.8vw, 24px);
+  position: relative;
+  overflow: hidden;
+}
+.gl-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 86% 24%, var(--gl-glow), transparent 52%);
+  opacity: .7;
+}
+.gl-hero-copy {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.gl-hero-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.gl-eyebrow {
+  font-size: .78rem;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: .01em;
+}
+.gl-streak-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: .74rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--gl-amber) 18%, var(--gl-pill-bg));
+  border: 1px solid color-mix(in srgb, var(--gl-amber) 34%, var(--gl-border));
+}
+.gl-streak-badge svg {width: 13px; height: 13px}
+.gl-hero-copy h1 {
+  font-size: clamp(1.6rem, 4.8vw, 2.35rem);
+  font-weight: 700;
+  line-height: 1.08;
+  margin: 0;
+  color: var(--ink);
+}
+.gl-hero-sub {
+  font-size: .88rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+.gl-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 6px;
+}
+:root[data-style="glass"] .gl-pill-btn {
+  min-height: 35px;
+  padding: 5px 13px;
+  font-size: .82rem;
+  font-weight: 620;
+}
+:root[data-style="glass"] .gl-pill-btn svg {width: 15px; height: 15px; color: var(--accent)}
+:root[data-style="glass"] .gl-pill-btn.primary svg {color: var(--actionInk)}
+
+.gl-hero-metric {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+.gl-hero-ring {
+  position: relative;
+  width: clamp(82px, 18vw, 102px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+.gl-hero-ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+}
+.gl-hero-track {
+  stroke: var(--gl-track);
+  stroke-width: 7;
+}
+.gl-hero-arc {
+  stroke: var(--accent);
+  stroke-width: 7.5;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: center;
+  filter: drop-shadow(0 0 6px var(--gl-glow));
+  transition: stroke-dasharray .35s cubic-bezier(.22, .85, .32, 1);
+}
+.gl-hero-ring-label {
+  display: grid;
+  place-items: center;
+  line-height: 1.05;
+  text-align: center;
+}
+.gl-hero-ring-label strong {
+  font-size: clamp(1.18rem, 3.6vw, 1.48rem);
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.gl-hero-ring-label small {
+  font-size: .62em;
+  font-weight: 650;
+  color: var(--muted);
+}
+.gl-hero-ring-label span {
+  font-size: .68rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gl-views {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--gl-pill-bg);
+  border: 1px solid var(--gl-border);
+  box-shadow: inset 0 1px 0 var(--gl-inner-top);
+}
+:root[data-style="glass"] .gl-views button,
+:root[data-style="glass"] .gl-views .iconbtn {
+  min-width: 32px;
+  min-height: 32px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+}
+:root[data-style="glass"] .gl-views button svg {width: 16px; height: 16px}
+:root[data-style="glass"] .gl-views [aria-pressed="true"] {
+  background: var(--gl-primary-bg);
+  color: var(--actionInk);
+  box-shadow: 0 3px 10px var(--gl-glow);
+}
+
+/* Frosted Week Strip */
+.gl-strip {
+  padding: 10px 12px 12px;
+  display: grid;
+  gap: 8px;
+}
+.gl-strip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+:root[data-style="glass"] .gl-month-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: .86rem;
+  font-weight: 650;
+  color: var(--ink);
+  background: transparent;
+}
+:root[data-style="glass"] .gl-month-btn svg {width: 15px; height: 15px; color: var(--accent)}
+.gl-strip-nav {display: flex; align-items: center; gap: 4px}
+:root[data-style="glass"] .gl-strip-nav .iconbtn {
+  min-width: 32px;
+  min-height: 32px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.gl-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(4px, 1vw, 8px);
+}
+:root[data-style="glass"] .gl-day {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 6px 2px;
+  border-radius: 16px;
+  border: 1px solid transparent;
+  background: var(--gl-pill-bg);
+  color: var(--ink);
+  box-shadow: inset 0 1px 0 var(--gl-inner-top);
+  transition: background .16s ease, border-color .16s ease, transform .14s ease;
+}
+:root[data-style="glass"] .gl-day small {
+  font-size: .66rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: capitalize;
+  line-height: 1.1;
+}
+:root[data-style="glass"] .gl-day b {
+  font-size: .92rem;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-style="glass"] .gl-day[aria-pressed="true"] {
+  background: var(--gl-primary-bg);
+  border-color: rgba(255, 255, 255, .36);
+  color: var(--actionInk);
+  box-shadow: var(--gl-primary-shadow);
+}
+:root[data-style="glass"] .gl-day[aria-pressed="true"] small {color: var(--actionInk); opacity: .88}
+:root[data-style="glass"] .gl-day[aria-pressed="true"] .day-dot.today-ring {background: var(--actionInk); opacity: .9}
+:root[data-style="glass"] .gl-day[aria-pressed="true"] .day-dot.partial {border-color: var(--actionInk)}
+:root[data-style="glass"] .gl-day:disabled {opacity: .42}
+
+/* Agenda Section Header */
+.gl-agenda {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 2px 0;
+}
+.gl-agenda h2 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0;
+}
+.gl-count-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: .76rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  background: var(--gl-pill-bg);
+  border: 1px solid var(--gl-border);
+}
+:root[data-style="glass"] .gl-add-btn {
+  margin-left: auto;
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: .82rem;
+  gap: 5px;
+}
+:root[data-style="glass"] .gl-add-btn svg {width: 15px; height: 15px}
+
+/* Liquid Glass Habit Cards (List & Grid) */
+.gl-list {
+  display: grid;
+  gap: 10px;
+}
+.gl-habit {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  transition: transform .16s ease, border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+.gl-habit::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(125deg, color-mix(in srgb, var(--gl-tone) 14%, transparent) 0%, transparent 56%);
+  opacity: .85;
+}
+.gl-habit[data-done="true"] {
+  border-color: color-mix(in srgb, var(--gl-tone) 44%, var(--gl-border));
+  box-shadow: var(--gl-shadow), 0 0 0 1px color-mix(in srgb, var(--gl-tone) 16%, transparent), inset 0 1px 0 var(--gl-inner-top);
+}
+.gl-habit[data-done="true"]::before {
+  background: linear-gradient(125deg, color-mix(in srgb, var(--gl-tone) 24%, transparent) 0%, color-mix(in srgb, var(--gl-tone) 7%, transparent) 64%, transparent 100%);
+}
+.gl-habit[data-spotlight="last"] {
+  border-color: color-mix(in srgb, var(--gl-amber) 56%, var(--gl-border));
+  box-shadow: var(--gl-shadow), 0 0 18px color-mix(in srgb, var(--gl-amber) 22%, transparent), inset 0 1px 0 var(--gl-inner-top);
+}
+.gl-main {
+  position: relative;
+  width: 100%;
+  min-height: 70px;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 42px;
+  align-items: center;
+  gap: 13px;
+  padding: 11px 14px;
+  text-align: left;
+  color: var(--ink);
+  border-radius: inherit;
+}
+:root[data-style="glass"] .gl-glyph.symbol {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  color: var(--gl-tone);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--gl-tone) 22%, rgba(255, 255, 255, .42)), color-mix(in srgb, var(--gl-tone) 10%, transparent));
+  border: 1px solid color-mix(in srgb, var(--gl-tone) 28%, var(--gl-border));
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--gl-tone) 16%, transparent), inset 0 1px 0 var(--gl-inner-top);
+}
+:root[data-style="glass"][data-theme="dark"] .gl-glyph.symbol {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--gl-tone) 26%, rgba(255, 255, 255, .08)), color-mix(in srgb, var(--gl-tone) 10%, rgba(10, 16, 28, .4)));
+}
+.gl-glyph svg {width: 22px; height: 22px; stroke-width: 1.9}
+.gl-copy {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.gl-copy strong {
+  font-size: .99rem;
+  font-weight: 660;
+  line-height: 1.22;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.gl-copy small {
+  font-size: .78rem;
+  color: var(--muted);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.gl-habit[data-done="true"] .gl-copy small {
+  color: var(--gl-tone);
+  font-weight: 600;
+}
+.gl-progress {
+  width: 100%;
+  max-width: 11rem;
+  height: 5px;
+  margin-top: 4px;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  border-radius: 999px;
+  background: var(--gl-track);
+  overflow: hidden;
+}
+.gl-progress::-webkit-progress-bar {background: var(--gl-track); border-radius: 999px}
+.gl-progress::-webkit-progress-value {background: var(--gl-tone); border-radius: 999px}
+.gl-progress::-moz-progress-bar {background: var(--gl-tone); border-radius: 999px}
+
+.gl-ring {
+  width: 40px;
+  height: 40px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  font-size: .64rem;
+  font-weight: 700;
+  color: var(--gl-tone);
+}
+.gl-ring > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--gl-track);
+  stroke-width: 2.5;
+}
+.gl-ring .gl-arc {
+  stroke: var(--gl-tone);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: center;
+}
+.gl-ring b {
+  position: relative;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.gl-ring b svg {width: 18px; height: 18px; stroke-width: 2.5}
+.gl-habit[data-done="true"] .gl-ring {
+  border-radius: 50%;
+  background: var(--gl-tone);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--gl-tone) 42%, transparent);
+}
+.gl-habit[data-done="true"] .gl-ring > svg {opacity: 0}
+.gl-habit[data-done="true"] .gl-ring b {color: #ffffff}
+:root[data-style="glass"][data-theme="dark"] .gl-habit[data-done="true"] .gl-ring b {color: #071320}
+
+.gl-habit:has(.gl-step) .gl-copy {padding-right: 78px}
+.gl-step {
+  position: absolute;
+  inset: 0 64px 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+:root[data-style="glass"] .gl-step button {
+  min-width: 34px;
+  min-height: 34px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--gl-border);
+  background: var(--gl-surface-strong);
+  color: var(--ink);
+  font: 600 1.05rem/1 var(--display);
+  box-shadow: 0 3px 8px rgba(15, 32, 60, .08), inset 0 1px 0 var(--gl-inner-top);
+}
+:root[data-style="glass"] .gl-step button:disabled {opacity: .34}
+
+/* 2-column Liquid Glass Tile Grid */
+.gl-list.is-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.gl-list.is-grid .gl-main {
+  grid-template-columns: minmax(0, 1fr) 40px;
+  grid-template-areas: "glyph ring" "copy copy";
+  align-items: start;
+  gap: 10px;
+  padding: 14px;
+}
+.gl-list.is-grid .gl-glyph {grid-area: glyph}
+.gl-list.is-grid .gl-ring {grid-area: ring}
+.gl-list.is-grid .gl-copy {grid-area: copy; padding: 0}
+.gl-list.is-grid .gl-step {
+  position: static;
+  justify-content: flex-end;
+  padding: 0 12px 10px;
+}
+.gl-list.is-grid .gl-progress {max-width: none}
+
+@media (hover: hover) and (pointer: fine) {
+  .gl-habit:hover {
+    transform: translateY(-1px);
+    background: var(--gl-surface-hover);
+    border-color: color-mix(in srgb, var(--gl-tone) 36%, var(--gl-border));
+  }
+}
+
+.gl-empty {
+  padding: 28px 18px;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.gl-empty p {color: var(--muted); font-size: .95rem}
+.gl-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+/* -------------------------------------------------------------------------
+   6. GLASS CHALLENGE CARD (Monk Mode Challenge)
+   ------------------------------------------------------------------------- */
+.gl-challenge.challenge-card {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 22px;
+  background: var(--gl-surface);
+  border: 1px solid var(--gl-border);
+  color: var(--ink);
+  box-shadow: var(--gl-shadow), inset 0 1px 0 var(--gl-inner-top), inset 0 -1px 0 var(--gl-inner-bot);
+  backdrop-filter: blur(24px) saturate(165%);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  gap: 10px;
+  overflow: hidden;
+}
+.gl-challenge::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(125deg, color-mix(in srgb, var(--accent) 16%, transparent) 0%, color-mix(in srgb, var(--gold) 10%, transparent) 48%, transparent 82%);
+}
+.gl-ch-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.gl-ch-badges {display: flex; align-items: center; gap: 6px; flex-wrap: wrap}
+.gl-ch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--selectedInk);
+  background: var(--selected);
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--gl-border));
+}
+.gl-ch-pill.is-broken {
+  color: #b91c1c;
+  background: rgba(239, 68, 68, .14);
+  border-color: rgba(239, 68, 68, .34);
+}
+:root[data-style="glass"][data-theme="dark"] .gl-ch-pill.is-broken {
+  color: #fca5a5;
+  background: rgba(248, 113, 113, .16);
+}
+.gl-ch-head {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.gl-ch-head h2 {
+  font-size: clamp(1.06rem, 3.6vw, 1.32rem);
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0;
+}
+.gl-ch-pct {
+  font-size: 1rem;
+  font-weight: 750;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+:root[data-style="glass"] .gl-challenge .ch-edit-btn {
+  background: var(--gl-pill-bg);
+  border: 1px solid var(--gl-border);
+  color: var(--ink);
+  box-shadow: inset 0 1px 0 var(--gl-inner-top);
+}
+:root[data-style="glass"] .gl-challenge .ch-cal-btn[aria-pressed="true"] {
+  background: var(--selected);
+  border-color: color-mix(in srgb, var(--accent) 44%, var(--gl-border));
+  color: var(--selectedInk);
+}
+.gl-ch-bar-wrap {position: relative}
+.gl-ch-svg {width: 100%; height: 28px; display: block}
+.gl-ch-track {fill: var(--gl-track)}
+.gl-ch-fill {fill: url(#glChallengeGrad)}
+.gl-ch-dot {fill: var(--gl-border-subtle)}
+.gl-ch-dot.is-done {fill: var(--actionInk); opacity: .88}
+.gl-ch-dot.is-now {fill: var(--accent)}
+
+.gl-challenge .ch-callout {
+  position: relative;
+  background: color-mix(in srgb, var(--accent) 10%, var(--gl-pill-bg));
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--gl-border));
+  color: var(--ink);
+  border-radius: 14px;
+  padding: 7px 12px;
+}
+.gl-challenge .ch-callout.is-done {
+  background: var(--success);
+  border-color: color-mix(in srgb, var(--successInk) 34%, var(--gl-border));
+  color: var(--successInk);
+}
+.gl-challenge .ch-callout.is-broken {
+  background: rgba(239, 68, 68, .12);
+  border-color: rgba(239, 68, 68, .34);
+  color: #b91c1c;
+}
+:root[data-style="glass"][data-theme="dark"] .gl-challenge .ch-callout.is-broken {
+  color: #fecaca;
+}
+:root[data-style="glass"] .gl-challenge .ch-restart-btn {
+  background: var(--gl-primary-bg);
+  color: var(--actionInk);
+}
+
+/* -------------------------------------------------------------------------
+   7. STATISTICS SCREEN — HOJE, SEMANA (GLASS BARS), GERAL (KPI TILES)
+   ------------------------------------------------------------------------- */
+:root[data-style="glass"] .stats-view .history-mode,
+:root[data-style="glass"] .gl-week .mw-tabs {
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--gl-surface);
+  border: 1px solid var(--gl-border);
+  box-shadow: var(--gl-shadow), inset 0 1px 0 var(--gl-inner-top);
+}
+:root[data-style="glass"] .stats-view .history-mode button,
+:root[data-style="glass"] .gl-week .mw-tabs button {
+  border-radius: 999px;
+  color: var(--muted);
+  font-weight: 640;
+}
+:root[data-style="glass"] .stats-view .history-mode [aria-pressed="true"],
+:root[data-style="glass"] .gl-week .mw-tabs [aria-pressed="true"] {
+  background: var(--gl-primary-bg);
+  color: var(--actionInk);
+  box-shadow: var(--gl-primary-shadow);
+}
+
+/* Today stats */
+:root[data-style="glass"] .stats-figure {
+  padding: 20px;
+}
+:root[data-style="glass"] .stats-ring .ring-track {
+  stroke: var(--gl-track);
+}
+:root[data-style="glass"] .stats-ring .ring-fill {
+  stroke: var(--gl-tone, var(--accent));
+}
+:root[data-style="glass"] .stats-ring .ring-glyph {
+  stroke: var(--ink);
+}
+:root[data-style="glass"] .stats-view .stats-list li {
+  padding: 13px 15px;
+  background: var(--gl-surface);
+  border: 1px solid var(--gl-border);
+  border-radius: 18px;
+}
+:root[data-style="glass"] .stats-symbol {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  color: var(--gl-tone, var(--accent));
+  background: color-mix(in srgb, var(--gl-tone, var(--accent)) 16%, var(--gl-pill-bg));
+  border: 1px solid color-mix(in srgb, var(--gl-tone, var(--accent)) 28%, var(--gl-border));
+  box-shadow: inset 0 1px 0 var(--gl-inner-top);
+}
+:root[data-style="glass"] .stats-list progress {
+  height: 6px;
+  background: var(--gl-track);
+  border-radius: 999px;
+}
+:root[data-style="glass"] .stats-list progress::-webkit-progress-bar {background: var(--gl-track); border-radius: 999px}
+:root[data-style="glass"] .stats-list progress::-webkit-progress-value {background: var(--gl-tone, var(--accent)); border-radius: 999px}
+:root[data-style="glass"] .stats-list progress::-moz-progress-bar {background: var(--gl-tone, var(--accent)); border-radius: 999px}
+
+/* Week stats (Glass custom dashboard) */
+:root[data-style="glass"] body:has(.gl-week) {
+  --mw-bg: transparent;
+  --mw-card: transparent;
+  --mw-line: var(--gl-border);
+  --mw-ink: var(--ink);
+  --mw-dim: var(--muted);
+  --mw-mark: var(--accent);
+  --mw-tick: var(--actionInk);
+  --mw-track: var(--gl-track);
+  background: var(--paper);
+  background-image: var(--gl-bg-base);
+  background-attachment: fixed;
+}
+.gl-week {
+  max-width: 50rem;
+  margin-inline: auto;
+  display: grid;
+  gap: 10px;
+}
+.gl-week .mw-head h1 {
+  font-size: clamp(1.38rem, 3.8vw, 1.85rem);
+  font-weight: 700;
+}
+.gl-week-hero {
+  padding: clamp(14px, 2.5vw, 20px);
+  display: grid;
+  gap: 14px;
+}
+.gl-week-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+}
+.gl-week-top .mw-ring {width: clamp(56px, 14vw, 74px)}
+.gl-week-top .mw-arc {stroke: var(--accent); stroke-linecap: round; filter: drop-shadow(0 0 6px var(--gl-glow))}
+.gl-week-copy {display: grid; gap: 2px; min-width: 0}
+.gl-week-copy h2 {font-size: clamp(1rem, 3vw, 1.18rem); font-weight: 700; color: var(--ink)}
+.gl-week-copy p {font-size: .88rem; color: var(--muted)}
+.gl-week-copy p strong {color: var(--ink)}
+.gl-week-copy small {font-size: .78rem; color: var(--muted)}
+.gl-delta {
+  align-self: start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: .78rem;
+  font-weight: 700;
+  color: var(--successInk);
+  background: var(--success);
+  border: 1px solid color-mix(in srgb, var(--successInk) 32%, var(--gl-border));
+  white-space: nowrap;
+}
+.gl-delta[data-down="true"] {
+  color: var(--gl-amber);
+  background: color-mix(in srgb, var(--gl-amber) 14%, var(--gl-pill-bg));
+  border-color: color-mix(in srgb, var(--gl-amber) 34%, var(--gl-border));
+}
+
+/* 7-Day Glass Vertical Bar Chart (Inspired by Image 3) */
+.gl-bars-wrap {
+  padding: 12px 14px 10px;
+  border-radius: 16px;
+  background: var(--gl-pill-bg);
+  border: 1px solid var(--gl-border-subtle);
+  box-shadow: inset 0 1px 0 var(--gl-inner-top);
+}
+.gl-bars-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: .8rem;
+}
+.gl-bars-head span {font-weight: 650; color: var(--ink)}
+.gl-bars-head small {color: var(--muted)}
+.gl-bars-svg {width: 100%; height: auto; max-height: 144px; display: block}
+.gl-bar-track {fill: var(--gl-track)}
+.gl-bar-fill {fill: var(--accent); opacity: .78}
+.gl-bar-col.is-full .gl-bar-fill {fill: var(--gold); opacity: .94}
+.gl-bar-col.is-today .gl-bar-fill {fill: var(--accent); opacity: 1}
+.gl-bar-label {
+  font: 600 12px/1 var(--display);
+  fill: var(--muted);
+}
+.gl-bar-col.is-today .gl-bar-label {
+  fill: var(--ink);
+  font-weight: 750;
+}
+
+:root[data-style="glass"] .gl-compare-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--gl-pill-bg);
+  border: 1px solid var(--gl-border);
+  color: var(--ink);
+  font-weight: 630;
+  font-size: .86rem;
+  box-shadow: inset 0 1px 0 var(--gl-inner-top);
+}
+:root[data-style="glass"] .gl-compare-btn svg {width: 16px; height: 16px; color: var(--accent)}
+
+.gl-week .mw-list {gap: 8px}
+.gl-week .mw-row {
+  background: var(--gl-surface);
+  border: 1px solid var(--gl-border);
+  border-radius: 18px;
+  box-shadow: var(--gl-shadow), inset 0 1px 0 var(--gl-inner-top);
+  backdrop-filter: blur(20px) saturate(155%);
+  -webkit-backdrop-filter: blur(20px) saturate(155%);
+}
+.gl-week .mw-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  color: var(--gl-tone);
+  background: color-mix(in srgb, var(--gl-tone) 16%, var(--gl-pill-bg));
+  border: 1px solid color-mix(in srgb, var(--gl-tone) 26%, var(--gl-border));
+}
+.gl-week .mw-check {
+  border-radius: 50%;
+  border-color: var(--gl-border-subtle);
+  background: var(--gl-pill-bg);
+}
+.gl-week .mw-check.is-done {
+  background: var(--gl-tone);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--gl-tone) 40%, transparent);
+}
+:root[data-style="glass"][data-theme="dark"] .gl-week .mw-check.is-done {color: #071320}
+.gl-week .mw-percent {color: var(--gl-tone)}
+.gl-week .mw-detail {border-top-color: var(--gl-border-subtle)}
+.gl-week .mw-detail svg {fill: var(--gl-tone)}
+.gl-week .ow-table :is(th, td) {border-bottom-color: var(--gl-border-subtle)}
+
+/* Overall stats: 4 Tinted Liquid Glass KPI Cards (Inspired by Image 3) */
+:root[data-style="glass"] .stats-metrics {gap: 10px}
+:root[data-style="glass"] .stats-metrics div {
+  position: relative;
+  overflow: hidden;
+  padding: 15px 16px;
+  border-radius: 20px;
+}
+:root[data-style="glass"] .stats-metrics div:nth-child(1) {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--gl-sun) 18%, rgba(255, 255, 255, .64)), var(--gl-pill-bg));
+}
+:root[data-style="glass"] .stats-metrics div:nth-child(2) {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--gl-water) 18%, rgba(255, 255, 255, .64)), var(--gl-pill-bg));
+}
+:root[data-style="glass"] .stats-metrics div:nth-child(3) {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--gl-meditate) 18%, rgba(255, 255, 255, .64)), var(--gl-pill-bg));
+}
+:root[data-style="glass"] .stats-metrics div:nth-child(4) {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--gl-study) 18%, rgba(255, 255, 255, .64)), var(--gl-pill-bg));
+}
+:root[data-style="glass"][data-theme="dark"] .stats-metrics div:nth-child(1) {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--gl-sun) 20%, rgba(22, 34, 54, .68)), rgba(13, 21, 35, .52));
+}
+:root[data-style="glass"][data-theme="dark"] .stats-metrics div:nth-child(2) {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--gl-water) 20%, rgba(22, 34, 54, .68)), rgba(13, 21, 35, .52));
+}
+:root[data-style="glass"][data-theme="dark"] .stats-metrics div:nth-child(3) {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--gl-meditate) 20%, rgba(22, 34, 54, .68)), rgba(13, 21, 35, .52));
+}
+:root[data-style="glass"][data-theme="dark"] .stats-metrics div:nth-child(4) {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--gl-study) 20%, rgba(22, 34, 54, .68)), rgba(13, 21, 35, .52));
+}
+:root[data-style="glass"] .stats-card {
+  padding: 15px 16px;
+}
+/* Overall history (12 weeks, month strip) and legend use circular markers matching Semana */
+:root[data-style="glass"] .stats-view .heat-grid {
+  gap: 5px 4px;
+  align-items: center;
+  justify-items: center;
+}
+:root[data-style="glass"] .stats-view .history-cell {
+  box-sizing: border-box;
+  width: min(100%, 14px);
+  height: auto;
+  aspect-ratio: 1;
+  place-self: center;
+  padding: 0;
+  border: 1px solid var(--gl-border-subtle);
+  border-radius: 50%;
+  background: var(--gl-pill-bg);
+}
+:root[data-style="glass"] .stats-view .history-cell.empty {
+  background: var(--gl-pill-bg);
+  border-color: var(--gl-border-subtle);
+}
+:root[data-style="glass"] .stats-view .history-cell.done {
+  background: var(--gl-tone, var(--accent));
+  border-color: transparent;
+  box-shadow: 0 1px 6px color-mix(in srgb, var(--gl-tone, var(--accent)) 40%, transparent);
+}
+:root[data-style="glass"] .stats-view .history-cell.partial {
+  border-color: color-mix(in srgb, var(--gl-tone, var(--accent)) 60%, var(--gl-border-subtle));
+  background: linear-gradient(to right, var(--gl-tone, var(--accent)) 50%, var(--gl-pill-bg) 50%);
+}
+:root[data-style="glass"] .stats-view .history-cell.inactive {
+  border: 1px dashed var(--muted);
+  background: var(--gl-pill-bg);
+  opacity: .52;
+}
+:root[data-style="glass"] .stats-view .history-cell.future {
+  border: 1px dotted var(--muted);
+  background: transparent;
+  opacity: .42;
+}
+:root[data-style="glass"] .history-legend .history-cell {
+  width: 12px;
+  height: 12px;
+}
+
+/* -------------------------------------------------------------------------
+   8. SETTINGS & SYNC SCREENS
+   ------------------------------------------------------------------------- */
+:root[data-style="glass"] .diary-settings {gap: 10px}
+:root[data-style="glass"] .option-card {
+  padding: 13px 16px;
+  min-height: 64px;
+  border-radius: 20px;
+  transition: transform .15s ease, background .18s ease, border-color .18s ease;
+}
+:root[data-style="glass"] .option-symbol {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  color: var(--gl-tone, var(--accent));
+  background: color-mix(in srgb, var(--gl-tone, var(--accent)) 16%, var(--gl-pill-bg));
+  border: 1px solid color-mix(in srgb, var(--gl-tone, var(--accent)) 28%, var(--gl-border));
+  box-shadow: inset 0 1px 0 var(--gl-inner-top);
+}
+:root[data-style="glass"] .config {
+  padding: clamp(18px, 3vw, 28px);
+}
+:root[data-style="glass"] .config code {
+  background: var(--gl-input-bg);
+  border: 1px solid var(--gl-border-subtle);
+  border-radius: 14px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* -------------------------------------------------------------------------
+   9. DIALOGS, VOICE MODAL, APPEARANCE MODAL & TOAST
+   ------------------------------------------------------------------------- */
+:root[data-style="glass"] dialog {
+  background: var(--gl-surface-strong);
+  color: var(--ink);
+  border: 1px solid var(--gl-border);
+  border-radius: 26px;
+  box-shadow: var(--gl-shadow-lg), inset 0 1px 0 var(--gl-inner-top);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+}
+:root[data-style="glass"] dialog::backdrop {
+  background: rgba(14, 28, 48, .34);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+:root[data-style="glass"][data-theme="dark"] dialog::backdrop {
+  background: rgba(2, 6, 14, .62);
+}
+:root[data-style="glass"] #appearance label {
+  background: var(--gl-pill-bg);
+  border: 1px solid var(--gl-border-subtle);
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 var(--gl-inner-top);
+}
+:root[data-style="glass"] #appearance .style-option:has(input:checked),
+:root[data-style="glass"] #appearance .mode-options label:has(input:checked) {
+  background: var(--selected);
+  border-color: color-mix(in srgb, var(--accent) 56%, var(--gl-border));
+  box-shadow: inset 0 1px 0 var(--gl-inner-top), 0 0 0 1px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+:root[data-style="glass"] #appearance .feedback-option {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--gl-border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:root[data-style="glass"] .voice-badge {
+  background: var(--selected);
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--gl-border));
+  color: var(--accent);
+  box-shadow: 0 4px 16px var(--gl-glow), inset 0 1px 0 var(--gl-inner-top);
+}
+:root[data-style="glass"] .voice-viz {
+  background: var(--gl-input-bg);
+  border: 1px solid var(--gl-border-subtle);
+  border-radius: 16px;
+}
+:root[data-style="glass"] .voice-transcript {
+  background: var(--selected);
+  border-left-color: var(--accent);
+  border-radius: 14px;
+}
+:root[data-style="glass"] .voice-quick-form {
+  border-top-color: var(--gl-border-subtle);
+}
+:root[data-style="glass"] .pact-habit-item {
+  background: var(--gl-pill-bg);
+  border: 1px solid var(--gl-border-subtle);
+  border-radius: 14px;
+}
+:root[data-style="glass"] .pact-timeline-preview {
+  background: var(--selected);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--gl-border));
+  border-radius: 14px;
+}
+
+:root[data-style="glass"] #notice:not(:empty) {
+  background: var(--gl-surface-strong);
+  color: var(--ink);
+  border: 1px solid var(--gl-border);
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-weight: 600;
+  box-shadow: var(--gl-shadow-lg), inset 0 1px 0 var(--gl-inner-top);
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+}
+
+/* -------------------------------------------------------------------------
+   10. RESPONSIVE & MOTION POLISH
+   ------------------------------------------------------------------------- */
+@media (max-width: 520px) {
+  .gl-hero {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 14px 14px 15px;
+  }
+  .gl-hero-ring {width: 78px}
+  .gl-main {
+    gap: 10px;
+    padding: 10px 12px;
+  }
+  .gl-step {right: 58px}
+  .gl-habit:has(.gl-step) .gl-copy {padding-right: 74px}
+}
+@media (max-width: 380px) {
+  .gl-hero {
+    grid-template-columns: 1fr;
+  }
+  .gl-hero-metric {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding-top: 8px;
+    border-top: 1px solid var(--gl-border-subtle);
+  }
+  .gl-hero-ring {width: 68px}
+  .gl-step {right: 52px}
+  .gl-copy strong {font-size: .92rem}
+}
+
+:root[data-style="glass"][data-effects="off"] body::before,
+:root[data-style="glass"][data-effects="off"] body::after {
+  display: none;
+}
+:root[data-style="glass"][data-effects="off"] .gl-habit:hover {
+  transform: none;
+}

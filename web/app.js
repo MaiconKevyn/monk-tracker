@@ -370,6 +370,7 @@ function diary() {
   const current = selected === today;
   const ch = Retiro.challengeProgress(data, today);
   if (document.documentElement.dataset.style === 'prism') return prismDiary(list, ch);
+  if (document.documentElement.dataset.style === 'glass') return glassDiary(list, ch);
   const hasChallenge = ch.active;
   const pactSet = hasChallenge && ch.pactIds?.length ? new Set(ch.pactIds) : null;
   const pactActiveOnSelected = pactSet ? list.some(h => pactSet.has(h.id)) : false;
@@ -505,6 +506,7 @@ function historyScreen() {
   else {
     const period = Retiro.historyPeriod(historyDate, 'week');
     if (document.documentElement.dataset.style === 'prism') return prismWeek(period, switcher, expandedWeekHabit);
+    if (document.documentElement.dataset.style === 'glass') return glassWeek(period, switcher, expandedWeekHabit, comparingWeeks);
     if (document.documentElement.dataset.style === 'orbit') {
       return orbitWeekScreen(period, switcher, expandedWeekHabit, comparingWeeks);
     }
@@ -811,6 +813,11 @@ document.addEventListener('click', e => {
 
   if (action === 'prismLayout') {
     localStorage.setItem('monk.prismLayout', id);
+    render();
+    return;
+  }
+  if (action === 'glassLayout') {
+    localStorage.setItem('monk.glassLayout', id);
     render();
     return;
   }

@@ -2,7 +2,7 @@
   const system = matchMedia('(prefers-color-scheme: dark)');
   const styleKey = 'monk.style';
   const modeKey = 'monk.theme'; // Preserve the mode chosen in earlier versions.
-  const styles = ['pixel', 'orbit', 'brisa', 'kintsugi', 'monk', 'prism'];
+  const styles = ['pixel', 'orbit', 'brisa', 'kintsugi', 'monk', 'prism', 'glass'];
   const modes = ['light', 'dark'];
 
   function apply() {

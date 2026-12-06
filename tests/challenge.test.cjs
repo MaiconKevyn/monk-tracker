@@ -142,6 +142,12 @@ test('renderizador gera as 3 propostas por tema sem estilos inline e com botão 
   assert.match(monk, /DIA 2 DE 10/);
   assert.match(monk, /<animate\s/);
   assert.doesNotMatch(monk, /\sstyle=/);
+
+  const glass = globalThis.MonkChallenge.render(data, '2026-12-02', {style: 'glass', calendarOpen: false});
+  assert.ok(glass.includes('gl-challenge'));
+  assert.match(glass, /Dia 2 de 10/);
+  assert.match(glass, /toggleCalendar/);
+  assert.doesNotMatch(glass, /\sstyle=/);
 });
 
 test('estado apagado no Modo Raiz exibe 0/N e pílula APAGADA em vez de progresso antigo', () => {
@@ -157,4 +163,9 @@ test('estado apagado no Modo Raiz exibe 0/N e pílula APAGADA em vez de progress
   const mapBroken = globalThis.MonkChallenge.render(data, '2026-12-04', {style: 'kintsugi'});
   assert.match(mapBroken, /0\/7/);
   assert.match(mapBroken, /restartChallenge/);
+  const glassBroken = globalThis.MonkChallenge.render(data, '2026-12-04', {style: 'glass'});
+  assert.match(glassBroken, /Chama apagada/);
+  assert.match(glassBroken, /0\/7/);
+  assert.match(glassBroken, /restartChallenge/);
+  assert.doesNotMatch(glassBroken, /\sstyle=/);
 });

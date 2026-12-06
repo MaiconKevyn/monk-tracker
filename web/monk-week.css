@@ -64,7 +64,7 @@ body:has(.mw) {
 .mw-detail div {min-width:0}.mw-detail small,.mw-detail span {display:block;font-size:.68rem;color:var(--mw-dim);overflow-wrap:anywhere}
 .mw-detail meter {width:100%;height:.55rem}
 .mw-empty {padding-block:1rem;color:var(--mw-dim)}
-body:has(.mw:not(.pr-week)) aside {--surface:var(--mw-bg);--sidebar:var(--mw-bg);--rule:var(--mw-line);--ink:var(--mw-ink);--muted:var(--mw-dim);--selected:var(--mw-card);--selectedInk:var(--mw-mark)}
+body:has(.mw:not(.pr-week):not(.gl-week)) aside {--surface:var(--mw-bg);--sidebar:var(--mw-bg);--rule:var(--mw-line);--ink:var(--mw-ink);--muted:var(--mw-dim);--selected:var(--mw-card);--selectedInk:var(--mw-mark)}
 :root[data-platform="android"] body:has(.mw) nav [aria-current="page"],
 :root[data-platform="android"] body:has(.mw) nav [aria-current="page"] svg {color:var(--mw-mark)}
 :root[data-platform="android"] .mw-hero {margin:-10px calc(-1 * var(--phone-gutter)) 0;border-radius:0}

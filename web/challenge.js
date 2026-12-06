@@ -792,11 +792,59 @@
     </div>`;
   }
 
+  function renderGlassChallenge(ch, opts) {
+    const conquered = effectiveCount(ch);
+    const dayLabel = ch.phase === 'upcoming'
+      ? 'Início · ' + new Date(ch.start + 'T12:00:00').toLocaleDateString('pt-BR')
+      : ch.broken
+        ? 'Chama apagada · 0/' + ch.totalDays
+        : 'Dia ' + ch.currentDay + ' de ' + ch.totalDays;
+    const pct = ch.broken ? 0 : ch.percent;
+    const trackX = 6;
+    const trackW = 308;
+    const fillW = pct > 0 ? Math.max(14, Math.round(trackW * pct / 100)) : 0;
+    const slots = buildSlots(ch, 10);
+    const dots = slots.map((slot, i) => {
+      const cx = slots.length === 1 ? trackX + trackW / 2 : trackX + 10 + (trackW - 20) * (i / (slots.length - 1));
+      const cls = slot.status === 'done' && !ch.broken ? ' is-done' : slot.isCurrent ? ' is-now' : '';
+      return `<circle class="gl-ch-dot${cls}" cx="${cx.toFixed(1)}" cy="14" r="${slot.isCurrent ? 3.2 : 2.3}"/>`;
+    }).join('');
+    return `<section class="challenge-card gl-challenge">
+      <div class="gl-ch-top">
+        <div class="gl-ch-badges">
+          <span class="gl-ch-pill${ch.broken ? ' is-broken' : ''}">${esc(dayLabel)}</span>
+          <span class="gl-eyebrow">${conquered}/${ch.totalDays} dias</span>
+        </div>
+        ${headerControls(opts)}
+      </div>
+      <div class="gl-ch-head">
+        <h2>${esc(ch.name)}</h2>
+        <span class="gl-ch-pct">${pct}%</span>
+      </div>
+      <div class="gl-ch-bar-wrap">
+        <svg class="gl-ch-svg" viewBox="0 0 320 28" role="img" aria-label="Progresso do desafio: ${pct}%">
+          <defs>
+            <linearGradient id="glChallengeGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="55%" stop-color="#60a5fa"/>
+              <stop offset="100%" stop-color="#5eead4"/>
+            </linearGradient>
+          </defs>
+          <rect class="gl-ch-track" x="${trackX}" y="8" width="${trackW}" height="12" rx="6"/>
+          ${fillW > 0 ? `<rect class="gl-ch-fill" x="${trackX}" y="8" width="${fillW}" height="12" rx="6"/>` : ''}
+          ${dots}
+        </svg>
+      </div>
+      ${actionFooter(ch)}
+    </section>`;
+  }
+
   function render(data, today, optsOrStyle) {
     const ch = model.challengeProgress(data, today);
     const opts = typeof optsOrStyle === 'object' && optsOrStyle ? optsOrStyle : {};
     const activeStyle = typeof optsOrStyle === 'string' ? optsOrStyle : (opts.style || (typeof document !== 'undefined' ? document.documentElement.dataset.style : '') || 'pixel');
     if (!ch.active) return renderLauncher(activeStyle);
+    if (activeStyle === 'glass') return renderGlassChallenge(ch, opts);
     if (activeStyle === 'prism') {
       const dayLabel = ch.phase === 'upcoming' ? 'Início · ' + new Date(ch.start + 'T12:00:00').toLocaleDateString('pt-BR') : 'Dia ' + ch.currentDay + ' de ' + ch.totalDays;
       return `<section class="challenge-card pr-challenge"><div><span>${dayLabel}</span><button type="button" data-act="focus">Editar desafio</button></div>

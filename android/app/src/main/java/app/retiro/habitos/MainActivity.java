@@ -53,6 +53,8 @@ public class MainActivity extends Activity {
         Map.entry("challenge.css", "text/css"),
         Map.entry("prism.js", "application/javascript"),
         Map.entry("prism.css", "text/css"),
+        Map.entry("glass.js", "application/javascript"),
+        Map.entry("glass.css", "text/css"),
         Map.entry("monk-week.css", "text/css"),
         Map.entry("feedback.js", "application/javascript"),
         Map.entry("challenge.js", "application/javascript"),
