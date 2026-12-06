@@ -13,4 +13,10 @@
     <color name="rings_title">#DCEBFA</color>
     <color name="rings_label">#8FA8C2</color>
     <color name="rings_count">#EDF5FF</color>
+    <color name="diary_card_bg">#182436</color>
+    <color name="diary_card_border">#283B54</color>
+    <color name="diary_card_done_bg">#162D3B</color>
+    <color name="diary_card_done_border">#366A87</color>
+    <color name="diary_icon_bg">#22334A</color>
+    <color name="diary_check_stroke">#63809E</color>
 </resources>

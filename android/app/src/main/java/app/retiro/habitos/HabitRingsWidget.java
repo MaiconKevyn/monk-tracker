@@ -148,11 +148,15 @@ public class HabitRingsWidget extends AppWidgetProvider {
                 int shownCount = Math.min(SLOT_IDS.length, items.length());
                 int sumDone = 0;
                 int sumTotal = 0;
+                int totalDelta = 0;
+                String todayStr = LocalDate.now().toString();
                 for (int i = 0; i < SLOT_IDS.length; i++) {
                     if (i < shownCount) {
                         JSONObject item = items.getJSONObject(i);
                         int total = Math.max(1, item.optInt("total", 7));
-                        int done = sameWeek ? Math.max(0, Math.min(total, item.optInt("done", 0))) : 0;
+                        int delta = sameWeek ? DiaryWidget.todayDoneDelta(c, item.optString("id", ""), todayStr) : 0;
+                        int done = sameWeek ? Math.max(0, Math.min(total, item.optInt("done", 0) + delta)) : 0;
+                        totalDelta += delta;
                         sumDone += done;
                         sumTotal += total;
                         String label = item.optString("label", item.optString("name", ""));
@@ -170,7 +174,7 @@ public class HabitRingsWidget extends AppWidgetProvider {
                         views.setViewVisibility(SLOT_IDS[i], View.GONE);
                     }
                 }
-                int weekDone = sameWeek ? cfg.optInt("weekDone", sumDone) : 0;
+                int weekDone = sameWeek ? Math.max(0, cfg.optInt("weekDone", sumDone) + totalDelta) : 0;
                 int weekEligible = sameWeek ? cfg.optInt("weekEligible", sumTotal) : sumTotal;
                 views.setTextViewText(R.id.rings_sub, weekDone + "/" + Math.max(1, weekEligible) + " METAS");
             }

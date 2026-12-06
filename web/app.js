@@ -139,22 +139,31 @@ function widgetShortLabel(name) {
   return text.length > 12 ? text.slice(0, 12).trim() : text;
 }
 
-function updateWidgets(acceptedWater = [], acceptedQuick = []) {
+function updateWidgets(acceptedWater = [], acceptedQuick = [], acceptedDiary = []) {
   const date = day();
   if (!window.AndroidRetiro) return;
   const roster = Retiro.routine(data, date);
-  const quickWeek = [], waterWeek = [];
+  const palette = getComputedStyle(document.documentElement);
+  const quickWeek = [], waterWeek = [], diaryWeek = [];
   for (let weekday = 0; weekday < 7; weekday++) {
     const list = roster.filter(h => !h.weekdays || h.weekdays.includes(weekday));
-    const items = list.slice(0, 3).map(h => {
+    const mapItem = h => {
       const mode = Retiro.entryMode(h);
+      const color = h.appearance?.color;
       return {
-        id: h.id, name: h.name, mode, unit: h.unit, total: h.total, goal: h.goal,
+        id: h.id, name: h.name, mode, icon: symbol(h), unit: h.unit, total: h.total, goal: h.goal,
         done: h.total >= h.goal, doseMl: mode === 'dose' ? (h.doseMl ?? 500) : 0,
-        amount: mode === 'dose' ? Retiro.doseAmount(h) : h.goal
+        amount: mode === 'dose' ? Retiro.doseAmount(h) : h.goal,
+        ...(Object.hasOwn(Retiro.habitColors, color) ? {
+          lightColor: palette.getPropertyValue('--habit-' + color + '-light').trim(),
+          darkColor: palette.getPropertyValue('--habit-' + color + '-dark').trim()
+        } : {})
       };
-    });
-    quickWeek.push({date, items, completed: list.filter(h => h.total >= h.goal).length, totalCount: list.length});
+    };
+    const allItems = list.map(mapItem);
+    const completed = list.filter(h => h.total >= h.goal).length;
+    quickWeek.push({date, items: allItems.slice(0, 3), completed, totalCount: list.length});
+    diaryWeek.push({date, items: allItems, completed, totalCount: list.length});
     const water = list.find(h => Retiro.entryMode(h) === 'dose');
     waterWeek.push(water ? {
       date, id:water.id, name:water.name, unit:water.unit, total:water.total, goal:water.goal,
@@ -163,6 +172,7 @@ function updateWidgets(acceptedWater = [], acceptedQuick = []) {
   }
   AndroidRetiro.quickSnapshot?.(JSON.stringify({week:quickWeek}), JSON.stringify(acceptedQuick));
   AndroidRetiro.waterSnapshot?.(JSON.stringify({week:waterWeek}), JSON.stringify(acceptedWater));
+  AndroidRetiro.diarySnapshot?.(JSON.stringify({week:diaryWeek}), JSON.stringify(acceptedDiary));
   if (AndroidRetiro.ringsSnapshot) {
     const period = Retiro.historyPeriod(date, 'week');
     const report = Retiro.weekReport(data, period, date, false);
@@ -173,7 +183,6 @@ function updateWidgets(acceptedWater = [], acceptedQuick = []) {
       ...activeIds.map(id => byId.get(id)).filter(Boolean),
       ...report.rows.filter(r => !activeIds.includes(r.id))
     ].slice(0, 4);
-    const palette = getComputedStyle(document.documentElement);
     const rings = {
       date,
       weekStart: period.start,
@@ -203,7 +212,7 @@ function updateWidgets(acceptedWater = [], acceptedQuick = []) {
 }
 
 function importWidgetTaps(refreshSnapshot) {
-  let acceptedWater = [], acceptedQuick = [];
+  let acceptedWater = [], acceptedQuick = [], acceptedDiary = [];
   let next = data;
   if (window.AndroidRetiro?.waterTaps) {
     const taps = JSON.parse(AndroidRetiro.waterTaps());
@@ -223,13 +232,27 @@ function importWidgetTaps(refreshSnapshot) {
     }
     acceptedQuick = taps.map(t => t.key);
   }
-  if (!acceptedWater.length && !acceptedQuick.length && !refreshSnapshot) return;
+  if (window.AndroidRetiro?.diaryTaps) {
+    const taps = JSON.parse(AndroidRetiro.diaryTaps());
+    for (const tap of taps) {
+      if (tap.uncheck) {
+        const seen = Retiro.contributions(next, tap.id, tap.day, tap.unit);
+        next = change(next, device, 'log/' + tap.id + '/' + tap.day, Object.keys(seen).length ? {total: 0, seen} : 0);
+      } else if (!next[tap.key]) {
+        const entry = {id: tap.id, unit: tap.unit, amount: tap.amount, cancelled: false};
+        if (tap.floor) entry.floor = true;
+        next = change(next, device, tap.key, entry);
+      }
+    }
+    acceptedDiary = taps.map(t => t.key);
+  }
+  if (!acceptedWater.length && !acceptedQuick.length && !acceptedDiary.length && !refreshSnapshot) return;
   if (next !== data) {
     localStorage.setItem('retiroData', JSON.stringify(next));
     data = next;
     render();
   }
-  updateWidgets(acceptedWater, acceptedQuick);
+  updateWidgets(acceptedWater, acceptedQuick, acceptedDiary);
 }
 
 function write(key, value) {

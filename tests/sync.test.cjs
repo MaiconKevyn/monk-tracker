@@ -80,3 +80,25 @@ test('atualização e sincronização removem o desafio legado e preservam os re
   assert.deepEqual(createStore(dir).read(), newer);
   assert.deepEqual(merge(newer, {...legacy, focus:{device:'phone', n:6, value:null}}), newer);
 });
+
+test('toques em segundo plano do widget Diário somam doses de água e alternam check/uncheck sem perda', () => {
+  const {contributions} = require('../web/model.js');
+  let d = {};
+  d = change(d, 'phone', 'habit/agua/2026-12-06', {name: 'Beber água', type: 'count', mode: 'dose', goal: 3, unit: 'L', doseMl: 500});
+  d = change(d, 'phone', 'habit/academia/2026-12-06', {name: 'Ir à academia', type: 'check', goal: 1, unit: 'vez'});
+  // Water +500 ml twice -> 1 L
+  d = change(d, 'phone', 'voice/w1/2026-12-06', {id: 'agua', unit: 'L', amount: 0.5, cancelled: false});
+  d = change(d, 'phone', 'voice/w2/2026-12-06', {id: 'agua', unit: 'L', amount: 0.5, cancelled: false});
+  assert.equal(habits(d, '2026-12-06').find(h => h.id === 'agua').total, 1);
+
+  // Check -> Uncheck -> Re-check academia
+  d = change(d, 'phone', 'voice/c1/2026-12-06', {id: 'academia', unit: 'vez', amount: 1, cancelled: false, floor: true});
+  assert.equal(habits(d, '2026-12-06').find(h => h.id === 'academia').total, 1);
+
+  const seenAfterCheck = contributions(d, 'academia', '2026-12-06', 'vez');
+  d = change(d, 'phone', 'log/academia/2026-12-06', {total: 0, seen: seenAfterCheck});
+  assert.equal(habits(d, '2026-12-06').find(h => h.id === 'academia').total, 0);
+
+  d = change(d, 'phone', 'voice/c2/2026-12-06', {id: 'academia', unit: 'vez', amount: 1, cancelled: false, floor: true});
+  assert.equal(habits(d, '2026-12-06').find(h => h.id === 'academia').total, 1);
+});
