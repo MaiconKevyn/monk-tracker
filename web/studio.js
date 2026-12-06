@@ -47,7 +47,7 @@ function studioHabit(h) {
   const center = done ? icon('check') : measured ? `${pct}%` : '';
   return `<article class="st-habit st-clay" data-habit="${h.id}" ${appearanceAttributes(h, glyph)} data-done="${done}">
     <button type="button" class="st-main" data-act="${action}:${h.id}" ${!measured ? 'aria-pressed="' + done + '"' : ''}>
-      <span class="st-glyph symbol" data-reorder-handle title="Arraste para reordenar" aria-hidden="true">${typeof habitGlyph === 'function' ? habitGlyph(h) : icon(glyph)}</span>
+      <span class="st-glyph symbol" data-reorder-handle title="Arraste para reordenar ou segure e arraste à direita para editar" aria-hidden="true">${typeof habitGlyph === 'function' ? habitGlyph(h) : icon(glyph)}</span>
       <span class="st-copy">
         <strong>${esc(h.name)}</strong>
         <small>${desc}</small>

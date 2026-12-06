@@ -453,7 +453,7 @@ function dailyCard(h, isMonk) {
         : `<span class="monk-check-badge" aria-hidden="true"></span>`;
     return `<button type="button" class="daily-card monk-card" ${appearanceAttributes(h, glyph)} data-habit="${h.id}"
       data-act="${dose ? 'dose' : 'toggle'}:${h.id}" ${dose ? '' : 'aria-pressed="' + done + '"'} data-done="${done}">
-      <span class="monk-icon symbol" data-reorder-handle title="Arraste para reordenar" aria-hidden="true">${markHtml}</span>
+      <span class="monk-icon symbol" data-reorder-handle title="Arraste para reordenar ou segure e arraste à direita para editar" aria-hidden="true">${markHtml}</span>
       <span class="monk-copy"><strong>${esc(h.name)}</strong><span class="monk-meta">${done ? '<span class="monk-done-txt"> · ✓ Feito</span>' : `<span class="monk-pending-txt"> · ${compactProgress}</span>`}</span></span>
       ${rightControl}</button>`;
   }
@@ -462,7 +462,7 @@ function dailyCard(h, isMonk) {
     <span class="daily-check" aria-hidden="true">${done ? icon('check') : ''}</span>
     <span class="daily-tile"><span class="daily-copy"><strong>${esc(h.name)}</strong>
       <small>${target}${dose ? ' · ' + amount : ''}</small></span>
-      <span class="daily-symbol symbol" data-reorder-handle title="Arraste para reordenar" aria-hidden="true">${markHtml}</span></span></button>`;
+      <span class="daily-symbol symbol" data-reorder-handle title="Arraste para reordenar ou segure e arraste à direita para editar" aria-hidden="true">${markHtml}</span></span></button>`;
 }
 
 // Parse smart 1-line quick-add input like "Ler 15 páginas", "Beber água", "Caminhar 30 min", "Meditar"
@@ -690,7 +690,7 @@ function todayStats() {
     const cat = symbol(h);
     const value = h.type === 'count' ? number(h.total) + ' / ' + number(h.goal) + ' ' + esc(h.unit)
       : h.total >= h.goal ? 'Feito' : 'Pendente';
-    return `<li data-habit="${h.id}" ${appearanceAttributes(h, cat)}><span class="stats-symbol" data-reorder-handle title="Arraste para reordenar">${habitGlyph(h)}</span>
+    return `<li data-habit="${h.id}" ${appearanceAttributes(h, cat)}><span class="stats-symbol" data-reorder-handle title="Arraste para reordenar ou segure e arraste à direita para editar">${habitGlyph(h)}</span>
       <span class="stats-name">${esc(h.name)}</span><span class="stats-value">${value}</span>
       <progress aria-label="Progresso de ${esc(h.name)}" value="${Math.min(h.total,h.goal)}" max="${h.goal}"></progress></li>`;
   }).join('');
@@ -747,7 +747,7 @@ function historyCards(period, layout) {
       chart = (layout === 'week' ? `<div class="week-labels" aria-hidden="true">${labels}</div>` : '') + `<div class="history-strip">${cells}</div>`;
     }
     const cat = symbol(row);
-    return `<article data-habit="${row.id}" class="history-card stats-card stats-${layout}" ${appearanceAttributes(row, cat)}><div class="history-card-head"><span class="stats-symbol" data-reorder-handle title="Arraste para reordenar">${habitGlyph(row)}</span><h2>${esc(row.name)}</h2>
+    return `<article data-habit="${row.id}" class="history-card stats-card stats-${layout}" ${appearanceAttributes(row, cat)}><div class="history-card-head"><span class="stats-symbol" data-reorder-handle title="Arraste para reordenar ou segure e arraste à direita para editar">${habitGlyph(row)}</span><h2>${esc(row.name)}</h2>
       <small aria-label="${row.done} de ${row.eligible} dias com meta atingida">${row.done}/${row.eligible} dias</small></div>${chart}</article>`;
   }).join('');
   const legend = Object.entries(historyLabels).filter(([state]) => states.has(state)).map(([state, label]) =>
@@ -1009,15 +1009,13 @@ async function navigate(id) {
   }
 }
 
-// The icon is a drag handle. Elsewhere a short hold followed by movement
-// reorders, a stationary two-second hold edits, and a quick swipe scrolls.
+// Choose the gesture from its initial direction and commit it on release.
 function enableHabitHold(main) {
   let press = null;
   let suppressClick = false;
 
   function cancel() {
     if (!press) return;
-    clearTimeout(press.timer);
     cancelAnimationFrame(press.frame);
     press.card.classList.remove('habit-holding', 'habit-moving');
     press.target?.classList.remove('habit-drop-before', 'habit-drop-after');
@@ -1051,10 +1049,16 @@ function enableHabitHold(main) {
     press.frame = requestAnimationFrame(scrollWhileDragging);
   }
 
-  function startDrag() {
-    clearTimeout(press.timer);
+  function editDistanceReached(x, y) {
+    const dx = x - press.startX;
+    const threshold = Math.min(52, Math.max(16, innerWidth - press.startX - 4));
+    return dx >= threshold && dx > Math.abs(y - press.startY);
+  }
+
+  function startDrag(editing) {
     suppressClick = true;
     main.setPointerCapture(press.id);
+    press.editing = editing;
     press.card.classList.add('habit-moving');
     const preview = document.createElement('div');
     preview.className = 'habit-drag-label';
@@ -1062,7 +1066,7 @@ function enableHabitHold(main) {
     preview.textContent = press.card.querySelector('strong, .stats-name, h2, .mw-name b, th')?.textContent;
     document.body.append(preview);
     press.preview = preview;
-    scrollWhileDragging();
+    if (!editing) scrollWhileDragging();
   }
 
   document.addEventListener('pointerdown', event => {
@@ -1073,18 +1077,10 @@ function enableHabitHold(main) {
     if (!card || !main.contains(card)) return;
     const cards = [...card.parentElement.children].filter(el => el.hasAttribute('data-habit') &&
       (!window.getMonkCompletedBottom?.() || el.dataset.done === card.dataset.done));
-    const timer = setTimeout(() => {
-      cancel();
-      if (!card.isConnected || document.hidden || document.querySelector('dialog[open]')) return;
-      suppressClick = true;
-      const habit = Retiro.routine(data, day()).find(h => h.id === card.dataset.habit);
-      if (habit) edit(habit);
-      else toast('Este hábito foi arquivado.');
-    }, 2000);
+    if (event.target.closest('[data-act^="prismLess:"], [data-act^="prismMore:"], .gl-step, .st-step, .pr-step')) return;
     const handle = event.target.closest('[data-reorder-handle]');
-    const canDrag = cards.length > 1 && !event.target.closest('[data-act^="prismLess:"], [data-act^="prismMore:"], .gl-step, .st-step, .pr-step');
     press = {id:event.pointerId, x:event.clientX, y:event.clientY, startX:event.clientX, startY:event.clientY,
-      readyAt:performance.now() + (handle ? 0 : 350), card, cards, timer, canDrag};
+      heldAt:performance.now() + 350, card, cards, handle};
     card.classList.add('habit-holding');
   }, true);
 
@@ -1093,28 +1089,46 @@ function enableHabitHold(main) {
     press.x = event.clientX;
     press.y = event.clientY;
     if (!press.preview) {
-      if (Math.hypot(press.x - press.startX, press.y - press.startY) <= 8) return;
+      const dx = press.x - press.startX, dy = press.y - press.startY;
+      if (Math.hypot(dx, dy) <= 8) return;
       suppressClick = true;
-      if (!press.canDrag || performance.now() < press.readyAt) return cancel();
-      startDrag();
+      const held = performance.now() >= press.heldAt;
+      const editing = held && dx > Math.abs(dy) * 1.2;
+      if (!editing && ((!held && !press.handle) || press.cards.length < 2)) return cancel();
+      startDrag(editing);
     }
-    updateTarget();
+    if (press.editing) {
+      const label = press.preview;
+      label.textContent = editDistanceReached(press.x, press.y) ? 'Solte para editar' : 'Arraste para a direita';
+      label.style.transform = `translate(${Math.min(press.x + 12, innerWidth - label.offsetWidth - 4)}px, ${Math.max(4, press.y - 42)}px)`;
+    } else {
+      updateTarget();
+    }
   }, true);
   // Let an ordinary swipe scroll natively. Once the hold is ready, keep the
   // WebView from claiming the first touchmove and cancelling our pointer.
   main.addEventListener('touchmove', event => {
-    if (event.cancelable && press?.canDrag && performance.now() >= press.readyAt) event.preventDefault();
+    if (event.cancelable && press && (press.preview || performance.now() >= press.heldAt || press.handle)) event.preventDefault();
   }, {passive:false});
   document.addEventListener('pointerup', event => {
     if (press?.id !== event.pointerId) return;
-    if (press.preview) {
+    if (performance.now() >= press.heldAt) suppressClick = true;
+    const openEditor = press.editing && editDistanceReached(event.clientX, event.clientY);
+    if (press.preview && !press.editing) {
       press.x = event.clientX;
       press.y = event.clientY;
       updateTarget();
     }
     const {card, cards, target} = press;
     cancel();
-    if (!target || !card.isConnected) return;
+    if (!card.isConnected || document.hidden || document.querySelector('dialog[open]')) return;
+    if (openEditor) {
+      const habit = Retiro.routine(data, day()).find(h => h.id === card.dataset.habit);
+      if (habit) edit(habit);
+      else toast('Este hábito foi arquivado.');
+      return;
+    }
+    if (!target) return;
     const ids = cards.map(el => el.dataset.habit);
     const from = cards.indexOf(card), to = cards.indexOf(target);
     ids.splice(to, 0, ...ids.splice(from, 1));

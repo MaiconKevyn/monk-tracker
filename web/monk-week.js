@@ -30,7 +30,7 @@ function weekHabitRow(row, dateLabels, expanded) {
   }).join('');
   return `<article class="mw-row" data-habit="${row.id}" ${appearanceAttributes(row, cat)}><button class="mw-grid" type="button" data-act="weekHabit:${row.id}"
     aria-expanded="${expanded}" ${expanded ? 'aria-controls="week-detail-' + row.id + '"' : ''}>
-    <span class="mw-name"><span class="mw-icon" data-reorder-handle title="Arraste para reordenar">${typeof habitGlyph === 'function' ? habitGlyph(row) : icon(cat)}</span><span><b>${esc(row.name)}</b><small>${row.done}/${row.eligible} dias</small></span></span>
+    <span class="mw-name"><span class="mw-icon" data-reorder-handle title="Arraste para reordenar ou segure e arraste à direita para editar">${typeof habitGlyph === 'function' ? habitGlyph(row) : icon(cat)}</span><span><b>${esc(row.name)}</b><small>${row.done}/${row.eligible} dias</small></span></span>
     ${marks}<span class="mw-percent">${row.eligible ? Math.round(100 * row.done / row.eligible) + '%' : '—'}</span></button>
     ${expanded ? weekHabitDetail(row, dateLabels) : ''}</article>`;
 }
@@ -97,7 +97,7 @@ function orbitComparison(week, previous) {
   return `<table class="ow-table" id="orbit-comparison"><caption>Conclusões por hábito</caption>
     <thead><tr><th>Hábito</th><th>Anterior</th><th>Esta semana</th></tr></thead>
     <tbody>${Retiro.inRoutineOrder(data, [...habits.values()])
-      .map(row => `<tr data-habit="${row.id}"><th scope="row" data-reorder-handle title="Arraste para reordenar">${esc(row.name)}</th><td>${score(prior.get(row.id))}</td><td>${score(current.get(row.id))}</td></tr>`).join('')}</tbody></table>`;
+      .map(row => `<tr data-habit="${row.id}"><th scope="row" data-reorder-handle title="Arraste para reordenar ou segure e arraste à direita para editar">${esc(row.name)}</th><td>${score(prior.get(row.id))}</td><td>${score(current.get(row.id))}</td></tr>`).join('')}</tbody></table>`;
 }
 
 function orbitWeekScreen(period, switcher, expanded, comparing) {
