@@ -100,16 +100,22 @@
     }
     return found;
   }
-  function dailyTotal(map,id,date,h) {
+  // Collect active voice events once per day for all habits in the report.
+  function indexVoice(byHabit, session, event) {
+    if (event.cancelled) return;
+    if (!byHabit.has(event.id)) byHabit.set(event.id, []);
+    byHabit.get(event.id).push([session, event]);
+  }
+  function dailyTotal(map,id,date,h,byHabit) {
     const base=map['log/'+id+'/'+date]?.value ?? 0;
-    const current=contributions(map,id,date,h.unit);
     const seen=base.seen || {};
     let total=base.total ?? base;
     let floor=0;
-    for(const [session,n] of Object.entries(current)){
-      if(map['voice/'+session+'/'+date].value.floor){
-        if(!Object.hasOwn(seen,session)) floor=Math.max(floor,n);
-      } else total+=n;
+    for(const [session,event] of byHabit?.get(id) || []){
+      if(event.unit !== h.unit) continue;
+      if(event.floor){
+        if(!Object.hasOwn(seen,session)) floor=Math.max(floor,event.amount);
+      } else total+=event.amount;
     }
     for(const [session,n] of Object.entries(seen)){
       if(!map['voice/'+session+'/'+date]?.value.floor) total-=n;
@@ -136,13 +142,21 @@
   }
   function routine(map, date) {
     const definitions = new Map();
-    for (const key of Object.keys(map).sort()) {
-      const [kind,id,start] = key.split('/');
-      if (kind === 'habit' && start <= date) definitions.set(id, map[key].value);
+    const voices = new Map(), definitionKeys = [];
+    const suffix = '/' + date;
+    for (const key of Object.keys(map)) {
+      if (key.startsWith('habit/')) definitionKeys.push(key);
+      else if (key.startsWith('voice/') && key.endsWith(suffix)) {
+        indexVoice(voices, key.split('/')[1], map[key].value);
+      }
+    }
+    for (const key of definitionKeys.sort()) {
+      const [,id,start] = key.split('/');
+      if (start <= date) definitions.set(id, map[key].value);
     }
     const ranks = new Map((map.routineOrder?.value || []).map((id, i) => [id, i]));
     return [...definitions].filter(([,h]) => h).map(([id,h]) => ({
-      ...h, id, total: dailyTotal(map,id,date,h)
+      ...h, id, total: dailyTotal(map,id,date,h,voices)
     })).sort((a,b) => (ranks.get(a.id) ?? Infinity) - (ranks.get(b.id) ?? Infinity) || a.name.localeCompare(b.name,'pt-BR'));
   }
   function habits(map, date) {
@@ -174,7 +188,7 @@
   function habitHistory(map, period, today, withDetails = false) {
     const dates = [];
     for (let d = period.start; d <= period.end; d = offset(d, 1)) dates.push(d);
-    const active = new Map(), changes = new Map(), logs = new Map(), rows = new Map();
+    const active = new Map(), changes = new Map(), voices = new Map(), rows = new Map();
     // Only scan the journal once. Keep the last definition before the period
     // and apply later changes on the day they actually took effect.
     for (const [key, record] of Object.entries(map)) {
@@ -185,9 +199,9 @@
       } else if (date >= period.start && kind === 'habit') {
         if (!changes.has(date)) changes.set(date, []);
         changes.get(date).push([id, {date, habit:record.value}]);
-      } else if (date >= period.start) {
-        if (!logs.has(date)) logs.set(date, Object.create(null));
-        logs.get(date)[key] = record;
+      } else if (kind === 'voice' && date >= period.start) {
+        if (!voices.has(date)) voices.set(date, new Map());
+        indexVoice(voices.get(date), id, record.value);
       }
     }
     dates.forEach((date, index) => {
@@ -207,7 +221,7 @@
           row.days[index] = 'rest';
           continue;
         }
-        const total = dailyTotal(logs.get(date) || {}, id, date, habit);
+        const total = dailyTotal(map, id, date, habit, voices.get(date));
         if (withDetails) {
           row.details[index] = {total, goal:habit.goal, unit:habit.unit, type:habit.type};
         }
@@ -241,11 +255,11 @@
     for (const [key, record] of Object.entries(map)) {
       const [kind, id, date] = key.split('/');
       if (!date || date > today) continue;
-      if (!events.has(date)) events.set(date, {definitions: [], logs: {}, loggedIds: new Set()});
+      if (!events.has(date)) events.set(date, {definitions: [], voices: new Map(), loggedIds: new Set()});
       const event = events.get(date);
       if (kind === 'habit') event.definitions.push([id, record.value]);
       else {
-        event.logs[key] = record;
+        if (kind === 'voice') indexVoice(event.voices, id, record.value);
         event.loggedIds.add(kind === 'voice' ? record.value.id : id);
       }
     }
@@ -267,7 +281,7 @@
       let finished = 0;
       for (const id of event.loggedIds) {
         const h = active.get(id);
-        if (h && scheduled(h, weekday) && dailyTotal(event.logs, id, date, h) >= h.goal) finished++;
+        if (h && scheduled(h, weekday) && dailyTotal(map, id, date, h, event.voices) >= h.goal) finished++;
       }
       done += finished;
       const next = dates[i + 1] || offset(today, 1);

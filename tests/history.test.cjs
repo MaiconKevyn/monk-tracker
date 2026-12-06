@@ -68,3 +68,29 @@ test('semana ilustrada usa metas vigentes e só acende dias elegíveis completos
   assert.equal(week.rows[0].details[2].goal, 3);
   assert.equal(weekReport({}, period, '2026-12-03').percent, null);
 });
+
+test('today, weekly detail and lifetime totals isolate voice events by day, habit and unit', () => {
+  const {routine, weekReport, overallStats} = require('../web/model.js');
+  const date = '2026-12-02', previous = '2026-12-01';
+  let data = {};
+  const write = (key, value) => { data = change(data, 'test', key, value); };
+  const voice = (session,id,amount,unit,extra={}) => write('voice/'+session+'/'+date,{id,amount,unit,cancelled:false,...extra});
+  write('habit/water/'+date,{name:'Água',type:'count',unit:'L',goal:2});
+  write('habit/gym/'+date,{name:'Academia',type:'check',unit:'vez',goal:1});
+  write('voice/old/'+previous,{id:'water',amount:3,unit:'L',cancelled:false});
+  voice('saved','water',0.5,'L');
+  write('log/water/'+date,{total:1.5,seen:{saved:0.5}});
+  voice('wrong-unit','water',500,'ml');
+  voice('cancelled','water',1,'L',{cancelled:true});
+  voice('new','water',0.5,'L');
+  voice('check','gym',1,'vez',{floor:true});
+  const period = historyPeriod(date,'week');
+  assert.deepEqual(routine(data,date).map(h=>h.total),[1,2]);
+  const report = weekReport(data,period,date,true);
+  assert.deepEqual(report.rows.map(r=>r.details[2].total),[1,2]);
+  assert.equal(overallStats(data,date).done,2);
+  voice('new','water',0.5,'L',{cancelled:true});
+  assert.deepEqual(routine(data,date).map(h=>h.total),[1,1.5]);
+  assert.equal(weekReport(data,period,date).done,1);
+  assert.equal(overallStats(data,date).done,1);
+});

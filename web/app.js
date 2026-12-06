@@ -1,7 +1,8 @@
 'use strict';
 const $ = s => document.querySelector(s);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const number = v => v.toLocaleString('pt-BR', {maximumFractionDigits: 3});
+const numberFormat = new Intl.NumberFormat('pt-BR', {maximumFractionDigits: 3});
+const number = v => numberFormat.format(v);
 const fmt = (d, options) => new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', options);
 const {merge, change, day, offset, habits, streak} = Retiro;
 
@@ -645,7 +646,8 @@ const historyLabels = {
   rest: 'Descanso programado', inactive: 'Hábito inativo', future: 'Dia futuro'
 };
 
-const shortDate = d => fmt(d, {day:'numeric', month:'short'}).replace(' de ', ' ').replace('.', '');
+const shortDateFormat = new Intl.DateTimeFormat('pt-BR', {day:'numeric', month:'short', timeZone:'UTC'});
+const shortDate = d => shortDateFormat.format(new Date(d + 'T12:00:00Z')).replace(' de ', ' ').replace('.', '');
 const weekdays = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 
 function todayRing(list) {
@@ -699,10 +701,11 @@ function historyCards(period, layout) {
   if (!rows.length) return '<p class="empty">Nenhum hábito ativo neste período.</p>';
   const states = new Set();
   const labels = orderedWeekdays().map(d => '<span>' + d + '</span>').join('');
+  const dateLabels = dates.map(shortDate);
   const cards = rows.map(row => {
     const cells = row.days.map((state, i) => {
       states.add(state);
-      const label = shortDate(dates[i]) + ' · ' + historyLabels[state];
+      const label = dateLabels[i] + ' · ' + historyLabels[state];
       return `<span class="history-cell ${state}" role="img" aria-label="${label}" title="${label}">${layout === 'week' && state === 'done' ? icon('check') : ''}</span>`;
     }).join('');
     const cat = symbol(row);
