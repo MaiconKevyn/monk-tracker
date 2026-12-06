@@ -192,24 +192,6 @@ public class DiaryWidget extends AppWidgetProvider {
         }
     }
 
-    private static int iconResource(String key) {
-        if (key == null) return R.drawable.ic_habit_spark;
-        switch (key) {
-            case "water": return R.drawable.ic_habit_water;
-            case "fitness": return R.drawable.ic_habit_fitness;
-            case "book": return R.drawable.ic_habit_book;
-            case "meditate":
-            case "leaf": return R.drawable.ic_habit_leaf;
-            case "sun": return R.drawable.ic_habit_sun;
-            case "study": return R.drawable.ic_habit_study;
-            case "utensils": return R.drawable.ic_habit_utensils;
-            case "journal": return R.drawable.ic_habit_journal;
-            case "moon": return R.drawable.ic_habit_moon;
-            case "pause": return R.drawable.ic_habit_pause;
-            default: return R.drawable.ic_habit_spark;
-        }
-    }
-
     private static Bitmap renderIconJewel(Context c, String iconKey, int tone, boolean dark) {
         final int size = 102;
         Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
@@ -219,7 +201,7 @@ public class DiaryWidget extends AppWidgetProvider {
         bg.setColor(Color.argb(dark ? 48 : 34, Color.red(tone), Color.green(tone), Color.blue(tone)));
         canvas.drawRoundRect(new RectF(2f, 2f, size - 2f, size - 2f), 28f, 28f, bg);
 
-        Drawable d = c.getDrawable(iconResource(iconKey));
+        Drawable d = c.getDrawable(HabitIcons.drawable(iconKey));
         if (d != null) {
             Drawable m = d.mutate();
             m.setTint(tone);

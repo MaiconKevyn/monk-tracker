@@ -10,10 +10,19 @@
     water:'Água', book:'Leitura', fitness:'Treino', sun:'Sol', utensils:'Alimentação', meditate:'Meditação',
     study:'Estudo', journal:'Diário', pause:'Pausa', moon:'Sono', leaf:'Natureza', spark:'Foco',
     music:'Música', heart:'Saúde', coffee:'Café', bike:'Bicicleta', code:'Programação', wallet:'Finanças',
-    home:'Casa', pen:'Escrita', mic:'Voz', compass:'Exploração', shield:'Proteção', calendar:'Planejamento'
+    home:'Casa', pen:'Escrita', mic:'Voz', compass:'Exploração', shield:'Proteção', calendar:'Planejamento',
+    shoe:'Corrida', swim:'Natação', mountain:'Trilha', ball:'Basquete',
+    tennis:'Tênis', stretch:'Alongamento', apple:'Fruta', carrot:'Legumes',
+    fish:'Peixe', pill:'Medicamento', tooth:'Higiene bucal', bed:'Descanso',
+    shower:'Banho', brain:'Memória', globe:'Idiomas', laptop:'Computador',
+    briefcase:'Trabalho', target:'Objetivo', clock:'Pontualidade', headphones:'Escuta',
+    camera:'Fotografia', brush:'Pintura', scissors:'Artesanato', plant:'Jardinagem',
+    paw:'Pet', broom:'Limpeza', people:'Convívio', phone:'Celular'
   };
   const habitColors = {blue:'Azul', teal:'Turquesa', green:'Verde', amber:'Âmbar', orange:'Laranja',
-    rose:'Rosa', violet:'Violeta', slate:'Ardósia'};
+    rose:'Rosa', violet:'Violeta', slate:'Ardósia',
+    red:'Vermelho', coral:'Coral', gold:'Dourado', lime:'Lima', mint:'Menta',
+    sky:'Celeste', indigo:'Índigo', plum:'Ameixa', cocoa:'Cacau', graphite:'Grafite'};
 
   function valid(key, record) {
     if (!record || !Number.isSafeInteger(record.n) || record.n < 1 || !idPattern.test(record.device)) return false;

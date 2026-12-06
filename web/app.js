@@ -91,8 +91,10 @@ function appearancePicker(appearance = {}, baseIcon = 'spark') {
   }).join('');
   const group = (name, title, catalog, auto) => {
     const selected = Object.hasOwn(catalog, appearance[name]) ? appearance[name] : '';
+    const search = name === 'icon' ? '<input data-icon-search type="search" aria-label="Buscar ícone" placeholder="Buscar ícone" autocomplete="off" enterkeyhint="done">' : '';
     return `<fieldset><legend>${title} · <output data-choice-label="${name}">${catalog[selected] || auto}</output></legend>
-      <div class="habit-choices">${choices(name, {'':auto, ...catalog}, selected)}</div></fieldset>`;
+      ${search}<div class="habit-choices">${choices(name, {'':auto, ...catalog}, selected)}</div>
+      ${search ? '<small data-no-icons role="status" hidden>Nenhum ícone encontrado.</small>' : ''}</fieldset>`;
   };
   const glyph = Object.hasOwn(Retiro.habitIcons, appearance.icon) ? appearance.icon : baseIcon;
   return `<details class="habit-appearance"><summary>Ícone e cor <span class="habit-preview" ${appearanceAttributes({appearance}, glyph)}>${icon(glyph)}</span></summary>` +
@@ -633,7 +635,22 @@ function fieldError(input, message) {
   input.focus();
 }
 
+dialog.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches('[data-icon-search]') && !e.isComposing) {
+    e.preventDefault();
+    e.target.closest('fieldset').querySelector('.habit-choice:not([hidden]) input')?.focus();
+  }
+});
+
 dialog.addEventListener('input', e => {
+  if (e.target.matches('[data-icon-search]')) {
+    const group = e.target.closest('fieldset');
+    const query = normalizeText(e.target.value.trim());
+    const choices = group.querySelectorAll('.habit-choice');
+    for (const choice of choices) choice.hidden = !normalizeText(choice.title).includes(query);
+    group.querySelector('[data-no-icons]').hidden = Boolean(group.querySelector('.habit-choice:not([hidden])'));
+    return;
+  }
   const form = e.target.form;
   for (const field of form?.elements || []) field.setCustomValidity?.('');
   const preview = form?.querySelector('.habit-preview');

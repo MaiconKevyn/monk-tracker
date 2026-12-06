@@ -15,6 +15,26 @@
   --habit-violet-dark: #c6a7ff;
   --habit-slate-light: #52647a;
   --habit-slate-dark: #b2c4dc;
+  --habit-red-light: #a6272d;
+  --habit-red-dark: #ff9297;
+  --habit-coral-light: #a94339;
+  --habit-coral-dark: #ffa190;
+  --habit-gold-light: #755e00;
+  --habit-gold-dark: #e6cd53;
+  --habit-lime-light: #507014;
+  --habit-lime-dark: #bee568;
+  --habit-mint-light: #247052;
+  --habit-mint-dark: #87e4b9;
+  --habit-sky-light: #176b89;
+  --habit-sky-dark: #80d8f5;
+  --habit-indigo-light: #4747a0;
+  --habit-indigo-dark: #a8aeff;
+  --habit-plum-light: #853c80;
+  --habit-plum-dark: #e9a3da;
+  --habit-cocoa-light: #79513d;
+  --habit-cocoa-dark: #dbb49c;
+  --habit-graphite-light: #494b4e;
+  --habit-graphite-dark: #ccced1;
 }
 [data-habit-color="blue"] {--habit-light:var(--habit-blue-light);--habit-dark:var(--habit-blue-dark)}
 [data-habit-color="teal"] {--habit-light:var(--habit-teal-light);--habit-dark:var(--habit-teal-dark)}
@@ -24,6 +44,17 @@
 [data-habit-color="rose"] {--habit-light:var(--habit-rose-light);--habit-dark:var(--habit-rose-dark)}
 [data-habit-color="violet"] {--habit-light:var(--habit-violet-light);--habit-dark:var(--habit-violet-dark)}
 [data-habit-color="slate"] {--habit-light:var(--habit-slate-light);--habit-dark:var(--habit-slate-dark)}
+
+[data-habit-color="red"] {--habit-light:var(--habit-red-light);--habit-dark:var(--habit-red-dark)}
+[data-habit-color="coral"] {--habit-light:var(--habit-coral-light);--habit-dark:var(--habit-coral-dark)}
+[data-habit-color="gold"] {--habit-light:var(--habit-gold-light);--habit-dark:var(--habit-gold-dark)}
+[data-habit-color="lime"] {--habit-light:var(--habit-lime-light);--habit-dark:var(--habit-lime-dark)}
+[data-habit-color="mint"] {--habit-light:var(--habit-mint-light);--habit-dark:var(--habit-mint-dark)}
+[data-habit-color="sky"] {--habit-light:var(--habit-sky-light);--habit-dark:var(--habit-sky-dark)}
+[data-habit-color="indigo"] {--habit-light:var(--habit-indigo-light);--habit-dark:var(--habit-indigo-dark)}
+[data-habit-color="plum"] {--habit-light:var(--habit-plum-light);--habit-dark:var(--habit-plum-dark)}
+[data-habit-color="cocoa"] {--habit-light:var(--habit-cocoa-light);--habit-dark:var(--habit-cocoa-dark)}
+[data-habit-color="graphite"] {--habit-light:var(--habit-graphite-light);--habit-dark:var(--habit-graphite-dark)}
 
 [data-habit-color] {--habit-accent:var(--habit-light)}
 [data-theme="dark"] [data-habit-color] {--habit-accent:var(--habit-dark)}
@@ -49,6 +80,8 @@
 .habit-choices label.habit-choice {
   display:grid;place-items:center;position:relative;margin:0;padding:0;min-height:44px;cursor:pointer;
 }
+.habit-choices .habit-choice[hidden] {display:none}
+.habit-appearance [data-icon-search] {margin-top:6px}
 .habit-choice input {position:absolute;opacity:0;inset:0;cursor:pointer}
 .habit-choice span {
   display:grid;place-items:center;min-width:38px;height:38px;border:1px solid var(--rule);
