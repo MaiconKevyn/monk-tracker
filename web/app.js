@@ -98,6 +98,14 @@ function store(next) {
   updateWidgets();
 }
 
+function widgetShortLabel(name) {
+  const clean = String(name || '').trim()
+    .replace(/^(beber|ir [aà]s?|ler um(?:a)?|seguir a|fazer|estudar|escrever no|praticar)\s+/i, '')
+    .replace(/^dia\s+/i, '');
+  const text = clean || String(name || '').trim();
+  return text.length > 12 ? text.slice(0, 12).trim() : text;
+}
+
 function updateWidgets(acceptedWater = [], acceptedQuick = []) {
   const date = day();
   if (!window.AndroidRetiro) return;
@@ -122,6 +130,37 @@ function updateWidgets(acceptedWater = [], acceptedQuick = []) {
   }
   AndroidRetiro.quickSnapshot?.(JSON.stringify({week:quickWeek}), JSON.stringify(acceptedQuick));
   AndroidRetiro.waterSnapshot?.(JSON.stringify({week:waterWeek}), JSON.stringify(acceptedWater));
+  if (AndroidRetiro.ringsSnapshot) {
+    const period = Retiro.historyPeriod(date, 'week');
+    const report = Retiro.weekReport(data, period, date, false);
+    const byId = new Map(report.rows.map(r => [r.id, r]));
+    const rosterById = new Map(roster.map(h => [h.id, h]));
+    const activeIds = roster.map(h => h.id);
+    const orderedRows = [
+      ...activeIds.map(id => byId.get(id)).filter(Boolean),
+      ...report.rows.filter(r => !activeIds.includes(r.id))
+    ].slice(0, 4);
+    const rings = {
+      date,
+      weekStart: period.start,
+      weekEnd: period.end,
+      weekDone: report.done,
+      weekEligible: report.eligible,
+      items: orderedRows.map(r => {
+        const current = rosterById.get(r.id);
+        const total = current?.weekdays?.length || 7;
+        return {
+          id: r.id,
+          name: r.name,
+          label: widgetShortLabel(r.name),
+          icon: symbol(r),
+          done: r.done,
+          total
+        };
+      })
+    };
+    AndroidRetiro.ringsSnapshot(JSON.stringify(rings));
+  }
 }
 
 function importWidgetTaps(refreshSnapshot) {

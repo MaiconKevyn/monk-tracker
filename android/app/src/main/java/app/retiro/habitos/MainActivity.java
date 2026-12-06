@@ -423,6 +423,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void quickSnapshot(String snapshot, String accepted) {
             QuickHabitWidget.publish(MainActivity.this, snapshot, accepted);
         }
+        @JavascriptInterface public void ringsSnapshot(String snapshot) {
+            HabitRingsWidget.publish(MainActivity.this, snapshot);
+        }
         @JavascriptInterface public boolean canPinWidget() {
             AppWidgetManager awm = getSystemService(AppWidgetManager.class);
             return awm != null && awm.isRequestPinAppWidgetSupported();
@@ -432,13 +435,15 @@ public class MainActivity extends Activity {
                 AppWidgetManager awm = getSystemService(AppWidgetManager.class);
                 if (awm == null || !awm.isRequestPinAppWidgetSupported()) return;
                 Class<?> target = "water".equals(kind) ? WaterWidget.class
-                        : "quick".equals(kind) ? QuickHabitWidget.class : VoiceWidget.class;
+                        : "quick".equals(kind) ? QuickHabitWidget.class
+                        : "rings".equals(kind) ? HabitRingsWidget.class : VoiceWidget.class;
                 awm.requestPinAppWidget(new ComponentName(MainActivity.this, target), null, null);
             });
         }
         @JavascriptInterface public void widgetTheme(String style, boolean dark, String surface, String accent, String ink) {
             WaterWidget.refresh(MainActivity.this);
             QuickHabitWidget.refresh(MainActivity.this);
+            HabitRingsWidget.refresh(MainActivity.this);
         }
         @JavascriptInterface public boolean canPlayFeedback() {
             AudioManager audio = getSystemService(AudioManager.class);

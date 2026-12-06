@@ -6,4 +6,11 @@
     <color name="widget_on_accent">#0A1C22</color>
     <color name="widget_pill">#223142</color>
     <color name="widget_done">#79F4D0</color>
+    <color name="rings_surface">#111A28</color>
+    <color name="rings_border">#24354B</color>
+    <color name="rings_track">#223246</color>
+    <color name="rings_accent">#6EC4FF</color>
+    <color name="rings_title">#DCEBFA</color>
+    <color name="rings_label">#8FA8C2</color>
+    <color name="rings_count">#EDF5FF</color>
 </resources>
