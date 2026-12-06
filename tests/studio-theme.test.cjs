@@ -66,6 +66,8 @@ test('Studio diary and weekly stats expose full feature parity across all states
     data,
     today,
     selected: today,
+    calendarOpen: false,
+    layoutButtons: action => ['list', 'grid', 'compact'].map(layout => `<button data-act="${action}:${layout}"></button>`).join(''),
     weekdays: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
     historyLabels: {done: 'Meta atingida', empty: 'Sem registro', partial: 'Meta parcial', rest: 'Descanso', inactive: 'Inativo', future: 'Futuro'},
     localStorage: {getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v)},
@@ -93,12 +95,24 @@ test('Studio diary and weekly stats expose full feature parity across all states
   const diaryHtml = ctx.studioDiary(list);
   for (const required of [
     'data-act="pick"', 'data-act="voice"', 'data-act="routine"', 'data-act="totals"',
-    'data-act="calendar"', 'data-act="week:-7"', 'data-act="day:2026-12-06"',
+    'data-act="diaryWeek"', 'aria-expanded="false"',
     'data-act="studioLayout:list"', 'data-act="studioLayout:grid"',
     'data-act="dose:agua"', 'data-act="prismLess:agua"', 'data-act="toggle:leitura"',
-    'data-habit-color="blue"', 'data-habit-color="violet"', 'st-aura-card'
+    'data-habit-color="blue"', 'data-habit-color="violet"', 'st-hero-ring'
   ]) {
     assert.ok(diaryHtml.includes(required), `Studio diary missing ${required}`);
+  }
+
+  vm.runInContext(read('web/glass.js'), ctx);
+  for (const renderDiary of [ctx.studioDiary, ctx.glassDiary]) {
+    assert.doesNotMatch(renderDiary(list), /data-act="week:-7"/);
+    ctx.calendarOpen = true;
+    const open = renderDiary(list);
+    for (const action of ['calendar', 'week:-7', 'day:2026-12-06']) {
+      assert.ok(open.includes(`data-act="${action}"`));
+    }
+    assert.match(open, /aria-expanded="true"/);
+    ctx.calendarOpen = false;
   }
 
   // Grid view

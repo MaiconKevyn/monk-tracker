@@ -23,7 +23,7 @@ function glassWeekStrip() {
       <span class="day-status" aria-hidden="true">${mark}</span></button>`;
   }).join('');
   const month = fmt(selected, {month: 'long', year: 'numeric'}).replace(' de ', ' ');
-  return `<section class="gl-strip gl-panel" aria-label="Semana atual">
+  return `<section id="gl-diary-week" class="gl-strip gl-panel" aria-label="Semana atual">
     <div class="gl-strip-head">
       <button type="button" class="gl-month-btn" data-act="calendar" aria-label="Escolher data · ${esc(month)}">${icon('calendar')}<span>${esc(month[0].toUpperCase() + month.slice(1))}</span></button>
       <div class="gl-strip-nav">${iconBtn('week:-7', 'Semana anterior', 'left')}${period.next > today ? '<button type="button" class="iconbtn" disabled aria-label="Próxima semana">' + icon('right') + '</button>' : iconBtn('week:7', 'Próxima semana', 'right')}</div>
@@ -76,16 +76,11 @@ function glassDiary(list) {
   const pct = list.length ? Math.round(100 * doneCount / list.length) : 0;
   const run = streak(data, today);
   const streakGlyph = typeof perfectDayIcon === 'function' ? perfectDayIcon() : 'flame';
-  const views = typeof layoutButtons === 'function'
-    ? layoutButtons('glassLayout', layout)
-    : `<button type="button" data-act="glassLayout:list" aria-label="Lista" aria-pressed="${layout === 'list'}" title="Lista">${icon('habits')}</button><button type="button" data-act="glassLayout:grid" aria-label="Grade" aria-pressed="${layout === 'grid'}" title="Grade">${icon('widget')}</button>`;
-
   const heading = current ? 'Hábitos de hoje' : 'Hábitos de ' + fmt(selected, {day: 'numeric', month: 'short'});
-  const editRoutineBtn = current && hasRoutine ? btn('routine', 'Editar rotina', 'text-button', 'pen') : '';
   const totalsBtn = list.some(correctable) ? btn('totals', 'Corrigir total', 'text-button', 'pen') : '';
   const body = list.length
     ? (typeof renderHabitCollection === 'function' ? renderHabitCollection(list, glassHabit, 'gl-list', layout) : `<div class="gl-list${layout === 'grid' ? ' is-grid' : ''}">${list.map(glassHabit).join('')}</div>`)
-    : `<div class="gl-empty gl-panel"><p>${restDay ? 'Nenhuma meta prevista para este dia.' : current ? 'Sua rotina está pronta para começar.' : 'Nenhum hábito registrado neste dia.'}</p>${current ? btn('pick', 'Adicionar hábito', 'primary', 'plus') : ''}</div>`;
+    : `<div class="gl-empty gl-panel"><p>${restDay ? 'Nenhuma meta prevista para este dia.' : current ? 'Sua rotina está pronta para começar.' : 'Nenhum hábito registrado neste dia.'}</p></div>`;
 
   return `<section class="gl-diary">
     <header class="gl-hero gl-panel">
@@ -96,33 +91,25 @@ function glassDiary(list) {
         </div>
         <h1 tabindex="-1">${current ? esc(fullGreeting) : shortDate(selected)}</h1>
         ${current && mantra ? `<p class="space-mantra">${esc(mantra)}</p>` : ''}
-        <p class="gl-hero-sub">${list.length
-          ? (doneCount === list.length ? 'Todas as metas de hoje foram concluídas.' : `${doneCount} de ${list.length} ${list.length === 1 ? 'hábito concluído' : 'hábitos concluídos'}`)
-          : restDay ? 'Descanso programado.' : 'Comece adicionando seus hábitos diários.'}</p>
-        <div class="gl-hero-actions">
-          ${current && list.length ? btn('voice', 'Falar', 'secondary gl-pill-btn', 'mic') : ''}
-          ${hasRoutine ? btn('routine', 'Rotina', 'secondary gl-pill-btn', 'journal') : ''}
-          ${!current ? btn('day:' + today, 'Hoje', 'primary gl-pill-btn', 'calendar') : ''}
-        </div>
       </div>
-      <div class="gl-hero-metric" aria-label="Progresso diário: ${pct}% (${doneCount} de ${list.length})">
-        <div class="gl-hero-ring">
-          <svg viewBox="0 0 96 96" aria-hidden="true">
-            <circle class="gl-hero-track" cx="48" cy="48" r="40"/>
-            ${pct > 0 ? `<circle class="gl-hero-arc" cx="48" cy="48" r="40" pathLength="100" stroke-dasharray="${pct} 100"/>` : ''}
-          </svg>
-          <div class="gl-hero-ring-label">
-            <strong>${pct}<small>%</small></strong>
-            <span>${doneCount}/${list.length}</span>
-          </div>
-        </div>
-        <div class="gl-views" role="group" aria-label="Modo de visualização">
-          ${views}
-          ${iconBtn('calendar', 'Escolher dia', 'calendar')}
-        </div>
+      <div class="gl-hero-ring" role="img" aria-label="Progresso diário: ${pct}%">
+        <svg viewBox="0 0 96 96" aria-hidden="true"><circle class="gl-hero-track" cx="48" cy="48" r="39"/>
+          ${pct > 0 ? `<circle class="gl-hero-arc" cx="48" cy="48" r="39" pathLength="100" stroke-dasharray="${pct} 100"/>` : ''}</svg>
+        <strong class="gl-hero-ring-label">${pct}%</strong>
       </div>
     </header>
-    ${glassWeekStrip()}
+    <div class="diary-tools">
+      <div class="diary-shortcuts">
+        ${hasRoutine ? btn('routine', 'Rotina', 'secondary gl-pill-btn', 'journal') : ''}
+        ${current && list.length ? btn('voice', 'Falar', 'secondary gl-pill-btn', 'mic') : ''}
+        ${!current ? btn('day:' + today, 'Hoje', 'secondary gl-pill-btn', 'calendar') : ''}
+      </div>
+      <div class="gl-views" role="group" aria-label="Visualização do diário">
+        ${layoutButtons('glassLayout', layout)}
+        <button type="button" data-act="diaryWeek" aria-label="Calendário" title="Calendário" aria-expanded="${calendarOpen}" aria-controls="gl-diary-week">${icon('calendar')}</button>
+      </div>
+    </div>
+    ${calendarOpen ? glassWeekStrip() : ''}
     <div class="gl-agenda">
       <h2>${heading}</h2>
       <span class="gl-count-pill" aria-label="Hábitos concluídos">${doneCount}/${list.length}</span>
@@ -130,7 +117,7 @@ function glassDiary(list) {
     </div>
     ${typeof periodFilterBar === 'function' ? periodFilterBar(list) : ''}
     ${body}
-    ${(editRoutineBtn || totalsBtn) ? `<div class="gl-footer">${editRoutineBtn}${totalsBtn}</div>` : ''}
+    ${totalsBtn}
   </section>`;
 }
 

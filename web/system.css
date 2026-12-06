@@ -642,3 +642,13 @@ dialog summary {cursor:pointer;min-height:44px;align-content:center;font-weight:
   color:#56f0c8; filter:drop-shadow(0 0 8px rgba(86,240,200,.48));
 }
 :root[data-platform="android"][data-style="monk"] nav [aria-current="page"] .home-door {stroke:#0b1220}
+
+/* Diary shortcuts can wrap on narrow phones and at larger text sizes. */
+.diary-tools, .diary-shortcuts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.diary-tools {justify-content: space-between}
+.diary-tools [role="group"] {margin-inline-start: auto}

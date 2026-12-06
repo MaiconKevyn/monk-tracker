@@ -419,7 +419,7 @@
   max-width: var(--page-max, 50rem);
   margin-inline: auto;
   display: grid;
-  gap: 12px;
+  gap: 8px;
 }
 
 /* Greeting + Circular Progress Hero Card */
@@ -427,8 +427,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 14px;
-  padding: clamp(16px, 2.8vw, 24px);
+  gap: 12px;
+  padding: 10px 14px;
   position: relative;
   overflow: hidden;
 }
@@ -472,22 +472,12 @@
 }
 .gl-streak-badge svg {width: 13px; height: 13px}
 .gl-hero-copy h1 {
-  font-size: clamp(1.6rem, 4.8vw, 2.35rem);
-  font-weight: 700;
-  line-height: 1.08;
+  font-size: clamp(1.2rem, 4vw, 1.65rem);
+  font-weight: 650;
+  line-height: 1.15;
   margin: 0;
   color: var(--ink);
-}
-.gl-hero-sub {
-  font-size: .88rem;
-  color: var(--muted);
-  line-height: 1.35;
-}
-.gl-hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin-top: 6px;
+  overflow-wrap: anywhere;
 }
 :root[data-style="glass"] .gl-pill-btn {
   min-height: 35px;
@@ -498,15 +488,9 @@
 :root[data-style="glass"] .gl-pill-btn svg {width: 15px; height: 15px; color: var(--accent)}
 :root[data-style="glass"] .gl-pill-btn.primary svg {color: var(--actionInk)}
 
-.gl-hero-metric {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-}
 .gl-hero-ring {
   position: relative;
-  width: clamp(82px, 18vw, 102px);
+  width: 46px;
   aspect-ratio: 1;
   display: grid;
   place-items: center;
@@ -532,27 +516,8 @@
   transition: stroke-dasharray .35s cubic-bezier(.22, .85, .32, 1);
 }
 .gl-hero-ring-label {
-  display: grid;
-  place-items: center;
-  line-height: 1.05;
-  text-align: center;
-}
-.gl-hero-ring-label strong {
-  font-size: clamp(1.18rem, 3.6vw, 1.48rem);
-  font-weight: 720;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-}
-.gl-hero-ring-label small {
-  font-size: .62em;
-  font-weight: 650;
-  color: var(--muted);
-}
-.gl-hero-ring-label span {
-  font-size: .68rem;
-  font-weight: 600;
-  color: var(--muted);
-  margin-top: 2px;
+  font-size: .78rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -582,7 +547,7 @@
   place-items: center;
 }
 :root[data-style="glass"] .gl-views button svg {width: 16px; height: 16px}
-:root[data-style="glass"] .gl-views [aria-pressed="true"] {
+:root[data-style="glass"] .gl-views :is([aria-pressed="true"], [aria-expanded="true"]) {
   background: var(--gl-primary-bg);
   color: var(--actionInk);
   box-shadow: 0 3px 10px var(--gl-glow);
@@ -703,7 +668,7 @@
 /* Liquid Glass Habit Cards (List & Grid) */
 .gl-list {
   display: grid;
-  gap: 10px;
+  gap: 6px;
 }
 .gl-habit {
   position: relative;
@@ -729,12 +694,12 @@
 .gl-main {
   position: relative;
   width: 100%;
-  min-height: 70px;
+  min-height: 60px;
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 42px;
   align-items: center;
   gap: 13px;
-  padding: 11px 14px;
+  padding: 6px 14px;
   text-align: left;
   color: var(--ink);
   border-radius: inherit;
@@ -835,7 +800,7 @@
 .gl-habit[data-done="true"] .gl-ring b {color: #ffffff}
 :root[data-style="glass"][data-theme="dark"] .gl-habit[data-done="true"] .gl-ring b {color: #071320}
 
-.gl-habit:has(.gl-step) .gl-copy {padding-right: 78px}
+.gl-list:not(.is-grid) .gl-habit:has(.gl-step) .gl-copy {padding-right: 78px}
 .gl-step {
   position: absolute;
   inset: 0 64px 0 auto;
@@ -1325,35 +1290,17 @@
    10. RESPONSIVE & MOTION POLISH
    ------------------------------------------------------------------------- */
 @media (max-width: 520px) {
-  .gl-hero {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 10px;
-    padding: 14px 14px 15px;
-  }
-  .gl-hero-ring {width: 78px}
   .gl-main {
     gap: 10px;
-    padding: 10px 12px;
+    padding: 6px 12px;
   }
   .gl-step {right: 62px}
-  .gl-habit:has(.gl-step) .gl-copy {padding-right: 80px}
+  .gl-list:not(.is-grid) .gl-habit:has(.gl-step) .gl-copy {padding-right: 80px}
 }
 @media (max-width: 380px) {
-  .gl-hero {
-    grid-template-columns: 1fr;
-  }
-  .gl-hero-metric {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    padding-top: 8px;
-    border-top: 1px solid var(--gl-border-subtle);
-  }
-  .gl-hero-ring {width: 68px}
   .gl-step {right: 60px; gap: 4px}
   :root[data-style="glass"] .gl-step button {width: 31px; height: 31px; min-width: 31px; min-height: 31px}
-  .gl-habit:has(.gl-step) .gl-copy {padding-right: 78px}
+  .gl-list:not(.is-grid) .gl-habit:has(.gl-step) .gl-copy {padding-right: 78px}
   .gl-copy strong {font-size: .92rem}
 }
 

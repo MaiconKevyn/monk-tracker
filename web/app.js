@@ -1142,6 +1142,10 @@ document.addEventListener('click', e => {
   }
   if (action === 'edit') edit(Retiro.routine(data, today).find(h => h.id === id));
   if (action === 'close') dialog.close();
+  if (action === 'diaryWeek') {
+    calendarOpen = !calendarOpen;
+    render();
+  }
   if (action === 'toggleCalendar') {
     if (selected !== today) {
       selected = today;

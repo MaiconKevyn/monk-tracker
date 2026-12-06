@@ -447,16 +447,16 @@
   max-width: var(--page-max, 50rem);
   margin-inline: auto;
   display: grid;
-  gap: 14px;
+  gap: 8px;
 }
 
 /* Hero Bento Showcase Card */
 .st-hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) auto;
-  align-items: stretch;
-  gap: clamp(14px, 2.8vw, 24px);
-  padding: clamp(18px, 3vw, 26px);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
   position: relative;
   overflow: hidden;
 }
@@ -530,25 +530,12 @@
 .st-streak-badge svg {width: 13px; height: 13px; color: #e25845}
 
 .st-hero-copy h1 {
-  font-size: clamp(1.75rem, 5vw, 2.55rem);
-  font-weight: 780;
-  line-height: 1.04;
-  letter-spacing: -.042em;
-  margin: 2px 0 0;
+  font-size: clamp(1.2rem, 4vw, 1.65rem);
+  font-weight: 700;
+  line-height: 1.15;
+  margin: 0;
   color: var(--ink);
-}
-.st-hero-sub {
-  font-size: .92rem;
-  color: var(--muted);
-  line-height: 1.42;
-  max-width: 34ch;
-}
-.st-hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
+  overflow-wrap: anywhere;
 }
 :root[data-style="studio"] .st-cta {
   min-height: 40px;
@@ -566,49 +553,12 @@
 }
 :root[data-style="studio"] .st-pill-btn svg {width: 15px; height: 15px; color: var(--accent)}
 
-/* Right-side Signature Azure -> Periwinkle Violet Floating Widget */
-.st-hero-stage {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  align-content: space-between;
-  gap: 10px;
-}
-.st-aura-card {
-  position: relative;
-  min-width: clamp(120px, 24vw, 152px);
-  padding: 12px 14px 13px;
-  border-radius: 24px;
-  background: var(--st-aura-bg);
-  border: 1px solid rgba(255, 255, 255, .42);
-  box-shadow: var(--st-aura-shadow);
-  color: #ffffff;
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  overflow: hidden;
-}
-.st-aura-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(circle at 18% 12%, rgba(255, 255, 255, .32), transparent 52%);
-}
-.st-aura-tag {
-  position: relative;
-  font-size: .68rem;
-  font-weight: 700;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, .20);
-  color: #ffffff;
-}
 .st-hero-ring {
   position: relative;
-  width: clamp(78px, 16vw, 94px);
+  width: 46px;
+  border-radius: 50%;
+  background: var(--st-aura-bg);
+  color: white;
   aspect-ratio: 1;
   display: grid;
   place-items: center;
@@ -634,34 +584,9 @@
   transition: stroke-dasharray .35s cubic-bezier(.22, .85, .32, 1);
 }
 .st-hero-ring-label {
-  display: grid;
-  place-items: center;
-  line-height: 1.05;
-  text-align: center;
-}
-.st-hero-ring-label strong {
-  font-size: clamp(1.16rem, 3.4vw, 1.44rem);
-  font-weight: 760;
+  font-size: .78rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: #ffffff;
-}
-.st-hero-ring-label small {
-  font-size: .62em;
-  font-weight: 650;
-  color: rgba(255, 255, 255, .86);
-}
-.st-hero-ring-label span {
-  font-size: .68rem;
-  font-weight: 650;
-  color: rgba(255, 255, 255, .84);
-  margin-top: 2px;
-  font-variant-numeric: tabular-nums;
-}
-.st-aura-foot {
-  position: relative;
-  font-size: .72rem;
-  font-weight: 600;
-  color: rgba(255, 255, 255, .88);
 }
 
 /* Tactile Pill Switcher (List / Grid / Calendar) */
@@ -690,12 +615,12 @@
   place-items: center;
 }
 :root[data-style="studio"] .st-views button svg {width: 16px; height: 16px}
-:root[data-style="studio"] .st-views [aria-pressed="true"] {
+:root[data-style="studio"] .st-views :is([aria-pressed="true"], [aria-expanded="true"]) {
   background: var(--st-clay-strong);
   color: var(--ink);
   box-shadow: 0 3px 9px rgba(96, 88, 76, .16), inset 0 1px 0 rgba(255, 255, 255, .95);
 }
-:root[data-style="studio"][data-theme="dark"] .st-views [aria-pressed="true"] {
+:root[data-style="studio"][data-theme="dark"] .st-views :is([aria-pressed="true"], [aria-expanded="true"]) {
   background: var(--st-clay-strong);
   color: var(--ink);
   box-shadow: 0 3px 10px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 255, 255, .14);
@@ -837,7 +762,7 @@
 /* Tactile Clay Habit Cards (List & 2-Column Bento Grid) */
 .st-list {
   display: grid;
-  gap: 11px;
+  gap: 6px;
 }
 .st-habit {
   position: relative;
@@ -862,12 +787,12 @@
 .st-main {
   position: relative;
   width: 100%;
-  min-height: 74px;
+  min-height: 60px;
   display: grid;
   grid-template-columns: 46px minmax(0, 1fr) 44px;
   align-items: center;
   gap: 14px;
-  padding: 12px 15px;
+  padding: 6px 15px;
   text-align: left;
   color: var(--ink);
   border-radius: inherit;
@@ -975,7 +900,7 @@
 .st-habit[data-done="true"] .st-ring b {color: #ffffff}
 :root[data-style="studio"][data-theme="dark"] .st-habit[data-done="true"] .st-ring b {color: #0e1118}
 
-.st-habit:has(.st-step) .st-copy {padding-right: 80px}
+.st-list:not(.is-grid) .st-habit:has(.st-step) .st-copy {padding-right: 80px}
 .st-step {
   position: absolute;
   inset: 0 68px 0 auto;
@@ -1516,55 +1441,17 @@
    9. RESPONSIVE & REDUCED-EFFECTS POLISH
    ------------------------------------------------------------------------- */
 @media (max-width: 560px) {
-  .st-hero {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 12px;
-    padding: 16px;
-  }
-  .st-aura-card {
-    min-width: 112px;
-    padding: 10px 10px 11px;
-  }
-  .st-hero-ring {width: 72px}
   .st-main {
     gap: 11px;
-    padding: 11px 13px;
+    padding: 6px 13px;
   }
   .st-step {right: 64px}
-  .st-habit:has(.st-step) .st-copy {padding-right: 84px}
+  .st-list:not(.is-grid) .st-habit:has(.st-step) .st-copy {padding-right: 84px}
 }
 @media (max-width: 440px) {
-  .st-hero {
-    grid-template-columns: 1fr;
-  }
-  .st-hero-stage {
-    grid-template-columns: 1fr;
-    justify-items: stretch;
-    gap: 10px;
-    width: 100%;
-  }
-  .st-aura-card {
-    width: 100%;
-    min-width: 0;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto auto;
-    align-items: center;
-    justify-items: start;
-    gap: 4px 12px;
-    padding: 12px 16px;
-  }
-  .st-aura-tag {grid-column: 1; grid-row: 1}
-  .st-aura-foot {grid-column: 1; grid-row: 2}
-  .st-hero-ring {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    justify-self: end;
-    width: 68px;
-  }
-  .st-views {justify-self: center}
   .st-step {right: 62px; gap: 4px}
   :root[data-style="studio"] .st-step button {width: 31px; height: 31px; min-width: 31px; min-height: 31px}
-  .st-habit:has(.st-step) .st-copy {padding-right: 80px}
+  .st-list:not(.is-grid) .st-habit:has(.st-step) .st-copy {padding-right: 80px}
   .st-copy strong {font-size: .94rem}
 }
 

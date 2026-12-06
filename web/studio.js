@@ -23,7 +23,7 @@ function studioWeekStrip() {
       <span class="day-status" aria-hidden="true">${mark}</span></button>`;
   }).join('');
   const month = fmt(selected, {month: 'long', year: 'numeric'}).replace(' de ', ' ');
-  return `<section class="st-strip st-clay" aria-label="Semana atual">
+  return `<section id="st-diary-week" class="st-strip st-clay" aria-label="Semana atual">
     <div class="st-strip-head">
       <button type="button" class="st-month-btn" data-act="calendar" aria-label="Escolher data · ${esc(month)}">${icon('calendar')}<span>${esc(month[0].toUpperCase() + month.slice(1))}</span></button>
       <div class="st-strip-nav">${iconBtn('week:-7', 'Semana anterior', 'left')}${period.next > today ? '<button type="button" class="iconbtn" disabled aria-label="Próxima semana">' + icon('right') + '</button>' : iconBtn('week:7', 'Próxima semana', 'right')}</div>
@@ -76,16 +76,11 @@ function studioDiary(list) {
   const pct = list.length ? Math.round(100 * doneCount / list.length) : 0;
   const run = streak(data, today);
   const streakGlyph = typeof perfectDayIcon === 'function' ? perfectDayIcon() : 'flame';
-  const views = typeof layoutButtons === 'function'
-    ? layoutButtons('studioLayout', layout)
-    : `<button type="button" data-act="studioLayout:list" aria-label="Lista" aria-pressed="${layout === 'list'}" title="Lista">${icon('habits')}</button><button type="button" data-act="studioLayout:grid" aria-label="Grade" aria-pressed="${layout === 'grid'}" title="Grade">${icon('widget')}</button><button type="button" data-act="studioLayout:compact" aria-label="Compacto" aria-pressed="${layout === 'compact'}" title="Compacto">${icon('compact')}</button>`;
-
   const heading = current ? 'Hábitos de hoje' : 'Hábitos de ' + fmt(selected, {day: 'numeric', month: 'short'});
-  const editRoutineBtn = current && hasRoutine ? btn('routine', 'Editar rotina', 'text-button', 'pen') : '';
   const totalsBtn = list.some(correctable) ? btn('totals', 'Corrigir total', 'text-button', 'pen') : '';
   const body = list.length
     ? (typeof renderHabitCollection === 'function' ? renderHabitCollection(list, studioHabit, 'st-list', layout) : `<div class="st-list${layout === 'grid' ? ' is-grid' : layout === 'compact' ? ' is-compact' : ''}">${list.map(studioHabit).join('')}</div>`)
-    : `<div class="st-empty st-clay"><p>${restDay ? 'Nenhuma meta prevista para este dia.' : current ? 'Sua rotina está pronta para começar.' : 'Nenhum hábito registrado neste dia.'}</p>${current ? btn('pick', 'Adicionar hábito', 'primary st-cta', 'plus') : ''}</div>`;
+    : `<div class="st-empty st-clay"><p>${restDay ? 'Nenhuma meta prevista para este dia.' : current ? 'Sua rotina está pronta para começar.' : 'Nenhum hábito registrado neste dia.'}</p></div>`;
 
   return `<section class="st-diary">
     <header class="st-hero st-clay">
@@ -97,37 +92,25 @@ function studioDiary(list) {
         </div>
         <h1 tabindex="-1">${current ? esc(fullGreeting) : shortDate(selected)}</h1>
         ${current && mantra ? `<p class="space-mantra">${esc(mantra)}</p>` : ''}
-        <p class="st-hero-sub">${list.length
-          ? (doneCount === list.length ? 'Todas as metas de hoje foram concluídas.' : `${doneCount} de ${list.length} ${list.length === 1 ? 'hábito concluído' : 'hábitos concluídos'}`)
-          : restDay ? 'Descanso programado.' : 'Comece adicionando seus hábitos diários.'}</p>
-        <div class="st-hero-actions">
-          ${current ? btn('pick', 'Adicionar', 'primary st-cta', 'plus') : btn('day:' + today, 'Voltar para hoje', 'primary st-cta', 'calendar')}
-          ${current && list.length ? btn('voice', 'Falar', 'secondary st-pill-btn', 'mic') : ''}
-          ${hasRoutine ? btn('routine', 'Rotina', 'secondary st-pill-btn', 'journal') : ''}
-        </div>
       </div>
-      <div class="st-hero-stage">
-        <div class="st-aura-card" aria-label="Progresso diário: ${pct}% (${doneCount} de ${list.length})">
-          <span class="st-aura-tag">${current ? 'Hoje' : 'Resumo'}</span>
-          <div class="st-hero-ring">
-            <svg viewBox="0 0 96 96" aria-hidden="true">
-              <circle class="st-hero-track" cx="48" cy="48" r="39"/>
-              ${pct > 0 ? `<circle class="st-hero-arc" cx="48" cy="48" r="39" pathLength="100" stroke-dasharray="${pct} 100"/>` : ''}
-            </svg>
-            <div class="st-hero-ring-label">
-              <strong>${pct}<small>%</small></strong>
-              <span>${doneCount}/${list.length}</span>
-            </div>
-          </div>
-          <small class="st-aura-foot">${doneCount === list.length && list.length ? 'Dia completo' : 'Meta diária'}</small>
-        </div>
-        <div class="st-views" role="group" aria-label="Modo de visualização">
-          ${views}
-          ${iconBtn('calendar', 'Escolher dia', 'calendar')}
-        </div>
+      <div class="st-hero-ring" role="img" aria-label="Progresso diário: ${pct}%">
+        <svg viewBox="0 0 96 96" aria-hidden="true"><circle class="st-hero-track" cx="48" cy="48" r="39"/>
+          ${pct > 0 ? `<circle class="st-hero-arc" cx="48" cy="48" r="39" pathLength="100" stroke-dasharray="${pct} 100"/>` : ''}</svg>
+        <strong class="st-hero-ring-label">${pct}%</strong>
       </div>
     </header>
-    ${studioWeekStrip()}
+    <div class="diary-tools">
+      <div class="diary-shortcuts">
+        ${hasRoutine ? btn('routine', 'Rotina', 'secondary st-pill-btn', 'journal') : ''}
+        ${current && list.length ? btn('voice', 'Falar', 'secondary st-pill-btn', 'mic') : ''}
+        ${!current ? btn('day:' + today, 'Hoje', 'secondary st-pill-btn', 'calendar') : ''}
+      </div>
+      <div class="st-views" role="group" aria-label="Visualização do diário">
+        ${layoutButtons('studioLayout', layout)}
+        <button type="button" data-act="diaryWeek" aria-label="Calendário" title="Calendário" aria-expanded="${calendarOpen}" aria-controls="st-diary-week">${icon('calendar')}</button>
+      </div>
+    </div>
+    ${calendarOpen ? studioWeekStrip() : ''}
     <div class="st-agenda">
       <h2>${heading}</h2>
       <span class="st-count-pill" aria-label="Hábitos concluídos">${doneCount}/${list.length}</span>
@@ -135,7 +118,7 @@ function studioDiary(list) {
     </div>
     ${typeof periodFilterBar === 'function' ? periodFilterBar(list) : ''}
     ${body}
-    ${(editRoutineBtn || totalsBtn) ? `<div class="st-footer">${editRoutineBtn}${totalsBtn}</div>` : ''}
+    ${totalsBtn}
   </section>`;
 }
 
