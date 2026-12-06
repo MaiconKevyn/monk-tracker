@@ -148,11 +148,16 @@
     const duration = parseFloat(styles.getPropertyValue('--motion-' + kind));
     if (!Number.isFinite(duration) || duration <= 0) return;
     const curve = styles.getPropertyValue('--motion-curve').trim() || 'ease-out';
-    const first = kind === 'enter' ? {transform: 'translateY(4px)', opacity: 0.72} : {opacity: 0.92};
+    const tall = kind === 'enter' && element.scrollHeight > window.innerHeight * 1.6;
+    const first = kind === 'enter'
+      ? (tall ? {opacity: 0.84} : {transform: 'translateY(4px)', opacity: 0.72})
+      : {opacity: 0.92};
     if (kind === 'complete') {
       first.transform = styles.getPropertyValue('--motion-confirm-from').trim() || 'scale(.94)';
     }
-    const last = kind === 'enter' ? {transform: 'none', opacity: 1} : {transform: 'none', opacity: 1};
+    const last = kind === 'enter'
+      ? (tall ? {opacity: 1} : {transform: 'none', opacity: 1})
+      : {transform: 'none', opacity: 1};
     activeMotions.get(element)?.cancel();
     const animation = element.animate([first, last], {duration, easing: curve});
     activeMotions.set(element, animation);

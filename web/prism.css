@@ -114,3 +114,10 @@
   width: 12px;
 }
 :root[data-style="prism"] .stats-view .history-cell.rest {border-style:dashed;border-color:var(--edge)}
+:root[data-style="prism"] .stats-view .heat-cell {fill:transparent;stroke:var(--muted);stroke-width:1.2}
+:root[data-style="prism"] .stats-view .heat-cell.done {fill:var(--mark);stroke:var(--mark)}
+:root[data-style="prism"] .stats-view .heat-cell.partial {fill:transparent;stroke:var(--mark)}
+:root[data-style="prism"] .stats-view .heat-partial {fill:var(--mark)}
+:root[data-style="prism"] .stats-view .heat-cell.inactive {fill:transparent;stroke:var(--edge);stroke-dasharray:1.5 2}
+:root[data-style="prism"] .stats-view .heat-cell.rest {fill:transparent;stroke:var(--edge);stroke-dasharray:3 2}
+:root[data-style="prism"] .stats-view .heat-cell.future {fill:transparent;stroke:var(--muted);stroke-dasharray:3 2;opacity:.55}

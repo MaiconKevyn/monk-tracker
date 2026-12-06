@@ -83,13 +83,25 @@
     const n = Object.values(map).reduce((max, r) => Math.max(max, r.n), 0) + 1;
     return merge(map, { [key]: { n, device, value } });
   }
+  const cache = new WeakMap();
+  function cached(map, key, compute) {
+    if (!map || typeof map !== 'object') return compute();
+    let store = cache.get(map);
+    if (!store) cache.set(map, store = new Map());
+    if (store.has(key)) return store.get(key);
+    const value = compute();
+    store.set(key, value);
+    return value;
+  }
   function day(date = new Date()) {
     return [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-');
   }
+  function dayOfWeek(d) {
+    return new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10))).getUTCDay();
+  }
   function offset(d, delta) {
-    const date = new Date(d + 'T12:00:00');
-    date.setDate(date.getDate() + delta);
-    return day(date);
+    const date = new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10) + delta));
+    return date.getUTCFullYear() + '-' + String(date.getUTCMonth()+1).padStart(2,'0') + '-' + String(date.getUTCDate()).padStart(2,'0');
   }
   function contributions(map,id,date,unit) {
     const found=Object.create(null);
@@ -162,30 +174,34 @@
     return !habit.weekdays || habit.weekdays.includes(weekday);
   }
   function routine(map, date) {
-    const definitions = new Map();
-    const voices = new Map(), definitionKeys = [];
-    const suffix = '/' + date;
-    for (const key of Object.keys(map)) {
-      if (key.startsWith('habit/')) definitionKeys.push(key);
-      else if (key.startsWith('voice/') && key.endsWith(suffix)) {
-        indexVoice(voices, key.split('/')[1], map[key].value);
+    return cached(map, 'routine:' + date, () => {
+      const definitions = new Map();
+      const voices = new Map(), definitionKeys = [];
+      const suffix = '/' + date;
+      for (const key of Object.keys(map)) {
+        if (key.startsWith('habit/')) definitionKeys.push(key);
+        else if (key.startsWith('voice/') && key.endsWith(suffix)) {
+          indexVoice(voices, key.split('/')[1], map[key].value);
+        }
       }
-    }
-    for (const key of definitionKeys.sort()) {
-      const [,id,start] = key.split('/');
-      if (start <= date) definitions.set(id, map[key].value);
-    }
-    const ranks = new Map((map.routineOrder?.value || []).map((id, i) => [id, i]));
-    return [...definitions].filter(([,h]) => h).map(([id,h]) => ({
-      ...h, id, total: dailyTotal(map,id,date,h,voices)
-    })).sort((a,b) => (ranks.get(a.id) ?? Infinity) - (ranks.get(b.id) ?? Infinity) || a.name.localeCompare(b.name,'pt-BR'));
+      for (const key of definitionKeys.sort()) {
+        const [,id,start] = key.split('/');
+        if (start <= date) definitions.set(id, map[key].value);
+      }
+      const ranks = new Map((map.routineOrder?.value || []).map((id, i) => [id, i]));
+      return [...definitions].filter(([,h]) => h).map(([id,h]) => ({
+        ...h, id, total: dailyTotal(map,id,date,h,voices)
+      })).sort((a,b) => (ranks.get(a.id) ?? Infinity) - (ranks.get(b.id) ?? Infinity) || a.name.localeCompare(b.name,'pt-BR'));
+    });
   }
   function habits(map, date) {
-    const weekday = new Date(date + 'T12:00:00').getDay();
-    return routine(map, date).filter(h => scheduled(h, weekday));
+    return cached(map, 'habits:' + date, () => {
+      const weekday = dayOfWeek(date);
+      return routine(map, date).filter(h => scheduled(h, weekday));
+    });
   }
   function weekStart(date, startDay = 1) {
-    const weekday = new Date(date + 'T12:00:00').getDay();
+    const weekday = dayOfWeek(date);
     return offset(date, startDay === 0 ? -weekday : -((weekday + 6) % 7));
   }
   function historyPeriod(date, mode, startDay = 1) {
@@ -207,117 +223,125 @@
     };
   }
   function habitHistory(map, period, today, withDetails = false) {
-    const dates = [];
-    for (let d = period.start; d <= period.end; d = offset(d, 1)) dates.push(d);
-    const active = new Map(), changes = new Map(), voices = new Map(), rows = new Map();
-    // Only scan the journal once. Keep the last definition before the period
-    // and apply later changes on the day they actually took effect.
-    for (const [key, record] of Object.entries(map)) {
-      const [kind, id, date] = key.split('/');
-      if (!date || date > period.end || date > today) continue;
-      if (kind === 'habit' && date < period.start) {
-        if (!active.has(id) || active.get(id).date < date) active.set(id, {date, habit:record.value});
-      } else if (date >= period.start && kind === 'habit') {
-        if (!changes.has(date)) changes.set(date, []);
-        changes.get(date).push([id, {date, habit:record.value}]);
-      } else if (kind === 'voice' && date >= period.start) {
-        if (!voices.has(date)) voices.set(date, new Map());
-        indexVoice(voices.get(date), id, record.value);
-      }
-    }
-    dates.forEach((date, index) => {
-      if (date > today) return;
-      for (const [id, version] of changes.get(date) || []) active.set(id, version);
-      const weekday = new Date(date + 'T12:00:00').getDay();
-      for (const [id, {habit}] of active) {
-        if (!habit) continue;
-        if (!rows.has(id)) rows.set(id, {id, days: dates.map(d => d > today ? 'future' : 'inactive'), done:0, eligible:0});
-        const row = rows.get(id);
-        row.name = habit.name;
-        row.type = habit.type;
-        row.icon = habit.icon;
-        row.appearance = habit.appearance;
-        if (withDetails) row.details ??= Array(dates.length).fill(null);
-        if (!scheduled(habit, weekday)) {
-          row.days[index] = 'rest';
-          continue;
+    const key = 'hist:' + period.start + ':' + period.end + ':' + today + ':' + (withDetails ? 1 : 0);
+    return cached(map, key, () => {
+      const dates = [];
+      for (let d = period.start; d <= period.end; d = offset(d, 1)) dates.push(d);
+      const active = new Map(), changes = new Map(), voices = new Map(), rows = new Map();
+      // Only scan the journal once. Keep the last definition before the period
+      // and apply later changes on the day they actually took effect.
+      for (const [entryKey, record] of Object.entries(map)) {
+        const [kind, id, date] = entryKey.split('/');
+        if (!date || date > period.end || date > today) continue;
+        if (kind === 'habit' && date < period.start) {
+          if (!active.has(id) || active.get(id).date < date) active.set(id, {date, habit:record.value});
+        } else if (date >= period.start && kind === 'habit') {
+          if (!changes.has(date)) changes.set(date, []);
+          changes.get(date).push([id, {date, habit:record.value}]);
+        } else if (kind === 'voice' && date >= period.start) {
+          if (!voices.has(date)) voices.set(date, new Map());
+          indexVoice(voices.get(date), id, record.value);
         }
-        const total = dailyTotal(map, id, date, habit, voices.get(date));
-        if (withDetails) {
-          row.details[index] = {total, goal:habit.goal, unit:habit.unit, type:habit.type};
-        }
-        row.days[index] = total >= habit.goal ? 'done' : total > 0 ? 'partial' : 'empty';
-        row.eligible++;
-        if (total >= habit.goal) row.done++;
       }
-    });
-    // Upcoming days are predictions from the latest known definition.
-    for (const row of rows.values()) {
-      const h = active.get(row.id)?.habit;
-      if (!h?.weekdays) continue;
-      dates.forEach((date, i) => {
-        if (date > today && !scheduled(h, new Date(date + 'T12:00:00').getDay())) row.days[i] = 'rest';
+      dates.forEach((date, index) => {
+        if (date > today) return;
+        for (const [id, version] of changes.get(date) || []) active.set(id, version);
+        const weekday = dayOfWeek(date);
+        for (const [id, {habit}] of active) {
+          if (!habit) continue;
+          if (!rows.has(id)) rows.set(id, {id, days: dates.map(d => d > today ? 'future' : 'inactive'), done:0, eligible:0});
+          const row = rows.get(id);
+          row.name = habit.name;
+          row.type = habit.type;
+          row.icon = habit.icon;
+          row.appearance = habit.appearance;
+          if (withDetails) row.details ??= Array(dates.length).fill(null);
+          if (!scheduled(habit, weekday)) {
+            row.days[index] = 'rest';
+            continue;
+          }
+          const total = dailyTotal(map, id, date, habit, voices.get(date));
+          if (withDetails) {
+            row.details[index] = {total, goal:habit.goal, unit:habit.unit, type:habit.type};
+          }
+          row.days[index] = total >= habit.goal ? 'done' : total > 0 ? 'partial' : 'empty';
+          row.eligible++;
+          if (total >= habit.goal) row.done++;
+        }
       });
-    }
-    return {dates, rows:[...rows.values()].sort((a,b) => a.name.localeCompare(b.name,'pt-BR'))};
+      // Upcoming days are predictions from the latest known definition.
+      for (const row of rows.values()) {
+        const h = active.get(row.id)?.habit;
+        if (!h?.weekdays) continue;
+        dates.forEach((date, i) => {
+          if (date > today && !scheduled(h, dayOfWeek(date))) row.days[i] = 'rest';
+        });
+      }
+      return {dates, rows:[...rows.values()].sort((a,b) => a.name.localeCompare(b.name,'pt-BR'))};
+    });
   }
   function weekReport(map, period, today, withDetails = false) {
-    const {rows, dates} = habitHistory(map, period, today, withDetails);
-    const eligible = rows.reduce((sum, row) => sum + row.eligible, 0);
-    const done = rows.reduce((sum, row) => sum + row.done, 0);
-    const perfect = dates.map((date, i) => {
-      const active = rows.filter(row => row.days[i] !== 'inactive' && row.days[i] !== 'future' && row.days[i] !== 'rest');
-      return active.length > 0 && active.every(row => row.days[i] === 'done');
+    const key = 'week:' + period.start + ':' + period.end + ':' + today + ':' + (withDetails ? 1 : 0);
+    return cached(map, key, () => {
+      const {rows, dates} = habitHistory(map, period, today, withDetails);
+      const eligible = rows.reduce((sum, row) => sum + row.eligible, 0);
+      const done = rows.reduce((sum, row) => sum + row.done, 0);
+      const perfect = dates.map((date, i) => {
+        const active = rows.filter(row => row.days[i] !== 'inactive' && row.days[i] !== 'future' && row.days[i] !== 'rest');
+        return active.length > 0 && active.every(row => row.days[i] === 'done');
+      });
+      return {dates, rows, done, eligible, perfect, percent:eligible ? Math.round(100 * done / eligible) : null};
     });
-    return {dates, rows, done, eligible, perfect, percent:eligible ? Math.round(100 * done / eligible) : null};
   }
   function overallStats(map, today) {
-    const events = new Map();
-    for (const [key, record] of Object.entries(map)) {
-      const [kind, id, date] = key.split('/');
-      if (!date || date > today) continue;
-      if (!events.has(date)) events.set(date, {definitions: [], voices: new Map(), loggedIds: new Set()});
-      const event = events.get(date);
-      if (kind === 'habit') event.definitions.push([id, record.value]);
-      else {
-        if (kind === 'voice') indexVoice(event.voices, id, record.value);
-        event.loggedIds.add(kind === 'voice' ? record.value.id : id);
+    return cached(map, 'overall:' + today, () => {
+      const events = new Map();
+      for (const [key, record] of Object.entries(map)) {
+        const [kind, id, date] = key.split('/');
+        if (!date || date > today) continue;
+        if (!events.has(date)) events.set(date, {definitions: [], voices: new Map(), loggedIds: new Set()});
+        const event = events.get(date);
+        if (kind === 'habit') event.definitions.push([id, record.value]);
+        else {
+          if (kind === 'voice') indexVoice(event.voices, id, record.value);
+          event.loggedIds.add(kind === 'voice' ? record.value.id : id);
+        }
       }
-    }
-    const active = new Map();
-    const dates = [...events.keys()].sort();
-    let done = 0, eligible = 0, current = 0, best = 0;
-    dates.forEach((date, i) => {
-      const event = events.get(date);
-      for (const [id, habit] of event.definitions) {
-        if (habit) active.set(id, habit);
-        else active.delete(id);
-      }
-      if (!active.size) { current = 0; return; }
-      const due = Array(7).fill(0);
-      for (const habit of active.values()) {
-        for (let d = 0; d < 7; d++) if (scheduled(habit, d)) due[d]++;
-      }
-      const weekday = new Date(date + 'T12:00:00').getDay();
-      let finished = 0;
-      for (const id of event.loggedIds) {
-        const h = active.get(id);
-        if (h && scheduled(h, weekday) && dailyTotal(map, id, date, h, event.voices) >= h.goal) finished++;
-      }
-      done += finished;
-      const next = dates[i + 1] || offset(today, 1);
-      const span = Math.round((Date.parse(next) - Date.parse(date)) / 86400000);
-      eligible += Math.floor(span / 7) * due.reduce((sum, n) => sum + n, 0);
-      for (let d = 0; d < span % 7; d++) eligible += due[(weekday + d) % 7];
-      if (due[weekday] > 0) {
-        if (finished === due[weekday]) best = Math.max(best, ++current);
-        else if (date < today) current = 0;
-      }
-      // Between journal events there are no completions. Only planned days break a run.
-      const gap = span - (dates[i + 1] ? 0 : 1);
-      for (let d = 1; d < Math.min(gap, 8); d++) if (due[(weekday + d) % 7]) current = 0;
+      const active = new Map();
+      const dates = [...events.keys()].sort();
+      let done = 0, eligible = 0, current = 0, best = 0;
+      dates.forEach((date, i) => {
+        const event = events.get(date);
+        for (const [id, habit] of event.definitions) {
+          if (habit) active.set(id, habit);
+          else active.delete(id);
+        }
+        if (!active.size) { current = 0; return; }
+        const due = Array(7).fill(0);
+        for (const habit of active.values()) {
+          for (let d = 0; d < 7; d++) if (scheduled(habit, d)) due[d]++;
+        }
+        const weekday = dayOfWeek(date);
+        let finished = 0;
+        for (const id of event.loggedIds) {
+          const h = active.get(id);
+          if (h && scheduled(h, weekday) && dailyTotal(map, id, date, h, event.voices) >= h.goal) finished++;
+        }
+        done += finished;
+        const next = dates[i + 1] || offset(today, 1);
+        const span = Math.round((Date.parse(next) - Date.parse(date)) / 86400000);
+        eligible += Math.floor(span / 7) * due.reduce((sum, n) => sum + n, 0);
+        for (let d = 0; d < span % 7; d++) eligible += due[(weekday + d) % 7];
+        if (due[weekday] > 0) {
+          if (finished === due[weekday]) best = Math.max(best, ++current);
+          else if (date < today) current = 0;
+        }
+        // Between journal events there are no completions. Only planned days break a run.
+        const gap = span - (dates[i + 1] ? 0 : 1);
+        for (let d = 1; d < Math.min(gap, 8); d++) if (due[(weekday + d) % 7]) current = 0;
+      });
+      return {done, eligible, current, best};
     });
-    return {done, eligible, current, best};
   }
   function streak(map, date) {
     return overallStats(map, date).current;

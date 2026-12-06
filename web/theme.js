@@ -58,6 +58,12 @@
     if (accentLabel && checkedAccent) accentLabel.textContent = checkedAccent.getAttribute('aria-label') || 'Do tema';
   }
 
+  function syncThemeSheets(activeStyle) {
+    for (const link of document.querySelectorAll('link[data-theme-sheet]')) {
+      if (link.sheet) link.sheet.disabled = link.dataset.themeSheet !== activeStyle;
+    }
+  }
+
   function apply() {
     let style = localStorage.getItem(styleKey);
     if (style === 'aurora') {
@@ -77,6 +83,7 @@
     else delete root.dataset.accent;
     if (document.readyState === 'loading') return;
 
+    syncThemeSheets(root.dataset.style);
     const computed = getComputedStyle(root);
     const paper = computed.getPropertyValue('--paper').trim();
     const surface = computed.getPropertyValue('--surface').trim();
@@ -151,5 +158,6 @@
     });
     apply();
   });
+  window.addEventListener('load', () => syncThemeSheets(document.documentElement.dataset.style), {once: true});
   system.addEventListener('change', apply);
 })();

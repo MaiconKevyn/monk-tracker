@@ -410,7 +410,8 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 .stats-list progress::-webkit-progress-bar {background:var(--rule)}
 .stats-list progress::-webkit-progress-value {background:var(--card-tone)}
 .stats-list progress::-moz-progress-bar {background:var(--card-tone)}
-.stats-card {--mark:var(--card-tone)}
+.stats-card {--mark:var(--card-tone);contain:layout style}
+.stats-list li,.stats-metrics div,.mw-row {contain:layout style}
 .stats-card .history-card-head {margin-bottom:12px}
 .stats-card .history-card-head h2 {font-size:1rem}
 .stats-card .history-card-head small {white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -427,11 +428,21 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 .stats-note {margin:.5rem 0 1rem}
 .stats-range {display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:1rem}
 .stats-range + .stats-note {margin-top:0}
-.stats-map {display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
+.stats-map {display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:stretch;content-visibility:auto;contain-intrinsic-size:auto 112px}
+.history-strip {content-visibility:auto;contain-intrinsic-size:auto 24px}
 .map-labels,.heat-grid {display:grid;grid-template-rows:repeat(7,minmax(0,1fr));gap:3px}
 .map-labels {align-items:center;line-height:1}
 .heat-grid {grid-auto-flow:column;grid-template-columns:repeat(12,minmax(0,1fr))}
 .heat-grid .history-cell {height:13px}
+.heat-svg {display:block;width:100%;height:auto}
+.heat-cell {fill:var(--sidebar);stroke:var(--rule);stroke-width:1.2}
+.heat-cell.done {fill:var(--mark);stroke:var(--mark)}
+.heat-cell.partial {fill:transparent;stroke:var(--muted)}
+.heat-partial {fill:var(--mark)}
+.heat-cell.inactive {fill:none;stroke:none}
+.heat-slash {stroke:var(--muted);stroke-width:1.4;stroke-linecap:round}
+.heat-cell.rest {fill:transparent;stroke:var(--muted);stroke-dasharray:1.5 2;opacity:.65}
+.heat-cell.future {fill:transparent;stroke:var(--muted);stroke-dasharray:3 2;opacity:.55}
 @media(min-width:800px) {
   .stats-today {display:grid;grid-template-columns:minmax(14rem,.8fr) minmax(0,1.2fr);gap:2rem;align-items:start}
   .stats-metrics {grid-template-columns:repeat(4,minmax(0,1fr))}

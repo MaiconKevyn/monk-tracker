@@ -34,6 +34,7 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final ExecutorService voiceWorker = Executors.newSingleThreadExecutor();
+    private final ExecutorService widgetWorker = Executors.newSingleThreadExecutor();
     private PermissionRequest microphoneRequest;
     private String pendingNativeSpeechId;
     private SpeechRecognizer speechRecognizer;
@@ -93,6 +94,7 @@ public class MainActivity extends Activity {
         quickRequested = state == null ? VoiceWidget.isVoiceIntent(this, getIntent()) : state.getBoolean("quickRequested");
         frame = new FrameLayout(this);
         web = new WebView(this);
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         if (isEmulator()) {
             web.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
         }
@@ -446,6 +448,13 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void runWidgetTask(Runnable task) {
+        if (widgetWorker.isShutdown()) return;
+        try {
+            widgetWorker.execute(task);
+        } catch (RejectedExecutionException ignored) { }
+    }
+
     private class Bridge {
         @JavascriptInterface public String widgetTaps() { return WidgetStore.pending(MainActivity.this); }
         @JavascriptInterface public String widgetRecovery() { return WidgetStore.recovery(MainActivity.this); }
@@ -453,7 +462,8 @@ public class MainActivity extends Activity {
             WidgetStore.confirmRecovery(MainActivity.this, observed);
         }
         @JavascriptInterface public void widgetSnapshots(String diary, String water, String rings, String accepted, String records) {
-            WidgetStore.publish(MainActivity.this, diary, water, rings, accepted, records);
+            android.content.Context app = getApplicationContext();
+            runWidgetTask(() -> WidgetStore.publish(app, diary, water, rings, accepted, records));
         }
         @JavascriptInterface public boolean canPinWidget() {
             AppWidgetManager awm = getSystemService(AppWidgetManager.class);
@@ -471,12 +481,15 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void widgetTheme(String style, String mode, boolean dark, String surface, String accent, String ink) {
-            if (!WidgetTheme.save(MainActivity.this, style, mode, dark, surface, accent, ink)) return;
-            WaterWidget.refresh(MainActivity.this);
-            QuickHabitWidget.refresh(MainActivity.this);
-            HabitRingsWidget.refresh(MainActivity.this);
-            DiaryWidget.refresh(MainActivity.this);
-            VoiceWidget.refresh(MainActivity.this);
+            android.content.Context app = getApplicationContext();
+            runWidgetTask(() -> {
+                if (!WidgetTheme.save(app, style, mode, dark, surface, accent, ink)) return;
+                WaterWidget.refresh(app);
+                QuickHabitWidget.refresh(app);
+                HabitRingsWidget.refresh(app);
+                DiaryWidget.refresh(app);
+                VoiceWidget.refresh(app);
+            });
         }
         @JavascriptInterface public boolean canPlayFeedback() {
             AudioManager audio = getSystemService(AudioManager.class);
@@ -577,6 +590,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         worker.shutdownNow();
         voiceWorker.shutdownNow();
+        widgetWorker.shutdown();
         releaseRecognizer();
         if (spokenReply != null) spokenReply.close();
         web.removeJavascriptInterface("AndroidRetiro");

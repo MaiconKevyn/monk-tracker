@@ -225,11 +225,20 @@
    ------------------------------------------------------------------------- */
 :root[data-style="studio"] body {
   position: relative;
-  background: var(--paper);
-  background-image: var(--st-bg);
-  background-attachment: fixed;
+  isolation: isolate;
+  background: transparent;
   color: var(--ink);
   font-family: var(--display);
+}
+:root[data-style="studio"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  contain: strict;
+  background-color: var(--paper);
+  background-image: var(--st-bg);
 }
 :root[data-style="studio"] main {
   position: relative;
@@ -1347,7 +1356,6 @@
 :root[data-style="studio"] .stats-view .history-cell.done {
   background: var(--st-tone, var(--accent));
   border-color: transparent;
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--st-tone, var(--accent)) 36%, transparent);
 }
 :root[data-style="studio"] .stats-view .history-cell.partial {
   border-color: color-mix(in srgb, var(--st-tone, var(--accent)) 60%, var(--st-clay-edge));
@@ -1366,6 +1374,40 @@
 :root[data-style="studio"] .history-legend .history-cell {
   width: 12px;
   height: 12px;
+}
+:root[data-style="studio"] .stats-view .heat-cell {
+  fill: var(--st-well-bg);
+  stroke: var(--st-clay-edge);
+  stroke-width: 1.2;
+}
+:root[data-style="studio"] .stats-view .heat-cell.done {
+  fill: var(--st-tone, var(--accent));
+  stroke: none;
+}
+:root[data-style="studio"] .stats-view .heat-cell.partial {
+  fill: var(--st-well-bg);
+  stroke: color-mix(in srgb, var(--st-tone, var(--accent)) 60%, var(--st-clay-edge));
+}
+:root[data-style="studio"] .stats-view .heat-partial {
+  fill: var(--st-tone, var(--accent));
+}
+:root[data-style="studio"] .stats-view .heat-cell.inactive {
+  fill: var(--st-well-bg);
+  stroke: var(--muted);
+  stroke-dasharray: 3 2;
+  opacity: .50;
+}
+:root[data-style="studio"] .stats-view .heat-cell.rest {
+  fill: transparent;
+  stroke: var(--muted);
+  stroke-dasharray: 1.5 2;
+  opacity: .65;
+}
+:root[data-style="studio"] .stats-view .heat-cell.future {
+  fill: transparent;
+  stroke: var(--muted);
+  stroke-dasharray: 1.5 2;
+  opacity: .40;
 }
 
 /* -------------------------------------------------------------------------
@@ -1533,4 +1575,19 @@
 :root[data-style="studio"][data-effects="off"] .st-habit:hover,
 :root[data-style="studio"][data-effects="off"] .primary:hover {
   transform: none;
+}
+
+/* Mobile WebView GPU budget: streamline multi-layer shadows and SVG filters while scrolling. */
+:root[data-platform="android"][data-style="studio"] .st-clay,
+:root[data-platform="android"][data-style="studio"] :is(.option-card, .stats-card, .stats-list li, .stats-metrics div, .stats-figure, .config, .stats-empty, .history-mode),
+:root[data-platform="android"][data-style="studio"] .st-week .mw-row {
+  box-shadow: 0 8px 18px rgba(108, 100, 86, .09), inset 0 1px 0 rgba(255, 255, 255, .94);
+}
+:root[data-platform="android"][data-style="studio"][data-theme="dark"] .st-clay,
+:root[data-platform="android"][data-style="studio"][data-theme="dark"] :is(.option-card, .stats-card, .stats-list li, .stats-metrics div, .stats-figure, .config, .stats-empty, .history-mode),
+:root[data-platform="android"][data-style="studio"][data-theme="dark"] .st-week .mw-row {
+  box-shadow: 0 10px 22px rgba(0, 0, 0, .40), inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+:root[data-platform="android"][data-style="studio"] .st-hero-arc {
+  filter: none;
 }

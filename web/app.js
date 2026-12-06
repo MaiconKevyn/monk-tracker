@@ -3,7 +3,23 @@ const $ = s => document.querySelector(s);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const numberFormat = new Intl.NumberFormat('pt-BR', {maximumFractionDigits: 3});
 const number = v => numberFormat.format(v);
-const fmt = (d, options) => new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', options);
+const dateFormatters = new Map();
+const formattedDates = new Map();
+function fmt(d, options) {
+  const optKey = JSON.stringify(options || {});
+  const cacheKey = d + '|' + optKey;
+  const hit = formattedDates.get(cacheKey);
+  if (hit !== undefined) return hit;
+  let formatter = dateFormatters.get(optKey);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('pt-BR', {...options, timeZone: 'UTC'});
+    dateFormatters.set(optKey, formatter);
+  }
+  const value = formatter.format(new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10), 12)));
+  if (formattedDates.size > 600) formattedDates.clear();
+  formattedDates.set(cacheKey, value);
+  return value;
+}
 const {merge, change, day, offset, habits, streak} = Retiro;
 
 const presets = [
@@ -622,7 +638,16 @@ const historyLabels = {
 };
 
 const shortDateFormat = new Intl.DateTimeFormat('pt-BR', {day:'numeric', month:'short', timeZone:'UTC'});
-const shortDate = d => shortDateFormat.format(new Date(d + 'T12:00:00Z')).replace(' de ', ' ').replace('.', '');
+const shortDateCache = new Map();
+const shortDate = d => {
+  let hit = shortDateCache.get(d);
+  if (hit === undefined) {
+    hit = shortDateFormat.format(new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10), 12))).replace(' de ', ' ').replace('.', '');
+    if (shortDateCache.size > 600) shortDateCache.clear();
+    shortDateCache.set(d, hit);
+  }
+  return hit;
+};
 const weekdays = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 
 function todayRing(list) {
@@ -671,21 +696,49 @@ function periodControl(period, title) {
     <button type="button" class="iconbtn" data-act="historyStep:next" aria-label="Próximo período" ${period.next > today ? 'disabled' : ''}>${icon('right')}</button></div>`;
 }
 
+function heatSvg(row, circular) {
+  const rx = circular ? 7 : 2;
+  const shapes = [];
+  for (let i = 0; i < row.days.length; i++) {
+    const state = row.days[i];
+    const col = Math.floor(i / 7);
+    const r = i % 7;
+    const x = col * 24 + 5;
+    const y = r * 18 + 2;
+    shapes.push(`<rect x="${x}" y="${y}" width="14" height="14" rx="${rx}" class="heat-cell ${state}"/>`);
+    if (state === 'partial') {
+      shapes.push(circular
+        ? `<path class="heat-partial" d="M${x + 7} ${y}A7 7 0 0 0 ${x + 7} ${y + 14}Z"/>`
+        : `<path class="heat-partial" d="M${x} ${y + 2}A2 2 0 0 1 ${x + 2} ${y}H${x + 12}L${x} ${y + 12}Z"/>`);
+    } else if (state === 'inactive' && !circular) {
+      shapes.push(`<line x1="${x + 2}" y1="${y + 12}" x2="${x + 12}" y2="${y + 2}" class="heat-slash"/>`);
+    }
+  }
+  const summary = `${esc(row.name)}: ${row.done} de ${row.eligible} dias com meta atingida nas últimas 12 semanas`;
+  return `<svg class="heat-svg" viewBox="0 0 288 126" role="img" aria-label="${summary}">${shapes.join('')}</svg>`;
+}
+
 function historyCards(period, layout) {
   const {dates, rows} = Retiro.habitHistory(data, period, today);
   if (!rows.length) return '<p class="empty">Nenhum hábito ativo neste período.</p>';
   const states = new Set();
   const labels = orderedWeekdays().map(d => '<span>' + d + '</span>').join('');
-  const dateLabels = dates.map(shortDate);
+  const circular = ['prism', 'glass', 'studio'].includes(document.documentElement.dataset.style);
+  const dateLabels = layout === 'heat' ? null : dates.map(shortDate);
   const cards = rows.map(row => {
-    const cells = row.days.map((state, i) => {
-      states.add(state);
-      const label = dateLabels[i] + ' · ' + historyLabels[state];
-      return `<span class="history-cell ${state}" role="img" aria-label="${label}" title="${label}">${layout === 'week' && state === 'done' ? icon('check') : ''}</span>`;
-    }).join('');
+    let chart;
+    if (layout === 'heat') {
+      for (const state of row.days) states.add(state);
+      chart = `<div class="stats-map"><div class="map-labels" aria-hidden="true">${labels}</div>${heatSvg(row, circular)}</div>`;
+    } else {
+      const cells = row.days.map((state, i) => {
+        states.add(state);
+        const label = dateLabels[i] + ' · ' + historyLabels[state];
+        return `<span class="history-cell ${state}" role="img" aria-label="${label}" title="${label}">${layout === 'week' && state === 'done' ? icon('check') : ''}</span>`;
+      }).join('');
+      chart = (layout === 'week' ? `<div class="week-labels" aria-hidden="true">${labels}</div>` : '') + `<div class="history-strip">${cells}</div>`;
+    }
     const cat = symbol(row);
-    const chart = layout === 'heat' ? `<div class="stats-map"><div class="map-labels" aria-hidden="true">${labels}</div><div class="heat-grid">${cells}</div></div>`
-      : (layout === 'week' ? `<div class="week-labels" aria-hidden="true">${labels}</div>` : '') + `<div class="history-strip">${cells}</div>`;
     return `<article class="history-card stats-card stats-${layout}" ${appearanceAttributes(row, cat)}><div class="history-card-head"><span class="stats-symbol">${habitGlyph(row)}</span><h2>${esc(row.name)}</h2>
       <small aria-label="${row.done} de ${row.eligible} dias com meta atingida">${row.done}/${row.eligible} dias</small></div>${chart}</article>`;
   }).join('');
@@ -743,6 +796,30 @@ function connection() {
       ${info?.error ? '<p class="status" role="alert">' + esc(info.error) + '</p>' : ''}${state}</section>`;
   }
   return header('Sincronizar') + '<section class="config"><h2>Conectar ao Mac</h2><p>Na mesma rede Wi-Fi, abra Sincronizar no Mac e insira os dados abaixo.</p><form id="pair-form"><label>Endereço do Mac<input name="host" placeholder="192.168.1.10" autocomplete="off" spellcheck="false" maxlength="15" required value="' + esc(pair?.host || '') + '"></label><label>Código de pareamento<input name="code" type="password" autocomplete="off" required maxlength="32" value="' + esc(pair?.code || '') + '"></label><div class="pair-actions"><button class="primary">Sincronizar agora</button></div></form>' + state + '</section>';
+}
+
+function toggleWeekHabitRow(previousId, nextId) {
+  if (previousId) {
+    const prevBtn = actionElement('weekHabit:' + previousId);
+    if (prevBtn) {
+      prevBtn.setAttribute('aria-expanded', 'false');
+      prevBtn.removeAttribute('aria-controls');
+      prevBtn.closest('.mw-row')?.querySelector('.mw-detail')?.remove();
+    }
+  }
+  if (!nextId) return true;
+  const nextBtn = actionElement('weekHabit:' + nextId);
+  const rowEl = nextBtn?.closest('.mw-row');
+  if (!nextBtn || !rowEl) return false;
+  const period = Retiro.historyPeriod(historyDate, 'week', weekStartDay());
+  const report = Retiro.weekReport(data, period, today, true);
+  const row = report.rows.find(r => r.id === nextId);
+  if (!row) return false;
+  nextBtn.setAttribute('aria-expanded', 'true');
+  nextBtn.setAttribute('aria-controls', 'week-detail-' + nextId);
+  rowEl.querySelector('.mw-detail')?.remove();
+  rowEl.insertAdjacentHTML('beforeend', weekHabitDetail(row, report.dates.map(shortDate)));
+  return true;
 }
 
 function actionElement(action) {
@@ -1001,8 +1078,9 @@ document.addEventListener('click', e => {
     return;
   }
   if (action === 'weekHabit') {
+    const previous = expandedWeekHabit;
     expandedWeekHabit = expandedWeekHabit === id ? null : id;
-    render();
+    if (!toggleWeekHabitRow(previous, expandedWeekHabit)) render();
     return;
   }
   if (['historyMode', 'historyStep', 'statsRange'].includes(action)) {
