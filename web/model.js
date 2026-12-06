@@ -10,6 +10,8 @@
     if (!record || !Number.isSafeInteger(record.n) || record.n < 1 || !idPattern.test(record.device)) return false;
     const parts = key.split('/');
     const v = record.value;
+    if (key === 'routineOrder') return Array.isArray(v) && new Set(v).size === v.length &&
+      v.every(id => typeof id === 'string' && idPattern.test(id));
     if (key === 'focus') {
       if (v === null) return true;
       if (!v || !text(v.name, 80) || !dayPattern.test(v.start) || !dayPattern.test(v.end) || v.start > v.end) return false;
@@ -27,6 +29,8 @@
       Object.entries(v.seen).every(([id,n])=>idPattern.test(id) && amount(n)));
     return parts[0] === 'habit' && (v === null || (v && text(v.name, 80) && text(v.unit, 24) &&
       ['count','check','avoid'].includes(v.type) && amount(v.goal) && v.goal > 0 &&
+      (v.weekdays === undefined || (Array.isArray(v.weekdays) && v.weekdays.length > 0 &&
+        new Set(v.weekdays).size === v.weekdays.length && v.weekdays.every(d => Number.isInteger(d) && d >= 0 && d < 7))) &&
       (v.mode===undefined || ['target','dose','count'].includes(v.mode)) &&
       (v.icon===undefined || validIcons.includes(v.icon)) &&
       (v.mode!=='dose' || (volumeScale(v.unit)>0 && amount(v.doseMl) && v.doseMl>0))));
@@ -95,15 +99,23 @@
   function doseAmount(h){
     return (h.doseMl ?? 500)/volumeScale(h.unit);
   }
-  function habits(map, date) {
+  function scheduled(habit, weekday) {
+    return !habit.weekdays || habit.weekdays.includes(weekday);
+  }
+  function routine(map, date) {
     const definitions = new Map();
     for (const key of Object.keys(map).sort()) {
       const [kind,id,start] = key.split('/');
       if (kind === 'habit' && start <= date) definitions.set(id, map[key].value);
     }
+    const ranks = new Map((map.routineOrder?.value || []).map((id, i) => [id, i]));
     return [...definitions].filter(([,h]) => h).map(([id,h]) => ({
       ...h, id, total: dailyTotal(map,id,date,h)
-    })).sort((a,b) => a.name.localeCompare(b.name,'pt-BR'));
+    })).sort((a,b) => (ranks.get(a.id) ?? Infinity) - (ranks.get(b.id) ?? Infinity) || a.name.localeCompare(b.name,'pt-BR'));
+  }
+  function habits(map, date) {
+    const weekday = new Date(date + 'T12:00:00').getDay();
+    return routine(map, date).filter(h => scheduled(h, weekday));
   }
   function weekStart(date) {
     const weekday = new Date(date + 'T12:00:00').getDay();
@@ -140,6 +152,7 @@
     dates.forEach((date, index) => {
       if (date > today) return;
       for (const [id, version] of changes.get(date) || []) active.set(id, version);
+      const weekday = new Date(date + 'T12:00:00').getDay();
       for (const [id, {habit}] of active) {
         if (!habit) continue;
         if (!rows.has(id)) rows.set(id, {id, days: dates.map(d => d > today ? 'future' : 'inactive'), done:0, eligible:0});
@@ -147,9 +160,13 @@
         row.name = habit.name;
         row.type = habit.type;
         row.icon = habit.icon;
+        if (withDetails) row.details ??= Array(dates.length).fill(null);
+        if (!scheduled(habit, weekday)) {
+          row.days[index] = 'rest';
+          continue;
+        }
         const total = dailyTotal(logs.get(date) || {}, id, date, habit);
         if (withDetails) {
-          row.details ??= Array(dates.length).fill(null);
           row.details[index] = {total, goal:habit.goal, unit:habit.unit, type:habit.type};
         }
         row.days[index] = total >= habit.goal ? 'done' : total > 0 ? 'partial' : 'empty';
@@ -157,6 +174,14 @@
         if (total >= habit.goal) row.done++;
       }
     });
+    // Upcoming days are predictions from the latest known definition.
+    for (const row of rows.values()) {
+      const h = active.get(row.id)?.habit;
+      if (!h?.weekdays) continue;
+      dates.forEach((date, i) => {
+        if (date > today && !scheduled(h, new Date(date + 'T12:00:00').getDay())) row.days[i] = 'rest';
+      });
+    }
     return {dates, rows:[...rows.values()].sort((a,b) => a.name.localeCompare(b.name,'pt-BR'))};
   }
   function weekReport(map, period, today, withDetails = false) {
@@ -164,7 +189,7 @@
     const eligible = rows.reduce((sum, row) => sum + row.eligible, 0);
     const done = rows.reduce((sum, row) => sum + row.done, 0);
     const perfect = dates.map((date, i) => {
-      const active = rows.filter(row => row.days[i] !== 'inactive' && row.days[i] !== 'future');
+      const active = rows.filter(row => row.days[i] !== 'inactive' && row.days[i] !== 'future' && row.days[i] !== 'rest');
       return active.length > 0 && active.every(row => row.days[i] === 'done');
     });
     return {dates, rows, done, eligible, perfect, percent:eligible ? Math.round(100 * done / eligible) : null};
@@ -184,49 +209,50 @@
     }
     const active = new Map();
     const dates = [...events.keys()].sort();
-    let done = 0, eligible = 0, run = 0, best = 0, lastFull;
+    let done = 0, eligible = 0, current = 0, best = 0;
     dates.forEach((date, i) => {
       const event = events.get(date);
       for (const [id, habit] of event.definitions) {
         if (habit) active.set(id, habit);
         else active.delete(id);
       }
-      // The active roster stays the same until the next dated event.
-      const next = dates[i + 1] || offset(today, 1);
-      eligible += active.size * Math.round((Date.parse(next) - Date.parse(date)) / 86400000);
+      if (!active.size) { current = 0; return; }
+      const due = Array(7).fill(0);
+      for (const habit of active.values()) {
+        for (let d = 0; d < 7; d++) if (scheduled(habit, d)) due[d]++;
+      }
+      const weekday = new Date(date + 'T12:00:00').getDay();
       let finished = 0;
       for (const id of event.loggedIds) {
         const h = active.get(id);
-        if (h && dailyTotal(event.logs, id, date, h) >= h.goal) finished++;
+        if (h && scheduled(h, weekday) && dailyTotal(event.logs, id, date, h) >= h.goal) finished++;
       }
       done += finished;
-      if (active.size && active.size === finished) {
-        run = lastFull === offset(date, -1) ? run + 1 : 1;
-        best = Math.max(best, run);
-        lastFull = date;
+      const next = dates[i + 1] || offset(today, 1);
+      const span = Math.round((Date.parse(next) - Date.parse(date)) / 86400000);
+      eligible += Math.floor(span / 7) * due.reduce((sum, n) => sum + n, 0);
+      for (let d = 0; d < span % 7; d++) eligible += due[(weekday + d) % 7];
+      if (due[weekday] > 0) {
+        if (finished === due[weekday]) best = Math.max(best, ++current);
+        else if (date < today) current = 0;
       }
+      // Between journal events there are no completions. Only planned days break a run.
+      const gap = span - (dates[i + 1] ? 0 : 1);
+      for (let d = 1; d < Math.min(gap, 8); d++) if (due[(weekday + d) % 7]) current = 0;
     });
-    const current = lastFull && lastFull >= offset(today, -1) ? run : 0;
     return {done, eligible, current, best};
   }
   function streak(map, date) {
-    function finished(d) {
-      const list = habits(map, d);
-      return list.length > 0 && list.every(h => h.total >= h.goal);
-    }
-    let cursor = finished(date) ? date : offset(date, -1);
-    let count = 0;
-    while (finished(cursor)) {
-      count++;
-      cursor = offset(cursor, -1);
-    }
-    return count;
+    return overallStats(map, date).current;
+  }
+  function pactRoster(map, date, pactIds) {
+    const all = routine(map, date);
+    if (!pactIds?.length) return all;
+    return all.filter(h => pactIds.includes(h.id));
   }
   function pactHabits(map, date, pactIds) {
-    const all = habits(map, date);
-    if (!Array.isArray(pactIds) || !pactIds.length) return all;
-    const filtered = all.filter(h => pactIds.includes(h.id));
-    return filtered.length ? filtered : all;
+    const weekday = new Date(date + 'T12:00:00').getDay();
+    return pactRoster(map, date, pactIds).filter(h => scheduled(h, weekday));
   }
   function challengeProgress(map, today) {
     const focus = map.focus?.value || null;
@@ -254,13 +280,16 @@
     let cursor = start;
     let guard = 0;
     while (cursor <= end && guard < 366) {
-      const list = pactHabits(map, cursor, pactIds);
+      const roster = pactRoster(map, cursor, pactIds);
+      const weekday = new Date(cursor + 'T12:00:00').getDay();
+      const list = roster.filter(h => scheduled(h, weekday));
       const doneCount = list.filter(h => h.total >= h.goal).length;
       const totalCount = list.length;
       const allDone = totalCount > 0 && doneCount === totalCount;
       const anyDone = doneCount > 0 || list.some(h => h.total > 0);
       let status;
-      if (cursor > today) status = 'future';
+      if (roster.length && !list.length) status = 'rest';
+      else if (cursor > today) status = 'future';
       else if (allDone) status = 'done';
       else if (cursor === today) status = anyDone ? 'today-partial' : 'today';
       else status = anyDone ? 'partial' : 'missed';
@@ -273,16 +302,17 @@
       guard++;
     }
     const totalDays = days.length || 1;
+    const plannedDays = days.filter(d => d.status !== 'rest').length;
     const rawPhase = today < start ? 'upcoming' : today > end ? 'finished' : 'active';
-    const firstFailure = rule === 'strict' ? days.find(d => d.date < today && d.status !== 'done') : null;
+    const firstFailure = rule === 'strict' ? days.find(d => d.date < today && d.status !== 'done' && d.status !== 'rest') : null;
     const broken = Boolean(firstFailure);
     const failedOnDay = firstFailure ? firstFailure.dayNumber : null;
     const failedDate = firstFailure ? firstFailure.date : null;
-    const streakBeforeBreak = firstFailure ? Math.max(0, firstFailure.dayNumber - 1) : 0;
+    const streakBeforeBreak = firstFailure ? Math.max(0, days.filter(d => d.date < firstFailure.date && d.status === 'done').length) : 0;
 
     const conqueredDays = days.filter(d => d.status === 'done').length;
     const effectiveConquered = broken ? 0 : conqueredDays;
-    const conquered = !broken && effectiveConquered === totalDays && totalDays > 0;
+    const conquered = !broken && effectiveConquered === plannedDays && plannedDays > 0 && today >= end;
 
     let rank = 0;
     let lastLitIdx = -1;
@@ -292,7 +322,7 @@
         if (d.dayNumber >= failedOnDay) d.extinguished = true;
       } else if (d.status === 'done') {
         rank++;
-        const ratio = rank / totalDays;
+        const ratio = rank / plannedDays;
         d.flameScale = Math.round((0.26 + 0.74 * Math.pow(ratio, 0.85)) * 100);
         lastLitIdx = idx;
       }
@@ -312,11 +342,11 @@
     const remainingDays = conquered || rawPhase === 'finished' ? 0
       : rawPhase === 'upcoming' ? totalDays
       : Math.max(0, totalDays - currentDay + (todayDone ? 0 : 1));
-    const remainingToConquer = conquered ? 0 : Math.max(0, totalDays - effectiveConquered);
-    const percent = broken ? 0 : Math.round(100 * effectiveConquered / totalDays);
+    const remainingToConquer = conquered ? 0 : Math.max(0, plannedDays - effectiveConquered);
+    const percent = broken ? 0 : plannedDays ? Math.round(100 * effectiveConquered / plannedDays) : 0;
 
     const yesterdayEntry = todayIdx > 0 ? days[todayIdx - 1] : null;
-    const frozen = rule === 'traverse' && !conquered && !todayDone && Boolean(yesterdayEntry && yesterdayEntry.status !== 'done');
+    const frozen = rule === 'traverse' && !conquered && !todayDone && Boolean(yesterdayEntry && !['done','rest'].includes(yesterdayEntry.status) && days[todayIdx].status !== 'rest');
 
     let flameLevel = 0;
     let flameState = 'kindling';
@@ -350,14 +380,14 @@
     return {
       active: true, phase, rule, broken, frozen,
       failedOnDay, failedDate, streakBeforeBreak,
-      name, start, end, pactIds, totalDays, currentDay,
+      name, start, end, pactIds, totalDays, plannedDays, currentDay,
       conqueredDays, effectiveConquered, remainingDays, remainingToConquer,
       percent, flameLevel, flameState, flameLabel,
       todayDoneCount, todayTotalCount, todayRemainingHabits, todayFuelPct, todayDone,
       days
     };
   }
-  const api = {merge, change, day, offset, habits, pactHabits, streak, contributions, entryMode, doseAmount, volumeScale, weekStart, historyPeriod, habitHistory, weekReport, overallStats, validIcons, challengeProgress};
+  const api = {merge, change, day, offset, routine, habits, pactHabits, streak, contributions, entryMode, doseAmount, volumeScale, weekStart, historyPeriod, habitHistory, weekReport, overallStats, validIcons, challengeProgress};
   root.Retiro = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);

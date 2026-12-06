@@ -119,3 +119,4 @@
 :root[data-style="prism"] .history-legend .history-cell {
   width: 12px;
 }
+:root[data-style="prism"] .stats-view .history-cell.rest {border-style:dashed;border-color:var(--edge)}

@@ -49,10 +49,13 @@
       return `Começa em breve · prepare sua rotina para ${ch.totalDays} dias de foco`;
     }
     if (ch.phase === 'conquered' || (conquered >= ch.totalDays && ch.totalDays > 0)) {
-      return `Fronteira conquistada! Todos os ${ch.totalDays} dias foram concluídos!`;
+      return `Fronteira conquistada! Todos os ${ch.plannedDays} dias programados foram concluídos!`;
     }
     if (ch.phase === 'finished') {
-      return `Desafio encerrado · ${conquered} de ${ch.totalDays} dias conquistados`;
+      return `Desafio encerrado · ${conquered} de ${ch.plannedDays} dias conquistados`;
+    }
+    if (ch.days.some(d => d.dayNumber === ch.currentDay && d.status === 'rest')) {
+      return 'Descanso programado · sua sequência está preservada';
     }
     if (ch.todayTotalCount === 0) {
       return `Adicione ao menos 1 hábito abaixo para começar a acender o Dia ${ch.currentDay || 1}`;
@@ -101,14 +104,16 @@
       const done = slice.filter(d => d.status === 'done').length;
       const isCurrent = slice.some(d => d.dayNumber === ch.currentDay);
       let status = 'future';
-      if (done === slice.length) status = 'done';
+      const planned = slice.filter(d => d.status !== 'rest').length;
+      if (!planned) status = 'rest';
+      else if (done === planned) status = 'done';
       else if (done > 0 || slice.some(d => d.status === 'partial' || d.status === 'today-partial')) status = 'partial';
       else if (isCurrent) status = 'today';
-      else if (slice.every(d => d.status === 'missed')) status = 'missed';
+      else if (slice.every(d => d.status === 'missed' || d.status === 'rest')) status = 'missed';
       slots.push({
         label: String(slice[slice.length - 1].dayNumber),
         status,
-        ratio: done / slice.length,
+        ratio: planned ? done / planned : 0,
         isCurrent
       });
     }
@@ -248,7 +253,7 @@
         <img src="assets/frontier-pixel.jpg" alt="" width="482" height="134">
       </div>
       <div class="ch-px-gauge">
-        <svg viewBox="0 0 ${svgW} ${svgH}" role="img" aria-label="${conquered} de ${ch.totalDays} dias conquistados no desafio">
+        <svg viewBox="0 0 ${svgW} ${svgH}" role="img" aria-label="${conquered} de ${ch.plannedDays} dias conquistados no desafio">
           <defs>
             <linearGradient id="pxFlameOuter" x1="0" y1="1" x2="0" y2="0">
               <stop offset="0%" stop-color="#ff3d00"/>
@@ -370,7 +375,7 @@
       <div class="ch-map-head">
         <h2 class="ch-map-title">${esc(ch.name)}</h2>
         <div class="ch-map-actions">
-          <span class="ch-streak-chip">${ch.broken ? '💨' : '🔥'} ${conquered}/${ch.totalDays}</span>
+          <span class="ch-streak-chip">${ch.broken ? '💨' : '🔥'} ${conquered}/${ch.plannedDays}</span>
           ${headerControls(opts)}
         </div>
       </div>
@@ -445,7 +450,7 @@
 
     // Align bar tip and milestone flags mathematically with the day tick grid!
     const tickX = idx => trackX + (count <= 1 ? trackW : (idx / denom) * trackW);
-    const litSlots = ch.broken ? 0 : Math.min(count, Math.round((conquered / Math.max(1, ch.totalDays)) * count));
+    const litSlots = ch.broken ? 0 : Math.min(count, Math.round((conquered / Math.max(1, ch.plannedDays)) * count));
     let fillW = 0;
     let tipX = trackX;
     if (litSlots > 0) {
@@ -500,7 +505,7 @@
     const subtitle = ch.broken
       ? `Chama apagada no Dia ${ch.failedOnDay}`
       : ch.remainingDays === 0
-        ? `Concluído · ${conquered} de ${ch.totalDays} dias`
+        ? `Concluído · ${conquered} de ${ch.plannedDays} dias`
         : `Fronteira em andamento · ${ch.remainingDays === 1 ? 'Falta 1 dia' : `Faltam ${ch.remainingDays} dias`}`;
 
     return `<section class="challenge-card ch-trail ch-trail-${esc(style)}" aria-label="Trilha do Desafio Modo Monge">
@@ -517,7 +522,7 @@
       </div>
 
       <div class="ch-trail-stage">
-        <svg viewBox="0 0 ${svgW} 90" role="img" aria-label="Barra de progresso de fogo: ${conquered} de ${ch.totalDays} dias concluídos">
+        <svg viewBox="0 0 ${svgW} 90" role="img" aria-label="Barra de progresso de fogo: ${conquered} de ${ch.plannedDays} dias concluídos">
           <defs>
             <linearGradient id="trailGrad" x1="0" y1="0" x2="1" y2="0">
               <stop offset="0%" stop-color="#ff6b2b"/>
@@ -634,7 +639,7 @@
     const tickX = idx => trackX + 18 + (count <= 1 ? (trackW - 36) : (idx / denom) * (trackW - 36));
 
     // Align tip flame and liquid-fire wave smoothly across conquered days + today's live progress
-    const litSlots = ch.broken ? 0 : Math.min(count, Math.round((conquered / Math.max(1, ch.totalDays)) * count));
+    const litSlots = ch.broken ? 0 : Math.min(count, Math.round((conquered / Math.max(1, ch.plannedDays)) * count));
     const currentIdx = Math.max(0, slots.findIndex(s => s.isCurrent));
     const todayFraction = ch.todayTotalCount > 0 ? (ch.todayDoneCount / ch.todayTotalCount) : 0;
 
@@ -714,7 +719,7 @@
     const subtitle = ch.broken
       ? `Chama apagada no Dia ${ch.failedOnDay} · Reacenda hoje`
       : ch.remainingDays === 0
-        ? `Fronteira conquistada · ${conquered} de ${ch.totalDays} dias`
+        ? `${ch.phase === 'conquered' ? 'Fronteira conquistada' : 'Desafio encerrado'} · ${conquered} de ${ch.plannedDays} dias`
         : `Fronteira: ${ch.rule === 'strict' ? 'Modo Raiz' : 'Modo Travessia'} · ${ch.remainingDays === 1 ? 'Falta 1 dia' : `Faltam ${ch.remainingDays} dias`}`;
 
     const calSvg = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>';
@@ -732,7 +737,7 @@
           <p class="ch-monk-sub">${esc(subtitle)}</p>
         </div>
         <div class="ch-monk-stage">
-          <svg viewBox="0 0 ${svgW} 96" class="ch-monk-svg" role="img" aria-label="Barra de fogo animada: ${conquered} de ${ch.totalDays} dias concluídos">
+          <svg viewBox="0 0 ${svgW} 96" class="ch-monk-svg" role="img" aria-label="Barra de fogo animada: ${conquered} de ${ch.plannedDays} dias concluídos">
             <defs>
               <linearGradient id="monkBarGrad" x1="0" y1="0" x2="1" y2="0">
                 <stop offset="0%" stop-color="#ff5a17"/>
@@ -797,7 +802,7 @@
     const dayLabel = ch.phase === 'upcoming'
       ? 'Início · ' + new Date(ch.start + 'T12:00:00').toLocaleDateString('pt-BR')
       : ch.broken
-        ? 'Chama apagada · 0/' + ch.totalDays
+        ? 'Chama apagada · 0/' + ch.plannedDays
         : 'Dia ' + ch.currentDay + ' de ' + ch.totalDays;
     const pct = ch.broken ? 0 : ch.percent;
     const trackX = 6;
@@ -813,7 +818,7 @@
       <div class="gl-ch-top">
         <div class="gl-ch-badges">
           <span class="gl-ch-pill${ch.broken ? ' is-broken' : ''}">${esc(dayLabel)}</span>
-          <span class="gl-eyebrow">${conquered}/${ch.totalDays} dias</span>
+          <span class="gl-eyebrow">${conquered}/${ch.plannedDays} dias</span>
         </div>
         ${headerControls(opts)}
       </div>

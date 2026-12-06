@@ -2,7 +2,7 @@
 
 function weekHabitDetail(row, dates) {
   const samples = row.details.filter(Boolean);
-  const quantities = samples.every(s => s.type === 'count' && s.unit === samples[0].unit);
+  const quantities = samples.length > 0 && samples.every(s => s.type === 'count' && s.unit === samples[0].unit);
   const total = samples.reduce((sum, s) => sum + s.total, 0);
   const maximum = Math.max(1, ...samples.map(s => Math.max(s.total, s.goal)));
   const heading = quantities ? 'Total da semana · ' + number(total) + ' ' + esc(samples[0].unit) : 'Registros da semana';
@@ -25,13 +25,13 @@ function weekHabitRow(row, dates, expanded) {
   const cat = symbol(row);
   const marks = row.days.map((state, i) => {
     const label = shortDate(dates[i]) + ' · ' + historyLabels[state];
-    const glyph = {done:'✓', partial:'◐', empty:'', future:'·', inactive:'–'}[state];
+    const glyph = {done:'✓', partial:'◐', empty:'', future:'·', rest:'–', inactive:'–'}[state];
     return `<span class="mw-day"><span class="mw-check is-${state}" role="img" title="${label}" aria-label="${label}">${glyph}</span></span>`;
   }).join('');
   return `<article class="mw-row" data-cat="${cat}"><button class="mw-grid" type="button" data-act="weekHabit:${row.id}"
     aria-expanded="${expanded}" ${expanded ? 'aria-controls="week-detail-' + row.id + '"' : ''}>
     <span class="mw-name"><span class="mw-icon">${icon(cat)}</span><span><b>${esc(row.name)}</b><small>${row.done}/${row.eligible} dias</small></span></span>
-    ${marks}<span class="mw-percent">${Math.round(100 * row.done / row.eligible)}%</span></button>
+    ${marks}<span class="mw-percent">${row.eligible ? Math.round(100 * row.done / row.eligible) + '%' : '—'}</span></button>
     ${expanded ? weekHabitDetail(row, dates) : ''}</article>`;
 }
 

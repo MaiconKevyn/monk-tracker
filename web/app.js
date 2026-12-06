@@ -94,32 +94,28 @@ function store(next) {
 
 function updateWidgets(acceptedWater = [], acceptedQuick = []) {
   const date = day();
-  const list = habits(data, date);
-  if (window.AndroidRetiro?.waterSnapshot) {
-    const doses = list.filter(h => Retiro.entryMode(h) === 'dose');
-    const h = doses.find(x => x.id === 'agua') || doses[0];
-    const snapshot = h ? {
-      id: h.id, unit: h.unit, name: h.name, date, total: h.total, goal: h.goal,
-      doseMl: h.doseMl ?? 500, amount: Retiro.doseAmount(h)
-    } : {};
-    AndroidRetiro.waterSnapshot(JSON.stringify(snapshot), JSON.stringify(acceptedWater));
-  }
-  if (window.AndroidRetiro?.quickSnapshot) {
-    const completed = list.filter(h => h.total >= h.goal).length;
-    // Prioritize uncompleted habits first, then completed, up to 3 rows for widget
-    const ordered = [...list.filter(h => h.total < h.goal), ...list.filter(h => h.total >= h.goal)].slice(0, 3);
-    const items = ordered.map(h => {
+  if (!window.AndroidRetiro) return;
+  const roster = Retiro.routine(data, date);
+  const quickWeek = [], waterWeek = [];
+  for (let weekday = 0; weekday < 7; weekday++) {
+    const list = roster.filter(h => !h.weekdays || h.weekdays.includes(weekday));
+    const items = list.slice(0, 3).map(h => {
       const mode = Retiro.entryMode(h);
       return {
         id: h.id, name: h.name, mode, unit: h.unit, total: h.total, goal: h.goal,
-        done: h.total >= h.goal,
-        doseMl: mode === 'dose' ? (h.doseMl ?? 500) : 0,
+        done: h.total >= h.goal, doseMl: mode === 'dose' ? (h.doseMl ?? 500) : 0,
         amount: mode === 'dose' ? Retiro.doseAmount(h) : h.goal
       };
     });
-    const quick = {date, completed, totalCount: list.length, items};
-    AndroidRetiro.quickSnapshot(JSON.stringify(quick), JSON.stringify(acceptedQuick));
+    quickWeek.push({date, items, completed: list.filter(h => h.total >= h.goal).length, totalCount: list.length});
+    const water = list.find(h => Retiro.entryMode(h) === 'dose');
+    waterWeek.push(water ? {
+      date, id:water.id, name:water.name, unit:water.unit, total:water.total, goal:water.goal,
+      doseMl:water.doseMl ?? 500, amount:Retiro.doseAmount(water)
+    } : {});
   }
+  AndroidRetiro.quickSnapshot?.(JSON.stringify({week:quickWeek}), JSON.stringify(acceptedQuick));
+  AndroidRetiro.waterSnapshot?.(JSON.stringify({week:waterWeek}), JSON.stringify(acceptedWater));
 }
 
 function importWidgetTaps(refreshSnapshot) {
@@ -302,7 +298,7 @@ function week() {
   const period = Retiro.historyPeriod(selected, 'week');
   const {dates, rows} = Retiro.habitHistory(data, period, today);
   const buttons = dates.map((d, i) => {
-    const states = rows.map(row => row.days[i]).filter(state => state !== 'inactive' && state !== 'future');
+    const states = rows.map(row => row.days[i]).filter(state => state !== 'inactive' && state !== 'future' && state !== 'rest');
     let dot = '';
     if (states.length && states.every(state => state === 'done')) dot = 'done';
     else if (states.some(state => state === 'done' || state === 'partial')) dot = 'partial';
@@ -336,7 +332,7 @@ function phoneCalendar() {
 }
 
 function addHabitDialog() {
-  const known = new Set(habits(data, today).map(h => h.id));
+  const known = new Set(Retiro.routine(data, today).map(h => h.id));
   const options = presets.filter(p => !known.has(p[0])).map(([id, name, , , , glyph]) =>
     optionCard('preset:' + id, name, glyph)).join('');
   modal('Adicionar hábito', 'quick-add-form',
@@ -357,7 +353,14 @@ function settingsScreen() {
 }
 
 function editRoutine() {
-  const options = habits(data, today).map(h => optionCard('edit:' + h.id, h.name, symbol(h))).join('');
+  const roster = Retiro.routine(data, today);
+  const options = roster.map((h, i) => {
+    const move = (action, label, arrow, disabled) =>
+      `<button type="button" class="iconbtn" data-act="${action}:${h.id}" aria-label="${label} · ${esc(h.name)}" ${disabled ? 'disabled' : ''}>${arrow}</button>`;
+    const frequency = h.weekdays ? weekdays.filter((_, d) => h.weekdays.includes((d + 1) % 7)).join(' · ') : 'Todos os dias';
+    return `<div class="routine-row">${optionCard('edit:' + h.id, h.name, symbol(h), frequency)}
+      ${move('moveUp','Mover para cima','↑',i === 0)}${move('moveDown','Mover para baixo','↓',i === roster.length - 1)}</div>`;
+  }).join('');
   modal('Editar rotina', 'routine-editor', options || btn('pick', 'Adicionar hábito', 'secondary', 'plus'));
 }
 
@@ -387,10 +390,10 @@ function diary() {
     : btn('day:' + today, 'Voltar para hoje', 'secondary diary-today-btn');
   const add = btn('pick', 'Adicionar', 'secondary diary-add', 'plus', 'Adicionar hábito');
   const monkFooterAdd = isMonk && current && list.length ? btn('pick', 'Adicionar hábito', 'text-button', 'plus') : '';
-  const editRoutineButton = current && list.length ? btn('routine', 'Editar rotina', 'text-button', 'pen') : '';
+  const editRoutineButton = current && Retiro.routine(data, today).length ? btn('routine', 'Editar rotina', 'text-button', 'pen') : '';
   const totals = list.some(correctable) ? btn('totals', 'Corrigir total', 'text-button', 'pen') : '';
   const cards = list.length ? '<div class="daily-cards">' + list.map(h => dailyCard(h, pactMeta, isMonk)).join('') + '</div>'
-    : '<div class="stats-empty"><p>' + (current ? 'Qual missão você quer colocar no seu pacto?' : 'Nenhum hábito neste dia.') + '</p>' +
+    : '<div class="stats-empty"><p>' + (current ? (Retiro.routine(data, today).length ? 'Dia de descanso programado.' : 'Qual missão você quer colocar no seu pacto?') : 'Nenhum hábito neste dia.') + '</p>' +
       (current ? btn('pick', 'Adicionar hábito', 'primary', 'plus') : '') + '</div>';
   const showCalendar = !hasChallenge || calendarOpen || !current;
   const challengeSection = window.MonkChallenge
@@ -410,7 +413,7 @@ function diary() {
 
 const historyLabels = {
   done: 'Meta atingida', empty: 'Sem registro', partial: 'Meta parcial',
-  inactive: 'Hábito inativo', future: 'Dia futuro'
+  rest: 'Descanso programado', inactive: 'Hábito inativo', future: 'Dia futuro'
 };
 
 const shortDate = d => fmt(d, {day:'numeric', month:'short'}).replace(' de ', ' ').replace('.', '');
@@ -601,6 +604,14 @@ function edit(h) {
     h ? 'Editar hábito' : 'Criar hábito',
     'habit-form',
     '<label>Nome<input autofocus required maxlength="80" name="name" value="' + esc(h?.name || '') + '" placeholder="Ex.: Caminhar no parque"></label>' +
+    '<label>Frequência<select name="frequency"><option value="daily">Todos os dias</option><option value="custom"' +
+    (h?.weekdays ? ' selected' : '') + '>Escolher dias</option></select></label>' +
+    '<fieldset class="routine-days"' + (h?.weekdays ? '' : ' hidden') + '><legend>Dias da semana</legend><div>' +
+    weekdays.map((label, i) => {
+      const d = (i + 1) % 7;
+      return '<label><input type="checkbox" name="weekday" value="' + d + '"' +
+        (!h?.weekdays || h.weekdays.includes(d) ? ' checked' : '') + '><span>' + label + '</span></label>';
+    }).join('') + '</div></fieldset>' +
     '<label>Como registrar<select name="type">' + types.map(([v, label]) =>
       '<option value="' + v + '"' + (currentType === v ? ' selected' : '') + '>' + label + '</option>').join('') + '</select></label>' +
     '<div data-count><div class="goal-row"><label>Meta diária<input type="number" min="0.001" max="1000000" step="0.001" name="goal" required value="' + (h?.goal || 10) + '"></label>' +
@@ -681,7 +692,7 @@ function focusModal(initialDays = null) {
     {days: 30, name: '30 Dias Modo Monge', tag: 'Imersão'}
   ]).map(p => `<button type="button" class="chip pact-dur-chip" data-challenge-days="${p.days}" data-challenge-name="${esc(p.name)}" aria-pressed="${p.days === defaultSpan}">${p.days} dias</button>`).join('');
 
-  const activeHabits = habits(data, today);
+  const activeHabits = Retiro.routine(data, today);
   const selectedHabitSet = f?.habits?.length ? new Set(f.habits) : null;
   let pactListHtml;
   if (activeHabits.length) {
@@ -862,6 +873,16 @@ document.addEventListener('click', e => {
   if (action === 'calendar') phoneCalendar();
   if (action === 'pick') addHabitDialog();
   if (action === 'routine') editRoutine();
+  if (action === 'moveUp' || action === 'moveDown') {
+    const ids = Retiro.routine(data, today).map(h => h.id);
+    const from = ids.indexOf(id), to = from + (action === 'moveUp' ? -1 : 1);
+    if (from < 0 || to < 0 || to >= ids.length) return;
+    [ids[to], ids[from]] = [ids[from], ids[to]];
+    write('routineOrder', ids);
+    editRoutine();
+    const moved = dialog.querySelector('[data-act="' + action + ':' + id + '"]');
+    (moved.disabled ? dialog.querySelector('[data-act="edit:' + id + '"]') : moved).focus();
+  }
   if (action === 'totals') {
     const options = habits(data, selected).filter(correctable);
     if (options.length === 1) openTotal(options[0]);
@@ -878,7 +899,7 @@ document.addEventListener('click', e => {
     render();
   }
   if (action === 'new') edit();
-  if (action === 'edit') edit(habits(data, today).find(h => h.id === id));
+  if (action === 'edit') edit(Retiro.routine(data, today).find(h => h.id === id));
   if (action === 'close') dialog.close();
   if (action === 'focus') focusModal();
   if (action === 'toggleCalendar') {
@@ -942,6 +963,9 @@ document.addEventListener('click', e => {
 });
 
 document.addEventListener('change', e => {
+  if (e.target.matches('#habit-form select[name="frequency"]')) {
+    e.target.form.querySelector('.routine-days').hidden = e.target.value !== 'custom';
+  }
   if (e.target.matches('#habit-form select[name="type"]')) {
     typeFields();
     if (e.target.value === 'dose') $('#habit-form [data-pick-icon="water"]')?.click();
@@ -963,6 +987,8 @@ document.addEventListener('submit', async e => {
     const raw = String(v.quick || '').trim();
     if (!raw) { f.elements.quick.focus(); return; }
     const {id, habit} = parseQuickHabit(raw);
+    const existing = Retiro.routine(data, today).find(h => h.id === id);
+    if (existing) { edit(existing); return; }
     write('habit/' + id + '/' + today, habit);
     const addedRow = $('[data-habit="' + id + '"] .symbol');
     if (addedRow) MonkFeedback.progress?.(addedRow, {habitKind: habit.icon || 'spark'});
@@ -1010,7 +1036,7 @@ document.addEventListener('submit', async e => {
     const formData = new FormData(f);
     const starterChecked = formData.getAll('starterHabit').map(String);
     const pactChecked = formData.getAll('pactHabit').map(String);
-    const activeHabits = habits(data, today);
+    const activeHabits = Retiro.routine(data, today);
 
     if (activeHabits.length > 0 && pactChecked.length === 0) {
       const firstBox = f.querySelector('input[name="pactHabit"]');
@@ -1063,6 +1089,11 @@ document.addEventListener('submit', async e => {
       unit: measured ? v.unit.trim() : v.type === 'avoid' ? 'dia' : 'vez',
       icon: Retiro.validIcons.includes(v.icon) ? v.icon : inferIcon(v.name, v.type)
     };
+    if (v.frequency === 'custom') {
+      const days = new FormData(f).getAll('weekday').map(Number);
+      if (!days.length) { fieldError(f.querySelector('[name="weekday"]'), 'Escolha pelo menos um dia.'); return; }
+      if (days.length < 7) habit.weekdays = days;
+    }
     if (measured) habit.mode = v.type;
     if (v.type === 'dose') habit.doseMl = Number(v.doseMl);
     write('habit/' + editingId + '/' + today, habit);

@@ -537,3 +537,13 @@ dialog summary {cursor:pointer;min-height:44px;align-content:center;font-weight:
 @media(hover:hover) {
   :root .option-card:hover {background:color-mix(in srgb,var(--card-tone) 43%,var(--surface))}
 }
+
+.routine-row {display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;align-items:center;gap:4px}
+.routine-row .iconbtn {width:44px;height:44px;font-size:1.2rem}
+.routine-days {border:0;margin:0;padding:0}
+.routine-days[hidden] {display:none}
+.routine-days div {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.routine-days label {display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px;color:var(--muted);cursor:pointer}
+.routine-days label:has(:checked) {color:var(--accent)}
+.routine-days input {width:16px;height:16px;accent-color:var(--accent)}
+.history-cell.rest,.mw-check.is-rest {border-style:dotted;opacity:.65}

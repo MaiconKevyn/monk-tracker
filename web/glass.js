@@ -4,7 +4,7 @@ function glassWeekStrip() {
   const period = Retiro.historyPeriod(selected, 'week');
   const {dates, rows} = Retiro.habitHistory(data, period, today);
   const buttons = dates.map((d, i) => {
-    const states = rows.map(row => row.days[i]).filter(state => state !== 'inactive' && state !== 'future');
+    const states = rows.map(row => row.days[i]).filter(state => state !== 'inactive' && state !== 'future' && state !== 'rest');
     let dot = '';
     if (states.length && states.every(state => state === 'done')) dot = 'done';
     else if (states.some(state => state === 'done' || state === 'partial')) dot = 'partial';
@@ -67,6 +67,8 @@ function glassHabit(h, pactMeta = null) {
 function glassDiary(list, ch) {
   const grid = localStorage.getItem('monk.glassLayout') === 'grid';
   const current = selected === today;
+  const hasRoutine = Retiro.routine(data, today).length > 0;
+  const restDay = !list.length && Retiro.routine(data, selected).length > 0;
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
   const dateCaption = fmt(selected, {weekday: 'long', day: 'numeric', month: 'long'});
@@ -91,7 +93,7 @@ function glassDiary(list, ch) {
     ? MonkChallenge.render(data, today, {style: 'glass', calendarOpen: showCalendar})
     : '';
   const heading = current ? (hasChallenge ? 'Missões de hoje' : 'Hábitos de hoje') : 'Hábitos de ' + fmt(selected, {day: 'numeric', month: 'short'});
-  const editRoutineBtn = current && list.length ? btn('routine', 'Editar rotina', 'text-button', 'pen') : '';
+  const editRoutineBtn = current && hasRoutine ? btn('routine', 'Editar rotina', 'text-button', 'pen') : '';
   const totalsBtn = list.some(correctable) ? btn('totals', 'Corrigir total', 'text-button', 'pen') : '';
 
   return `<section class="gl-diary">
@@ -104,11 +106,11 @@ function glassDiary(list, ch) {
         <h1 tabindex="-1">${current ? greeting : shortDate(selected)}</h1>
         <p class="gl-hero-sub">${list.length
           ? (doneCount === list.length ? 'Todas as metas de hoje foram concluídas.' : `${doneCount} de ${list.length} ${list.length === 1 ? 'hábito concluído' : 'hábitos concluídos'}`)
-          : 'Comece adicionando seus hábitos diários.'}</p>
+          : restDay ? 'Descanso programado.' : 'Comece adicionando seus hábitos diários.'}</p>
         <div class="gl-hero-actions">
           ${btn('focus', hasChallenge ? 'Desafio' : 'Novo desafio', 'secondary gl-pill-btn', 'flame')}
           ${current && list.length ? btn('voice', 'Falar', 'secondary gl-pill-btn', 'mic') : ''}
-          ${habits(data, today).length ? btn('routine', 'Rotina', 'secondary gl-pill-btn', 'journal') : ''}
+          ${hasRoutine ? btn('routine', 'Rotina', 'secondary gl-pill-btn', 'journal') : ''}
           ${!current ? btn('day:' + today, 'Hoje', 'primary gl-pill-btn', 'calendar') : ''}
         </div>
       </div>
@@ -139,7 +141,7 @@ function glassDiary(list, ch) {
     </div>
     ${list.length
       ? `<div class="gl-list${grid ? ' is-grid' : ''}">${list.map(h => glassHabit(h, pactMeta)).join('')}</div>`
-      : `<div class="gl-empty gl-panel"><p>${current ? 'Sua rotina está pronta para começar.' : 'Nenhum hábito registrado neste dia.'}</p>${current ? btn('pick', 'Adicionar hábito', 'primary', 'plus') : ''}</div>`}
+      : `<div class="gl-empty gl-panel"><p>${restDay ? 'Nenhuma meta prevista para este dia.' : current ? 'Sua rotina está pronta para começar.' : 'Nenhum hábito registrado neste dia.'}</p>${current ? btn('pick', 'Adicionar hábito', 'primary', 'plus') : ''}</div>`}
     ${(editRoutineBtn || totalsBtn) ? `<div class="gl-footer">${editRoutineBtn}${totalsBtn}</div>` : ''}
   </section>`;
 }

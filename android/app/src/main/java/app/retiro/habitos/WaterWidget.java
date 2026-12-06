@@ -57,10 +57,10 @@ public class WaterWidget extends AppWidgetProvider {
         return Math.round(total * 1000) / 1000.0;
     }
 
-    private static synchronized void add(Context c) {
+    private static synchronized void add(Context c, String expectedId) {
         try {
-            JSONObject cfg = new JSONObject(prefs(c).getString("snapshot", "{}"));
-            if (!cfg.has("id")) return;
+            JSONObject cfg = WidgetSchedule.forToday(prefs(c).getString("snapshot", "{}"));
+            if (!cfg.has("id") || !cfg.getString("id").equals(expectedId)) { refresh(c); return; }
             String day = LocalDate.now().toString();
             JSONArray taps = new JSONArray(pending(c));
             if (current(cfg, taps, day) + cfg.getDouble("amount") > 1000000) return;
@@ -74,7 +74,7 @@ public class WaterWidget extends AppWidgetProvider {
 
     @Override
     public void onReceive(Context c, Intent intent) {
-        if (ADD.equals(intent.getAction())) add(c);
+        if (ADD.equals(intent.getAction())) add(c, intent.getStringExtra("id"));
         else super.onReceive(c, intent);
     }
 
@@ -89,7 +89,7 @@ public class WaterWidget extends AppWidgetProvider {
         if (manager.getAppWidgetIds(component).length == 0) return;
         RemoteViews views = new RemoteViews(c.getPackageName(), R.layout.water_widget);
         try {
-            JSONObject cfg = new JSONObject(prefs(c).getString("snapshot", "{}"));
+            JSONObject cfg = WidgetSchedule.forToday(prefs(c).getString("snapshot", "{}"));
             PendingIntent tap;
             if (cfg.has("id")) {
                 double total = current(cfg, new JSONArray(pending(c)), LocalDate.now().toString());
@@ -100,7 +100,7 @@ public class WaterWidget extends AppWidgetProvider {
                 views.setTextViewText(R.id.water_title, cfg.getString("name") + " · +" + fmt.format(cfg.getDouble("doseMl")) + " ml");
                 views.setTextViewText(R.id.water_progress, progress);
                 views.setProgressBar(R.id.water_bar, 100, pct, false);
-                tap = PendingIntent.getBroadcast(c, 0, new Intent(c, WaterWidget.class).setAction(ADD), PendingIntent.FLAG_IMMUTABLE);
+                tap = PendingIntent.getBroadcast(c, 0, new Intent(c, WaterWidget.class).setAction(ADD).putExtra("id", cfg.getString("id")), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             } else {
                 views.setTextViewText(R.id.water_title, c.getString(R.string.water_name));
                 views.setTextViewText(R.id.water_progress, c.getString(R.string.water_setup));

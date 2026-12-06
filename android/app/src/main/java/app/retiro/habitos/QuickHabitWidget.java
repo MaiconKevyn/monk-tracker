@@ -65,12 +65,13 @@ public class QuickHabitWidget extends AppWidgetProvider {
         return Math.max(floor, Math.round(total * 1000) / 1000.0);
     }
 
-    private static synchronized void handleTap(Context c, int slot) {
+    private static synchronized void handleTap(Context c, int slot, String expectedId) {
         try {
-            JSONObject cfg = new JSONObject(prefs(c).getString("snapshot", "{}"));
+            JSONObject cfg = WidgetSchedule.forToday(prefs(c).getString("snapshot", "{}"));
             JSONArray items = cfg.optJSONArray("items");
             if (items == null || slot < 0 || slot >= items.length()) return;
             JSONObject item = items.getJSONObject(slot);
+            if (!item.getString("id").equals(expectedId)) { refresh(c); return; }
             String day = LocalDate.now().toString();
             boolean sameDay = day.equals(cfg.optString("date"));
             JSONArray taps = new JSONArray(pending(c));
@@ -97,7 +98,7 @@ public class QuickHabitWidget extends AppWidgetProvider {
     @Override
     public void onReceive(Context c, Intent intent) {
         if (TAP.equals(intent.getAction())) {
-            handleTap(c, intent.getIntExtra("slot", -1));
+            handleTap(c, intent.getIntExtra("slot", -1), intent.getStringExtra("id"));
         } else {
             super.onReceive(c, intent);
         }
@@ -118,7 +119,7 @@ public class QuickHabitWidget extends AppWidgetProvider {
         views.setOnClickPendingIntent(R.id.quick_mic_btn, VoiceWidget.createVoicePendingIntent(c, 3));
 
         try {
-            JSONObject cfg = new JSONObject(prefs(c).getString("snapshot", "{}"));
+            JSONObject cfg = WidgetSchedule.forToday(prefs(c).getString("snapshot", "{}"));
             JSONArray items = cfg.optJSONArray("items");
             String day = LocalDate.now().toString();
             boolean sameDay = day.equals(cfg.optString("date"));
@@ -153,7 +154,7 @@ public class QuickHabitWidget extends AppWidgetProvider {
                         views.setViewVisibility(ROW_IDS[i], View.VISIBLE);
                         views.setTextViewText(NAME_IDS[i], name);
                         views.setTextViewText(ACTION_IDS[i], badge);
-                        Intent tapIntent = new Intent(c, QuickHabitWidget.class).setAction(TAP).putExtra("slot", i);
+                        Intent tapIntent = new Intent(c, QuickHabitWidget.class).setAction(TAP).putExtra("slot", i).putExtra("id", item.getString("id"));
                         PendingIntent pi = PendingIntent.getBroadcast(c, 10 + i, tapIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                         views.setOnClickPendingIntent(ROW_IDS[i], pi);
                     } else {
