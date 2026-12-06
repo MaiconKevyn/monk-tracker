@@ -34,7 +34,7 @@ function prismDiary(list) {
   return `<section class="pr-diary">
     <header class="pr-head"><div><small>${current ? esc(fullGreeting) : shortDate(selected)}</small><h1 tabindex="-1">Meu diário</h1>${current && mantra ? `<p class="space-mantra">${esc(mantra)}</p>` : ''}</div>
     <div class="pr-views">${views}<button type="button" data-act="toggleCalendar" aria-label="Calendário" title="Calendário" aria-expanded="${calendarOpen}">${icon('calendar')}</button></div></header>
-    <div class="pr-chips">${Retiro.routine(data,today).length ? btn('routine','Rotina','secondary','journal') : ''}${current && list.length ? btn('voice','Falar','secondary','mic') : ''}${!current ? btn('day:'+today,'Hoje','secondary','calendar') : ''}</div>
+    <div class="pr-chips">${Retiro.routine(data,today).length ? btn('routine','Rotina','secondary','journal') : ''}${current && list.length ? btn('voice','Falar','secondary','mic') : ''}${!current && !calendarOpen ? btn('day:'+today,'Hoje','secondary','calendar') : ''}</div>
     ${calendarOpen ? week() : ''}
     <div class="pr-agenda"><h2>${current ? 'Hábitos de hoje' : fmt(selected,{weekday:'long',day:'numeric',month:'short'})}</h2>
     <span>${list.filter(h=>h.total>=h.goal).length}/${list.length}</span>${current ? iconBtn('pick','Adicionar hábito','plus') : ''}</div>

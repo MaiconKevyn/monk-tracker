@@ -503,6 +503,15 @@ function parseQuickHabit(raw) {
   return {id: newId(), habit: {name, type: 'check', goal: 1, unit: 'vez', icon: iconName}};
 }
 
+function diaryWeekNavigation(period) {
+  const backToToday = selected === today ? '' : iconBtn('diaryToday', 'Voltar para hoje', 'calendarToday');
+  const previous = iconBtn('week:-7', 'Semana anterior', 'left');
+  const next = period.next > today
+    ? '<button type="button" class="iconbtn" disabled aria-label="Próxima semana">' + icon('right') + '</button>'
+    : iconBtn('week:7', 'Próxima semana', 'right');
+  return backToToday + previous + next;
+}
+
 function week() {
   const period = Retiro.historyPeriod(selected, 'week', weekStartDay());
   const {dates, rows} = Retiro.habitHistory(data, period, today);
@@ -525,8 +534,7 @@ function week() {
   const month = fmt(selected, {month:'long', year:'numeric'}).replace(' de ', ' ');
   return '<section class="diary-calendar"><div class="calendar-head"><h1 tabindex="-1">' +
     btn('calendar', esc(month[0].toUpperCase() + month.slice(1)), 'calendar-month', 'calendar', 'Escolher data · ' + month) +
-    '</h1>' + iconBtn('week:-7', 'Semana anterior', 'left') +
-    (period.next > today ? '<button type="button" class="iconbtn" disabled aria-label="Próxima semana">' + icon('right') + '</button>' : iconBtn('week:7', 'Próxima semana', 'right')) +
+    '</h1>' + diaryWeekNavigation(period) +
     '</div><div class="days">' + buttons + '</div></section>';
 }
 
@@ -612,9 +620,9 @@ function diary() {
   const layout = diaryLayout();
   const finished = list.filter(h => h.total >= h.goal).length;
   const heading = current ? 'Hábitos de hoje' : 'Hábitos de ' + fmt(selected, {day:'numeric', month:'short'});
-  const shortcut = current
-    ? (list.length ? (isMonk ? `<button type="button" class="monk-voice-pill" data-act="voice" aria-label="Falar hábito">${icon('mic')}<span>Falar hábito</span></button>` : iconBtn('voice', 'Registrar por voz', 'mic')) : '')
-    : btn('day:' + today, 'Voltar para hoje', 'secondary diary-today-btn');
+  const shortcut = current && list.length
+    ? (isMonk ? `<button type="button" class="monk-voice-pill" data-act="voice" aria-label="Falar hábito">${icon('mic')}<span>Falar hábito</span></button>` : iconBtn('voice', 'Registrar por voz', 'mic'))
+    : '';
   const add = btn('pick', 'Adicionar', 'secondary diary-add', 'plus', 'Adicionar hábito');
   const monkFooterAdd = isMonk && current && list.length ? btn('pick', 'Adicionar hábito', 'text-button', 'plus') : '';
   const editRoutineButton = current && Retiro.routine(data, today).length ? btn('routine', 'Editar rotina', 'text-button', 'pen') : '';
@@ -1184,6 +1192,13 @@ document.addEventListener('click', e => {
   if (action === 'appearance') {dialog.close(); window.openMonkAppearance();}
   if (action === 'voice') void openVoice();
   if (action === 'nav') void navigate(id);
+  if (action === 'diaryToday') {
+    if (day() !== today) refresh();
+    selected = today;
+    render();
+    actionElement('day:' + today)?.focus({preventScroll: true});
+    return;
+  }
   if (action === 'day' || action === 'week') {
     selected = action === 'day' ? id : offset(selected, Number(id));
     if (selected > today) selected = today;

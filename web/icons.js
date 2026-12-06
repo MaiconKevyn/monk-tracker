@@ -57,6 +57,7 @@ const paths = {
   pause:'<path d="M8 5v14m8-14v14"/>',
   pen:'<path d="m4 16 12-12 4 4L8 20l-5 1zM14 6l4 4"/>',
   mic:'<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/>',
+  calendarToday:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v5m10-5v5M3 11h18"/><circle cx="12" cy="16" r="1.7" fill="currentColor" stroke="none"/>',
   calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v5m10-5v5M3 11h18"/>',
   widget:'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/>',
   temple:'<path d="M3 20h18M6 20v-6.5m12 6.5v-6.5M2.5 13.5c3.2-1.1 6.3-2.6 9.5-5.2 3.2 2.6 6.3 4.1 9.5 5.2M6.5 9.2c1.9-.8 3.7-1.9 5.5-3.7 1.8 1.8 3.6 2.9 5.5 3.7M12 2.5v3M10 20v-4h4v4"/>',

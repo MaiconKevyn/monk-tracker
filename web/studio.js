@@ -26,7 +26,7 @@ function studioWeekStrip() {
   return `<section id="st-diary-week" class="st-strip st-clay" aria-label="Semana atual">
     <div class="st-strip-head">
       <button type="button" class="st-month-btn" data-act="calendar" aria-label="Escolher data · ${esc(month)}">${icon('calendar')}<span>${esc(month[0].toUpperCase() + month.slice(1))}</span></button>
-      <div class="st-strip-nav">${iconBtn('week:-7', 'Semana anterior', 'left')}${period.next > today ? '<button type="button" class="iconbtn" disabled aria-label="Próxima semana">' + icon('right') + '</button>' : iconBtn('week:7', 'Próxima semana', 'right')}</div>
+      <div class="st-strip-nav">${diaryWeekNavigation(period)}</div>
     </div>
     <div class="st-days">${buttons}</div>
   </section>`;
@@ -103,7 +103,7 @@ function studioDiary(list) {
       <div class="diary-shortcuts">
         ${hasRoutine ? btn('routine', 'Rotina', 'secondary st-pill-btn', 'journal') : ''}
         ${current && list.length ? btn('voice', 'Falar', 'secondary st-pill-btn', 'mic') : ''}
-        ${!current ? btn('day:' + today, 'Hoje', 'secondary st-pill-btn', 'calendar') : ''}
+        ${!current && !calendarOpen ? btn('day:' + today, 'Hoje', 'secondary st-pill-btn', 'calendar') : ''}
       </div>
       <div class="st-views" role="group" aria-label="Visualização do diário">
         ${layoutButtons('studioLayout', layout)}

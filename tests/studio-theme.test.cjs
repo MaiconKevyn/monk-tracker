@@ -67,6 +67,7 @@ test('Studio diary and weekly stats expose full feature parity across all states
     today,
     selected: today,
     calendarOpen: false,
+    diaryWeekNavigation: () => '<button data-act="week:-7"></button>',
     layoutButtons: action => ['list', 'grid', 'compact'].map(layout => `<button data-act="${action}:${layout}"></button>`).join(''),
     weekdays: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
     historyLabels: {done: 'Meta atingida', empty: 'Sem registro', partial: 'Meta parcial', rest: 'Descanso', inactive: 'Inativo', future: 'Futuro'},

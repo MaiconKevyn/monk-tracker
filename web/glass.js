@@ -26,7 +26,7 @@ function glassWeekStrip() {
   return `<section id="gl-diary-week" class="gl-strip gl-panel" aria-label="Semana atual">
     <div class="gl-strip-head">
       <button type="button" class="gl-month-btn" data-act="calendar" aria-label="Escolher data · ${esc(month)}">${icon('calendar')}<span>${esc(month[0].toUpperCase() + month.slice(1))}</span></button>
-      <div class="gl-strip-nav">${iconBtn('week:-7', 'Semana anterior', 'left')}${period.next > today ? '<button type="button" class="iconbtn" disabled aria-label="Próxima semana">' + icon('right') + '</button>' : iconBtn('week:7', 'Próxima semana', 'right')}</div>
+      <div class="gl-strip-nav">${diaryWeekNavigation(period)}</div>
     </div>
     <div class="gl-days">${buttons}</div>
   </section>`;
@@ -102,7 +102,7 @@ function glassDiary(list) {
       <div class="diary-shortcuts">
         ${hasRoutine ? btn('routine', 'Rotina', 'secondary gl-pill-btn', 'journal') : ''}
         ${current && list.length ? btn('voice', 'Falar', 'secondary gl-pill-btn', 'mic') : ''}
-        ${!current ? btn('day:' + today, 'Hoje', 'secondary gl-pill-btn', 'calendar') : ''}
+        ${!current && !calendarOpen ? btn('day:' + today, 'Hoje', 'secondary gl-pill-btn', 'calendar') : ''}
       </div>
       <div class="gl-views" role="group" aria-label="Visualização do diário">
         ${layoutButtons('glassLayout', layout)}
