@@ -14,25 +14,32 @@ function prismHabit(h) {
   const center = done ? icon('check') : measured ? pct + '%' : '';
   return `<article class="pr-habit" data-habit="${h.id}" ${appearanceAttributes(h, glyph)} data-done="${done}">
     <button type="button" class="pr-main" data-act="${action}:${h.id}" ${!measured ? 'aria-pressed="' + done + '"' : ''}>
-    <span class="pr-glyph symbol">${icon(glyph)}</span><span class="pr-copy"><strong>${esc(h.name)}</strong><small>${desc}</small></span>
+    <span class="pr-glyph symbol">${typeof habitGlyph === 'function' ? habitGlyph(h) : icon(glyph)}</span><span class="pr-copy"><strong>${esc(h.name)}</strong><small>${desc}</small></span>
     <span class="pr-ring${measured ? ' measured' : ''}" aria-hidden="true"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="pr-arc" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="${pct} 100"/></svg><b>${center}</b></span></button>
     ${measured ? '<div class="pr-step">' + changeButton(true) + changeButton(false) + '</div>' : ''}</article>`;
 }
 
 function prismDiary(list) {
-  const grid = localStorage.getItem('monk.prismLayout') === 'grid';
+  const layout = typeof diaryLayout === 'function' ? diaryLayout() : (localStorage.getItem('monk.prismLayout') || 'list');
   const current = selected === today;
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
-  const viewButton = (id, label, glyph, active) => `<button type="button" data-act="prismLayout:${id}" aria-label="${label}" aria-pressed="${active}" title="${label}">${icon(glyph)}</button>`;
+  const {fullGreeting, mantra} = typeof spaceGreeting === 'function'
+    ? spaceGreeting()
+    : {fullGreeting: new Date().getHours() < 12 ? 'Bom dia' : new Date().getHours() < 18 ? 'Boa tarde' : 'Boa noite', mantra: ''};
+  const views = typeof layoutButtons === 'function'
+    ? layoutButtons('prismLayout', layout)
+    : `<button type="button" data-act="prismLayout:list" aria-label="Lista" aria-pressed="${layout === 'list'}" title="Lista">${icon('habits')}</button><button type="button" data-act="prismLayout:grid" aria-label="Grade" aria-pressed="${layout === 'grid'}" title="Grade">${icon('widget')}</button>`;
+  const body = list.length
+    ? (typeof renderHabitCollection === 'function' ? renderHabitCollection(list, prismHabit, 'pr-list', layout) : '<div class="pr-list' + (layout === 'grid' ? ' is-grid' : '') + '">' + list.map(prismHabit).join('') + '</div>')
+    : '<p class="empty">' + (Retiro.routine(data,selected).length ? 'Dia de descanso programado.' : 'Nenhum hábito para este dia.') + '</p>';
   return `<section class="pr-diary">
-    <header class="pr-head"><div><small>${current ? greeting : shortDate(selected)}</small><h1 tabindex="-1">Meu diário</h1></div>
-    <div class="pr-views">${viewButton('list','Lista','habits',!grid)}${viewButton('grid','Grade','widget',grid)}<button type="button" data-act="toggleCalendar" aria-label="Calendário" title="Calendário" aria-expanded="${calendarOpen}">${icon('calendar')}</button></div></header>
+    <header class="pr-head"><div><small>${current ? esc(fullGreeting) : shortDate(selected)}</small><h1 tabindex="-1">Meu diário</h1>${current && mantra ? `<p class="space-mantra">${esc(mantra)}</p>` : ''}</div>
+    <div class="pr-views">${views}<button type="button" data-act="toggleCalendar" aria-label="Calendário" title="Calendário" aria-expanded="${calendarOpen}">${icon('calendar')}</button></div></header>
     <div class="pr-chips">${Retiro.routine(data,today).length ? btn('routine','Rotina','secondary','journal') : ''}${current && list.length ? btn('voice','Falar','secondary','mic') : ''}${!current ? btn('day:'+today,'Hoje','secondary','calendar') : ''}</div>
     ${calendarOpen ? week() : ''}
     <div class="pr-agenda"><h2>${current ? 'Hábitos de hoje' : fmt(selected,{weekday:'long',day:'numeric',month:'short'})}</h2>
     <span>${list.filter(h=>h.total>=h.goal).length}/${list.length}</span>${current ? iconBtn('pick','Adicionar hábito','plus') : ''}</div>
-    ${list.length ? '<div class="pr-list' + (grid ? ' is-grid' : '') + '">' + list.map(prismHabit).join('') + '</div>' : '<p class="empty">' + (Retiro.routine(data,selected).length ? 'Dia de descanso programado.' : 'Nenhum hábito para este dia.') + '</p>'}
+    ${typeof periodFilterBar === 'function' ? periodFilterBar(list) : ''}
+    ${body}
     ${list.some(correctable) ? btn('totals','Corrigir total','text-button','pen') : ''}</section>`;
 }
 

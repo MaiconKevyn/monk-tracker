@@ -10,9 +10,9 @@ import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.content.res.Configuration;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.widget.RemoteViews;
@@ -37,7 +37,7 @@ public class HabitRingsWidget extends AppWidgetProvider {
         if (p.edit().putString("snapshot", snapshot).commit()) refresh(c);
     }
 
-    private static Bitmap renderRing(Context c, int done, int total, String iconKey, int trackColor, int accentColor) {
+    private static Bitmap renderRing(Context c, int done, int total, String iconKey, String badge, int trackColor, int accentColor) {
         final int size = 192;
         final float stroke = 16f;
         final float inset = stroke / 2f + 6f;
@@ -60,6 +60,18 @@ public class HabitRingsWidget extends AppWidgetProvider {
             arc.setColor(accentColor);
             float sweep = ratio >= 0.999f ? 360f : Math.max(12f, 360f * ratio);
             canvas.drawArc(bounds, -90f, sweep, false, arc);
+        }
+
+        if (badge != null && !badge.isEmpty()) {
+            Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
+            text.setColor(accentColor);
+            text.setTextAlign(Paint.Align.CENTER);
+            text.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+            text.setTextSize(badge.length() <= 2 ? 56f : 62f);
+            Paint.FontMetrics fm = text.getFontMetrics();
+            float baseline = size / 2f - (fm.ascent + fm.descent) / 2f;
+            canvas.drawText(badge, size / 2f, baseline, text);
+            return bmp;
         }
 
         Drawable icon = c.getDrawable(HabitIcons.drawable(iconKey));
@@ -98,9 +110,17 @@ public class HabitRingsWidget extends AppWidgetProvider {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         views.setOnClickPendingIntent(R.id.rings_root, openApp);
 
-        int trackColor = c.getColor(R.color.rings_track);
-        int defaultAccent = c.getColor(R.color.rings_accent);
-        boolean dark = (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        WidgetTheme theme = WidgetTheme.current(c);
+        int trackColor = theme.track;
+        int defaultAccent = theme.accent;
+        boolean dark = theme.dark;
+
+        WidgetTheme.tintBg(views, R.id.rings_root, theme.bg);
+        WidgetTheme.tintIcon(views, R.id.rings_cycle_icon, theme.accent);
+        views.setTextColor(R.id.rings_title, theme.ink);
+        views.setTextColor(R.id.rings_period, theme.muted);
+        views.setTextColor(R.id.rings_sub, theme.muted);
+        views.setTextColor(R.id.rings_empty, theme.muted);
 
         try {
             JSONObject cfg = new JSONObject(prefs(c).getString("snapshot", "{}"));
@@ -132,13 +152,16 @@ public class HabitRingsWidget extends AppWidgetProvider {
                         String label = item.optString("label", item.optString("name", ""));
                         String fullName = item.optString("name", label);
                         String iconKey = item.optString("icon", "spark");
+                        String badge = item.optString("badge", "");
 
                         String tint = item.optString(dark ? "darkColor" : "lightColor");
                         int accentColor = tint.matches("#[0-9a-fA-F]{6}") ? Color.parseColor(tint) : defaultAccent;
                         views.setViewVisibility(SLOT_IDS[i], View.VISIBLE);
-                        views.setImageViewBitmap(IMG_IDS[i], renderRing(c, done, total, iconKey, trackColor, accentColor));
+                        views.setImageViewBitmap(IMG_IDS[i], renderRing(c, done, total, iconKey, badge, trackColor, accentColor));
                         views.setTextViewText(LABEL_IDS[i], label);
+                        views.setTextColor(LABEL_IDS[i], theme.muted);
                         views.setTextViewText(COUNT_IDS[i], done + "/" + total);
+                        views.setTextColor(COUNT_IDS[i], theme.ink);
                         views.setContentDescription(SLOT_IDS[i], fullName + ": " + done + " de " + total + " dias esta semana");
                     } else {
                         views.setViewVisibility(SLOT_IDS[i], View.GONE);

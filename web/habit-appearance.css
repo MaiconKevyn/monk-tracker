@@ -61,6 +61,7 @@
 :root[data-style][data-theme] [data-habit-color] {
   --card-tone:var(--habit-accent);
   --gl-tone:var(--habit-accent);
+  --st-tone:var(--habit-accent);
   --pr-color:var(--habit-accent);
   --mw-mark:var(--habit-accent);
   --ow-glyph:var(--habit-accent);
@@ -98,3 +99,296 @@
   background:color-mix(in srgb,currentColor 10%,var(--surface));
 }
 .habit-preview svg {width:18px;height:18px}
+
+/* Emoji / monogram badges across diary, stats, routine editor and picker */
+.habit-badge {
+  display:inline-grid;place-items:center;line-height:1;
+  font-size:1.08rem;font-weight:700;letter-spacing:-.04em;
+  font-family:system-ui,-apple-system,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+}
+.habit-preview .habit-badge {font-size:.96rem}
+.pr-glyph .habit-badge,.gl-glyph .habit-badge,.st-glyph .habit-badge {font-size:1.3rem}
+.mw-icon .habit-badge,.stats-symbol .habit-badge {font-size:.98rem}
+.ring-badge {
+  font-size:11px;font-weight:700;fill:var(--ink);
+  font-family:system-ui,-apple-system,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+}
+.badge-input-row {display:flex;gap:6px;align-items:center;margin-top:6px}
+.badge-input-row input {flex:1;min-width:0}
+.badge-clear {flex:none;min-height:40px;padding:6px 11px;font-size:.82rem}
+.badge-clear[hidden] {display:none}
+.badge-chips {display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 4px}
+.badge-chip {
+  min-width:36px;min-height:36px;padding:0 6px;justify-content:center;
+  font-size:1.02rem;line-height:1;
+}
+.badge-chip[aria-pressed="true"] {
+  border-color:var(--accent);background:var(--selected);
+  box-shadow:inset 0 0 0 1px var(--accent);
+}
+
+/* Custom app accent override (solid #RRGGBB --accent for native Android widget compatibility) */
+:root[data-accent="blue"] {--custom-accent-l:#1461ac;--custom-accent-d:#86bbff}
+:root[data-accent="teal"] {--custom-accent-l:#006e71;--custom-accent-d:#61dad1}
+:root[data-accent="green"] {--custom-accent-l:#327038;--custom-accent-d:#93db90}
+:root[data-accent="mint"] {--custom-accent-l:#247052;--custom-accent-d:#87e4b9}
+:root[data-accent="gold"] {--custom-accent-l:#755e00;--custom-accent-d:#e6cd53}
+:root[data-accent="amber"] {--custom-accent-l:#815b00;--custom-accent-d:#f4cd6f}
+:root[data-accent="orange"] {--custom-accent-l:#9c4c17;--custom-accent-d:#ffae78}
+:root[data-accent="coral"] {--custom-accent-l:#a94339;--custom-accent-d:#ffa190}
+:root[data-accent="red"] {--custom-accent-l:#a6272d;--custom-accent-d:#ff9297}
+:root[data-accent="rose"] {--custom-accent-l:#a53466;--custom-accent-d:#ff9fc3}
+:root[data-accent="violet"] {--custom-accent-l:#6d48a7;--custom-accent-d:#c6a7ff}
+:root[data-accent="indigo"] {--custom-accent-l:#4747a0;--custom-accent-d:#a8aeff}
+
+:root[data-style][data-accent] {
+  --accent: var(--custom-accent-l);
+  --gold: var(--custom-accent-l);
+  --ring: var(--custom-accent-l);
+  --selected: color-mix(in srgb, var(--custom-accent-l) 15%, var(--surface));
+  --selectedInk: var(--custom-accent-l);
+  --calendar: color-mix(in srgb, var(--custom-accent-l) 82%, #111820);
+  --calendar-end: color-mix(in srgb, var(--custom-accent-l) 68%, #1d2633);
+  --action-surface: color-mix(in srgb, var(--custom-accent-l) 11%, var(--surface));
+  --gl-primary-bg: linear-gradient(135deg, var(--custom-accent-l) 0%, color-mix(in srgb, var(--custom-accent-l) 74%, #38bdf8) 100%);
+  --gl-glow: color-mix(in srgb, var(--custom-accent-l) 26%, transparent);
+  --st-primary-bg: linear-gradient(135deg, var(--custom-accent-l) 0%, color-mix(in srgb, var(--custom-accent-l) 72%, #8b6ef6) 100%);
+}
+:root[data-style][data-theme="dark"][data-accent],
+:root[data-style="monk"][data-accent] {
+  --accent: var(--custom-accent-d);
+  --gold: var(--custom-accent-d);
+  --ring: var(--custom-accent-d);
+  --selected: color-mix(in srgb, var(--custom-accent-d) 20%, var(--surface));
+  --selectedInk: var(--custom-accent-d);
+  --calendar: color-mix(in srgb, var(--custom-accent-d) 26%, #0c1320);
+  --calendar-end: color-mix(in srgb, var(--custom-accent-d) 36%, #131c2e);
+  --action-surface: color-mix(in srgb, var(--custom-accent-d) 14%, var(--surface));
+  --gl-primary-bg: linear-gradient(135deg, var(--custom-accent-d) 0%, color-mix(in srgb, var(--custom-accent-d) 70%, #5eead4) 100%);
+  --gl-glow: color-mix(in srgb, var(--custom-accent-d) 28%, transparent);
+  --st-primary-bg: linear-gradient(135deg, var(--custom-accent-d) 0%, color-mix(in srgb, var(--custom-accent-d) 70%, #a27cf9) 100%);
+}
+:root[data-style="monk"][data-accent] .monk-voice-pill {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+:root[data-style="monk"][data-accent] .monk-voice-pill svg,
+:root[data-style="monk"][data-accent] .monk-done-txt {color: var(--accent)}
+:root[data-style="monk"][data-accent] .daily-card.monk-card[data-done="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+:root[data-style="monk"][data-accent] .monk-check-badge.is-done {
+  background: var(--accent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 42%, transparent);
+}
+:root[data-style="pixel"][data-accent] .primary,
+:root[data-style="orbit"][data-accent] .primary,
+:root[data-style="brisa"][data-accent] .primary,
+:root[data-style="kintsugi"][data-accent] .primary {
+  background: var(--accent);
+  color: #fff;
+}
+:root[data-theme="dark"][data-accent] .primary,
+:root[data-style="monk"][data-accent] .primary {
+  background: var(--accent);
+  color: #0b111b;
+}
+
+/* Appearance modal additions */
+#appearance .accent-choices {
+  grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+  margin: 4px 0 0;
+}
+#appearance .accent-choices label.habit-choice {
+  min-height: 40px; padding: 0; background: transparent; border: 0;
+}
+#appearance .accent-choices .habit-choice span {
+  min-width: 34px; height: 34px; border-radius: 50%;
+}
+#appearance .diary-pref-toggle {margin-top: 8px}
+#appearance .sound-pack-label {
+  display: grid; gap: 6px; font-size: 13.5px; font-weight: 600;
+  margin-bottom: 10px;
+}
+#appearance .sound-pack-label select {min-height: 40px; font-size: 14px}
+
+/* Space greeting banner & personal mantra */
+.space-banner {
+  margin: 10px 2px 2px;
+  display: grid; gap: 2px;
+}
+.space-banner strong {
+  font-size: 1.05rem; font-weight: 650; letter-spacing: -.02em; color: var(--ink);
+}
+.space-banner p,
+.space-mantra {
+  font-size: .84rem; color: var(--muted); line-height: 1.38; font-style: italic;
+}
+.space-mantra {margin: 3px 0 2px}
+
+/* Perfect-day custom icons across week strips & stats */
+[data-perfect="star"] svg {color: #ffd56b; fill: #ffd56b}
+[data-perfect="crown"] svg {color: #f6c453; fill: color-mix(in srgb, #f6c453 38%, transparent)}
+[data-perfect="lotus"] svg {color: #f3a6d2; fill: color-mix(in srgb, #f3a6d2 26%, transparent)}
+[data-perfect="heart"] svg {color: #ff7a98; fill: #ff7a98}
+[data-perfect="spark"] svg {color: #7be8ff; fill: #7be8ff}
+.mw-perfect-icon {display:inline-flex;align-items:center;vertical-align:-2px;margin-right:3px}
+.mw-perfect-icon svg {width:14px;height:14px}
+.perfect-icon-picker {min-width:0;margin:0;padding:0;border:0}
+.perfect-icon-picker legend {padding:0;font-weight:600;font-size:.88rem}
+.perfect-icon-picker output {font-weight:400;color:var(--muted)}
+
+/* Period filter & chronological groups across all themes */
+.period-filter {
+  display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px;
+}
+.period-pill {
+  min-height: 34px; padding: 4px 11px; font-size: .8rem; gap: 5px;
+}
+.period-pill svg {width: 14px; height: 14px}
+.period-pill[aria-pressed="true"] {
+  background: var(--selected); color: var(--selectedInk); border-color: var(--accent);
+}
+.period-groups {display: grid; gap: 14px}
+.period-group {display: grid; gap: 6px}
+.period-head {
+  display: flex; align-items: center; gap: 6px; margin: 0;
+  font: 650 .78rem/1.2 system-ui, sans-serif;
+  text-transform: uppercase; letter-spacing: .05em; color: var(--muted);
+}
+.period-head svg {width: 14px; height: 14px; color: var(--accent)}
+.period-head small {margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600}
+
+/* Universal layout switcher (List / Grid / Compact) for standard themes */
+.diary-views {
+  display: inline-flex; align-items: center; padding: 2px; gap: 1px;
+  border-radius: 999px; background: var(--action-surface); border: 1px solid var(--rule);
+}
+.diary-views button {
+  min-width: 30px; min-height: 30px; width: 30px; height: 30px; padding: 5px;
+  border-radius: 999px; display: grid; place-items: center; color: var(--muted); border: 0; background: transparent;
+}
+.diary-views button svg {width: 15px; height: 15px}
+.diary-views button[aria-pressed="true"] {
+  background: var(--accent); color: var(--paper);
+}
+:root[data-style="monk"] .diary-views {
+  background: rgba(255,255,255,.06); border-color: rgba(136,164,206,.24);
+}
+:root[data-style="monk"] .diary-views button {color: #9cb0ce}
+:root[data-style="monk"] .diary-views button[aria-pressed="true"] {background: var(--accent); color: #07191f}
+
+/* Grid layout in standard themes (Pixel, Órbita, Brisa, Kintsugi, Modo Monge) */
+.daily-cards.is-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+@media(min-width:680px) {
+  .daily-cards.is-grid,
+  .pr-list.is-grid,
+  .gl-list.is-grid,
+  .st-list.is-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.daily-cards.is-grid .daily-card:not(.monk-card) {
+  display: block; position: relative;
+}
+.daily-cards.is-grid .daily-card:not(.monk-card) .daily-check {
+  position: absolute; top: 10px; right: 10px; z-index: 1;
+}
+.daily-cards.is-grid .daily-card:not(.monk-card) .daily-tile {
+  flex-direction: column-reverse; align-items: flex-start; justify-content: space-between;
+  min-height: 104px; padding: 11px 12px; gap: 10px;
+}
+.daily-cards.is-grid .daily-card.monk-card {
+  grid-template-columns: 34px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: start;
+  min-height: 104px; padding: 11px 12px; gap: 8px;
+}
+.daily-cards.is-grid .daily-card.monk-card .monk-icon {
+  grid-column: 1; grid-row: 1; width: 34px; height: 34px; min-width: 34px; min-height: 34px;
+}
+.daily-cards.is-grid .daily-card.monk-card .monk-check-badge,
+.daily-cards.is-grid .daily-card.monk-card .monk-dose-pill {
+  grid-column: 2; grid-row: 1; justify-self: end; align-self: center;
+}
+.daily-cards.is-grid .daily-card.monk-card .monk-copy {
+  grid-column: 1 / -1; grid-row: 2; display: grid; gap: 2px;
+}
+
+/* Compact layout across ALL 8 themes */
+.daily-cards.is-compact {gap: 4px}
+.daily-cards.is-compact .daily-card:not(.monk-card) {gap: 6px}
+.daily-cards.is-compact .daily-tile {
+  min-height: 40px; padding: 5px 10px; border-radius: 10px;
+}
+.daily-cards.is-compact .daily-copy {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px; width: 100%;
+}
+.daily-cards.is-compact .daily-copy strong {font-size: .88rem}
+.daily-cards.is-compact .daily-copy small {font-size: .74rem; white-space: nowrap}
+.daily-cards.is-compact .daily-symbol {width: 26px; height: 26px; min-width: 26px}
+.daily-cards.is-compact .daily-symbol svg {width: 15px; height: 15px}
+.daily-cards.is-compact .daily-symbol .habit-badge {font-size: .88rem}
+.daily-cards.is-compact .daily-card.monk-card {
+  min-height: 42px; padding: 5px 10px; gap: 8px; border-radius: 11px;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+}
+.daily-cards.is-compact .monk-icon {width: 28px; height: 28px; min-width: 28px; min-height: 28px}
+.daily-cards.is-compact .monk-icon svg {width: 15px; height: 15px}
+.daily-cards.is-compact .monk-icon .habit-badge {font-size: .88rem}
+.daily-cards.is-compact .monk-copy {font-size: .86rem}
+.daily-cards.is-compact .monk-check-badge {width: 20px; height: 20px}
+
+/* Compact mode in Prisma */
+.pr-list.is-compact {gap: 5px}
+.pr-list.is-compact .pr-habit {border-radius: 12px}
+.pr-list.is-compact .pr-main {
+  min-height: 46px; padding: 6px 11px; gap: 9px;
+  grid-template-columns: 26px minmax(0, 1fr) 32px;
+}
+.pr-list.is-compact .pr-glyph.symbol {width: 26px; height: 26px}
+.pr-list.is-compact .pr-glyph svg {width: 20px; height: 20px}
+.pr-list.is-compact .pr-glyph .habit-badge {font-size: 1rem}
+.pr-list.is-compact .pr-copy {display: flex; align-items: baseline; justify-content: space-between; gap: 8px}
+.pr-list.is-compact .pr-copy strong {font-size: .9rem}
+.pr-list.is-compact .pr-copy small {margin: 0; white-space: nowrap}
+.pr-list.is-compact .pr-ring {width: 30px; height: 30px}
+.pr-list.is-compact .pr-step {inset: 0 46px 0 auto}
+.pr-list.is-compact .pr-step button {width: 34px; min-height: 36px}
+.pr-list.is-compact .pr-habit:has(.pr-step) .pr-copy {padding-right: 68px}
+
+/* Compact mode in Glass */
+.gl-list.is-compact {gap: 6px}
+.gl-list.is-compact .gl-habit {border-radius: 14px}
+.gl-list.is-compact .gl-main {
+  min-height: 48px; padding: 7px 11px; gap: 9px;
+  grid-template-columns: 30px minmax(0, 1fr) 34px;
+}
+.gl-list.is-compact .gl-glyph {width: 30px; height: 30px; min-width: 30px; border-radius: 10px}
+.gl-list.is-compact .gl-glyph svg {width: 17px; height: 17px}
+.gl-list.is-compact .gl-glyph .habit-badge {font-size: 1rem}
+.gl-list.is-compact .gl-progress {display: none}
+.gl-list.is-compact .gl-copy strong {font-size: .9rem}
+.gl-list.is-compact .gl-ring {width: 32px; height: 32px}
+.gl-list.is-compact .gl-step {inset: 0 50px 0 auto}
+
+/* Compact mode in Studio */
+.st-list.is-compact {gap: 6px}
+.st-list.is-compact .st-habit {border-radius: 14px}
+.st-list.is-compact .st-main {
+  min-height: 48px; padding: 7px 11px; gap: 9px;
+  grid-template-columns: 30px minmax(0, 1fr) 34px;
+}
+.st-list.is-compact .st-glyph {width: 30px; height: 30px; min-width: 30px; border-radius: 10px}
+.st-list.is-compact .st-glyph svg {width: 17px; height: 17px}
+.st-list.is-compact .st-glyph .habit-badge {font-size: 1rem}
+.st-list.is-compact .st-progress {display: none}
+.st-list.is-compact .st-copy strong {font-size: .9rem}
+.st-list.is-compact .st-ring {width: 32px; height: 32px}
+.st-list.is-compact .st-step {inset: 0 50px 0 auto}

@@ -114,6 +114,14 @@ public class QuickHabitWidget extends AppWidgetProvider {
         ComponentName component = new ComponentName(c, QuickHabitWidget.class);
         if (manager.getAppWidgetIds(component).length == 0) return;
         RemoteViews views = new RemoteViews(c.getPackageName(), R.layout.quick_habit_widget);
+        WidgetTheme theme = WidgetTheme.current(c);
+        WidgetTheme.tintBg(views, R.id.quick_root, theme.bg);
+        views.setTextColor(R.id.quick_title, theme.ink);
+        views.setTextColor(R.id.quick_summary, theme.muted);
+        WidgetTheme.tintBg(views, R.id.quick_mic_btn, theme.accent);
+        WidgetTheme.tintIcon(views, R.id.quick_mic_icon, theme.onAccent);
+        views.setTextColor(R.id.quick_mic_label, theme.onAccent);
+
         PendingIntent openApp = PendingIntent.getActivity(c, 2, new Intent(c, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         views.setOnClickPendingIntent(R.id.quick_header, openApp);
         views.setOnClickPendingIntent(R.id.quick_mic_btn, VoiceWidget.createVoicePendingIntent(c, 3));
@@ -152,8 +160,11 @@ public class QuickHabitWidget extends AppWidgetProvider {
                             badge = isDone ? c.getString(R.string.quick_widget_done) : c.getString(R.string.quick_widget_mark);
                         }
                         views.setViewVisibility(ROW_IDS[i], View.VISIBLE);
+                        WidgetTheme.tintBg(views, ROW_IDS[i], isDone ? theme.cardDone : theme.card);
                         views.setTextViewText(NAME_IDS[i], name);
+                        views.setTextColor(NAME_IDS[i], theme.ink);
                         views.setTextViewText(ACTION_IDS[i], badge);
+                        views.setTextColor(ACTION_IDS[i], theme.accent);
                         Intent tapIntent = new Intent(c, QuickHabitWidget.class).setAction(TAP).putExtra("slot", i).putExtra("id", item.getString("id"));
                         PendingIntent pi = PendingIntent.getBroadcast(c, 10 + i, tapIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                         views.setOnClickPendingIntent(ROW_IDS[i], pi);

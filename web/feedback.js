@@ -7,15 +7,18 @@
     pixel: 'pixel.wav',
     prism: 'orbit.wav',
     glass: 'orbit.wav',
+    studio: 'orbit.wav',
     orbit: 'orbit.wav',
     brisa: 'brisa.wav',
     kintsugi: 'kintsugi.wav',
     monk: 'aurora.wav'
   };
   const sound = document.querySelector('#feedback-sound');
+  const soundPack = document.querySelector('#feedback-sound-pack');
   const effects = document.querySelector('#feedback-effects');
   const haptics = document.querySelector('#feedback-haptics');
   const volume = document.querySelector('#feedback-volume');
+  const validPacks = ['auto', 'pixel', 'orbit', 'brisa', 'kintsugi', 'monk', 'synth'];
   const activeMotions = new Map();
   let audio;
   let audioCtx;
@@ -104,6 +107,11 @@
     }
   }
 
+  function activeSoundPack() {
+    const chosen = soundPack?.value || localStorage.getItem('monk.soundPack') || 'auto';
+    return validPacks.includes(chosen) ? chosen : 'auto';
+  }
+
   function playSample(habitKind = 'spark', allDone = false) {
     const level = canAudio();
     if (!level) return;
@@ -111,13 +119,17 @@
     if (now - lastSound < 220) return;
     lastSound = now;
     stopSound();
-    const sample = samples[root.dataset.style] || samples.pixel;
-    audio = new Audio('assets/feedback/' + sample);
-    audio.volume = level;
-    // Native media output supplies the device's routing, mute and master volume.
-    void audio.play().catch(() => {});
+    const pack = activeSoundPack();
+    if (pack !== 'synth') {
+      const key = pack === 'auto' ? root.dataset.style : pack;
+      const sample = samples[key] || samples.pixel;
+      audio = new Audio('assets/feedback/' + sample);
+      audio.volume = level;
+      // Native media output supplies the device's routing, mute and master volume.
+      void audio.play().catch(() => {});
+    }
     if (allDone) playHabitAccent(habitKind, level, 'allDone');
-    else if (habitKind && habitKind !== 'spark') playHabitAccent(habitKind, level, 'complete');
+    else if (pack === 'synth' || (habitKind && habitKind !== 'spark')) playHabitAccent(habitKind || 'sun', level, 'complete');
   }
 
   function cancelMotion() {
@@ -151,8 +163,15 @@
     animation.oncancel = clear;
   }
 
-  // Theme-tailored color palettes for particles & waves
-  function themePalette(style, habitKind) {
+  function resolveHabitColor(element, explicitColor) {
+    if (explicitColor) return explicitColor;
+    const colored = element?.closest?.('[data-habit-color]');
+    if (!colored) return '';
+    return getComputedStyle(colored).getPropertyValue('--habit-accent').trim() || '';
+  }
+
+  // Theme-tailored color palettes for particles & waves (honoring custom habit color when set)
+  function themePalette(style, habitKind, customColor = '') {
     const habitTints = {
       water: ['#38bdf8', '#7dd3fc', '#0ea5e9'],
       book: ['#f59e0b', '#fcd34d', '#d97706'],
@@ -168,6 +187,7 @@
     const styleTints = {
       prism: ['#a991ff', '#34c6d0', '#ed77a1', '#b69aff'],
       glass: ['#6ec4ff', '#5eead4', '#a5b4fc', '#e0f2fe'],
+      studio: ['#3b82f6', '#8b6ef6', '#f4b4c4', '#f5f1e8'],
       pixel: ['#ffbd73', '#ff8c42', '#dedaf5', '#ffd89b'],
       orbit: ['#7dd3fc', '#38bdf8', '#adddf4', '#a5f3fc'],
       brisa: ['#6ea87d', '#a5c89e', '#d6e5c5', '#4c805c'],
@@ -175,6 +195,14 @@
       monk: ['#56f0c8', '#ff8c2b', '#ffd166', '#4ef2c5']
     };
     const base = styleTints[style] || styleTints.pixel;
+    if (customColor) {
+      return [
+        customColor,
+        `color-mix(in srgb, ${customColor} 72%, white)`,
+        `color-mix(in srgb, ${customColor} 84%, ${base[0]})`,
+        customColor
+      ];
+    }
     const habit = habitTints[habitKind];
     if (!habit) return base;
     return [habit[0], base[0], habit[1], base[1]];
@@ -207,11 +235,11 @@
     a.oncancel = () => el.remove();
   }
 
-  function spawnRowSweep(row, style, habitKind) {
+  function spawnRowSweep(row, style, habitKind, customColor = '') {
     if (!row?.isConnected) return;
     const rect = row.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    const palette = themePalette(style, habitKind);
+    const palette = themePalette(style, habitKind, customColor);
     const sweep = document.createElement('span');
     sweep.className = 'fx-sweep fx-sweep-' + style;
     sweep.style.left = rect.left + 'px';
@@ -231,7 +259,7 @@
     });
   }
 
-  function spawnHabitBurst(element, habitKind = 'spark', intensity = 'complete') {
+  function spawnHabitBurst(element, habitKind = 'spark', intensity = 'complete', explicitColor = '') {
     if (!canAnimate()) return;
     const style = root.dataset.style || 'pixel';
     const anchor = element?.isConnected ? element : document.querySelector('main');
@@ -239,14 +267,15 @@
     const rect = anchor.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
-    const palette = themePalette(style, habitKind);
+    const customColor = resolveHabitColor(anchor, explicitColor);
+    const palette = themePalette(style, habitKind, customColor);
     const pClass = themeParticleClass(style, habitKind);
-    const row = anchor.closest?.('.daily-tile, .row, .gl-habit, .pr-habit');
+    const row = anchor.closest?.('.daily-card, .daily-tile, .row, .gl-habit, .pr-habit, .st-habit');
     const isStepped = style === 'pixel';
     const easing = isStepped ? 'steps(6,end)' : 'cubic-bezier(.16,.84,.3,1)';
 
     if (intensity === 'complete' && row) {
-      spawnRowSweep(row, style, habitKind);
+      spawnRowSweep(row, style, habitKind, customColor);
     }
 
     // 1. Habit-specific primary centerpiece
@@ -425,6 +454,16 @@
   }
 
   sound.checked = localStorage.getItem('monk.sound') === 'on';
+  if (soundPack) {
+    const savedPack = localStorage.getItem('monk.soundPack');
+    soundPack.value = validPacks.includes(savedPack) ? savedPack : 'auto';
+    soundPack.addEventListener('change', () => {
+      const next = validPacks.includes(soundPack.value) ? soundPack.value : 'auto';
+      if (next === 'auto') localStorage.removeItem('monk.soundPack');
+      else localStorage.setItem('monk.soundPack', next);
+      playSample();
+    });
+  }
   effects.checked = root.dataset.effects !== 'off';
   haptics.checked = localStorage.getItem('monk.haptics') !== 'off';
   const storedVolume = localStorage.getItem('monk.volume');
@@ -473,7 +512,7 @@
       if (document.hidden) return;
       const habitKind = opts.habitKind || 'water';
       animate(element, 'complete');
-      spawnHabitBurst(element, habitKind, 'progress');
+      spawnHabitBurst(element, habitKind, 'progress', opts.color || '');
       const level = canAudio();
       if (level) playHabitAccent(habitKind, level, 'progress');
       if (haptics.checked) window.AndroidRetiro?.haptic?.();
@@ -483,13 +522,13 @@
       const habitKind = opts.habitKind || 'spark';
       const allDone = Boolean(opts.allDone);
       animate(element, 'complete');
-      spawnHabitBurst(element, habitKind, 'complete');
+      spawnHabitBurst(element, habitKind, 'complete', opts.color || '');
       if (allDone) spawnDayCelebration();
       playSample(habitKind, allDone);
       if (haptics.checked) window.AndroidRetiro?.haptic?.();
     },
-    preview(element, habitKind = 'spark') {
-      spawnHabitBurst(element, habitKind, 'complete');
+    preview(element, habitKind = 'spark', opts = {}) {
+      spawnHabitBurst(element, habitKind, 'complete', opts.color || '');
       playSample(habitKind, false);
     }
   };

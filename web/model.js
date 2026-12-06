@@ -23,6 +23,17 @@
     rose:'Rosa', violet:'Violeta', slate:'Ardósia',
     red:'Vermelho', coral:'Coral', gold:'Dourado', lime:'Lima', mint:'Menta',
     sky:'Celeste', indigo:'Índigo', plum:'Ameixa', cocoa:'Cacau', graphite:'Grafite'};
+  const habitPeriods = {morning:'Manhã', afternoon:'Tarde', evening:'Noite'};
+  const perfectIcons = {flame:'Chama', star:'Estrela', crown:'Coroa', lotus:'Lótus', heart:'Coração', spark:'Brilho'};
+  const segmenter = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('pt-BR', {granularity:'grapheme'}) : null;
+  function validBadge(v) {
+    if (typeof v !== 'string') return false;
+    const t = v.trim();
+    if (!t || t.length > 16 || /[\x00-\x1f<>"'&]/.test(t)) return false;
+    const count = segmenter ? [...segmenter.segment(t)].length : [...t].length;
+    return count >= 1 && count <= 2;
+  }
+  const spaceKeys = new Set(['name', 'mantra', 'perfectIcon', 'weekStart']);
 
   function valid(key, record) {
     if (!record || !Number.isSafeInteger(record.n) || record.n < 1 || !idPattern.test(record.device)) return false;
@@ -30,6 +41,12 @@
     const v = record.value;
     if (key === 'routineOrder') return Array.isArray(v) && new Set(v).size === v.length &&
       v.every(id => typeof id === 'string' && idPattern.test(id));
+    if (key === 'space') return Boolean(v && typeof v === 'object' && !Array.isArray(v) &&
+      Object.keys(v).every(k => spaceKeys.has(k)) &&
+      (v.name === undefined || text(v.name, 40)) &&
+      (v.mantra === undefined || text(v.mantra, 120)) &&
+      (v.perfectIcon === undefined || Object.hasOwn(perfectIcons, v.perfectIcon)) &&
+      (v.weekStart === undefined || v.weekStart === 0 || v.weekStart === 1));
     if (parts.length !== 3 || !idPattern.test(parts[1]) || !dayPattern.test(parts[2])) return false;
     if (parts[0] === 'voice') return v && typeof v.id === 'string' && idPattern.test(v.id) &&
       text(v.unit,24) && amount(v.amount) && v.amount > 0 && typeof v.cancelled === 'boolean' && (v.floor===undefined || v.floor===true);
@@ -40,10 +57,12 @@
       ['count','check','avoid'].includes(v.type) && amount(v.goal) && v.goal > 0 &&
       (v.weekdays === undefined || (Array.isArray(v.weekdays) && v.weekdays.length > 0 &&
         new Set(v.weekdays).size === v.weekdays.length && v.weekdays.every(d => Number.isInteger(d) && d >= 0 && d < 7))) &&
+      (v.period === undefined || Object.hasOwn(habitPeriods, v.period)) &&
       (v.mode===undefined || ['target','dose','count'].includes(v.mode)) &&
       (v.icon===undefined || validIcons.includes(v.icon)) &&
       (v.appearance===undefined || (v.appearance && typeof v.appearance==='object' && !Array.isArray(v.appearance) &&
-        [v.appearance.icon, v.appearance.color].every(id => id===undefined || (typeof id==='string' && idPattern.test(id))))) &&
+        [v.appearance.icon, v.appearance.color].every(id => id===undefined || (typeof id==='string' && idPattern.test(id))) &&
+        (v.appearance.badge === undefined || validBadge(v.appearance.badge)))) &&
       (v.mode!=='dose' || (volumeScale(v.unit)>0 && amount(v.doseMl) && v.doseMl>0))));
   }
   function merge(...maps) {
@@ -130,18 +149,27 @@
     const weekday = new Date(date + 'T12:00:00').getDay();
     return routine(map, date).filter(h => scheduled(h, weekday));
   }
-  function weekStart(date) {
+  function weekStart(date, startDay = 1) {
     const weekday = new Date(date + 'T12:00:00').getDay();
-    return offset(date, -((weekday + 6) % 7));
+    return offset(date, startDay === 0 ? -weekday : -((weekday + 6) % 7));
   }
-  function historyPeriod(date, mode) {
+  function historyPeriod(date, mode, startDay = 1) {
     if (mode === 'week') {
-      const start = weekStart(date);
+      const start = weekStart(date, startDay);
       return {start, end: offset(start, 6), previous: offset(start, -7), next: offset(start, 7)};
     }
     const start = date.slice(0, 7) + '-01';
     const next = offset(start, 32).slice(0, 7) + '-01';
     return {start, end: offset(next, -1), previous: offset(start, -1).slice(0, 7) + '-01', next};
+  }
+  function spaceProfile(map) {
+    const raw = map?.space?.value || {};
+    return {
+      name: raw.name || '',
+      mantra: raw.mantra || '',
+      perfectIcon: Object.hasOwn(perfectIcons, raw.perfectIcon) ? raw.perfectIcon : 'flame',
+      weekStart: raw.weekStart === 0 ? 0 : 1
+    };
   }
   function habitHistory(map, period, today, withDetails = false) {
     const dates = [];
@@ -259,7 +287,7 @@
   function streak(map, date) {
     return overallStats(map, date).current;
   }
-  const api = {merge, change, day, offset, routine, habits, streak, contributions, entryMode, doseAmount, volumeScale, weekStart, historyPeriod, habitHistory, weekReport, overallStats, validIcons, habitIcons, habitColors};
+  const api = {merge, change, day, offset, routine, habits, streak, contributions, entryMode, doseAmount, volumeScale, weekStart, historyPeriod, habitHistory, weekReport, overallStats, spaceProfile, validIcons, habitIcons, habitColors, habitPeriods, perfectIcons, validBadge};
   root.Retiro = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);

@@ -1,0 +1,1530 @@
+/* =========================================================================
+   STUDIO THEME — Tactile Ivory Porcelain, Soft Claymorphism & Iridescent
+   Azure-Violet / Blush-Lilac Accents (Light & Dark Modes)
+   ========================================================================= */
+
+/* Theme picker preview & swatches */
+.sample-studio {
+  background:
+    radial-gradient(circle at 86% 22%, rgba(226, 178, 248, .72), transparent 52%),
+    radial-gradient(circle at 78% 82%, rgba(79, 132, 246, .52), transparent 54%),
+    linear-gradient(145deg, #f8f5ee 0%, #ede8de 100%);
+  border-color: rgba(255, 255, 255, .92);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95);
+}
+.sample-studio::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  bottom: 6px;
+  width: 17px;
+  height: 7px;
+  border-radius: 999px;
+  background: #14161c;
+  box-shadow: 0 2px 5px rgba(18, 20, 28, .28);
+}
+.sample-studio::after {
+  content: "";
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  bottom: 5px;
+  width: 14px;
+  border-radius: 6px;
+  background: linear-gradient(160deg, #3da7f7 0%, #4d78f6 52%, #9a7ef8 100%);
+  border: 1px solid rgba(255, 255, 255, .55);
+  box-shadow: 0 3px 7px rgba(62, 114, 246, .34);
+}
+.sw-studio-1 {background: #f4f1ea}
+.sw-studio-2 {background: #14161c}
+.sw-studio-3 {background: #4e7cf6}
+
+/* -------------------------------------------------------------------------
+   1. DESIGN TOKENS — LIGHT (WARM IVORY PORCELAIN) & DARK (STUDIO OBSIDIAN)
+   Note: --paper, --surface, --accent, --ink MUST stay solid #RRGGBB hex so
+   native Android Color.parseColor() and meta[name="theme-color"] parse safely.
+   ------------------------------------------------------------------------- */
+:root[data-style="studio"] {
+  color-scheme: light;
+  --paper: #f3f0e8;
+  --surface: #faf8f3;
+  --sidebar: #ece9e1;
+  --ink: #13151a;
+  --muted: #6c6a63;
+  --rule: rgba(154, 146, 132, .22);
+  --edge: rgba(120, 114, 102, .28);
+  --soft: #eeeae1;
+  --accent: #2f7cf6;
+  --gold: #7f68f6;
+  --actionInk: #ffffff;
+  --selected: rgba(47, 124, 246, .12);
+  --selectedInk: #1b56bf;
+  --tint: rgba(127, 104, 246, .12);
+  --success: rgba(22, 163, 116, .14);
+  --successInk: #0f7656;
+  --ring: #3b82f6;
+  --lift: transparent;
+  --hero: #faf8f3;
+  --heroBar: #f0ede5;
+  --action-surface: #f7f4ed;
+  --calendar: #2f7cf6;
+  --calendar-end: #856af6;
+  --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+  --radius-control: 18px;
+  --radius-panel: 26px;
+
+  /* Studio tactile clay & pastel-iridescent tokens (Light) */
+  --st-bg:
+    radial-gradient(ellipse 68% 48% at 92% 6%, rgba(224, 184, 250, .30) 0%, rgba(250, 212, 202, .16) 44%, transparent 74%),
+    radial-gradient(ellipse 60% 45% at 6% 94%, rgba(164, 202, 252, .22) 0%, transparent 68%),
+    linear-gradient(160deg, #f7f4ec 0%, #f1ede4 52%, #eceae4 100%);
+  --st-clay-bg: linear-gradient(160deg, #fdfcf9 0%, #f6f3ec 100%);
+  --st-clay-strong: linear-gradient(165deg, #ffffff 0%, #f7f4ed 100%);
+  --st-clay-hover: linear-gradient(160deg, #ffffff 0%, #f9f7f1 100%);
+  --st-clay-border: rgba(255, 255, 255, .94);
+  --st-clay-edge: rgba(152, 143, 128, .18);
+  --st-clay-shadow:
+    0 14px 30px rgba(108, 100, 86, .10),
+    0 3px 8px rgba(108, 100, 86, .05),
+    inset 0 1.5px 0 rgba(255, 255, 255, .98),
+    inset 0 -1.5px 3px rgba(176, 166, 150, .14);
+  --st-clay-shadow-lg:
+    0 22px 48px rgba(96, 88, 76, .15),
+    0 6px 14px rgba(96, 88, 76, .07),
+    inset 0 1.5px 0 rgba(255, 255, 255, .98),
+    inset 0 -2px 4px rgba(176, 166, 150, .16);
+  --st-well-bg: #ebe7de;
+  --st-well-shadow:
+    inset 0 2px 5px rgba(118, 110, 96, .16),
+    inset 0 -1px 0 rgba(255, 255, 255, .86);
+  --st-cta-bg: linear-gradient(160deg, #1b1e26 0%, #101217 100%);
+  --st-cta-ink: #ffffff;
+  --st-cta-shadow:
+    0 10px 22px rgba(16, 18, 24, .22),
+    0 2px 5px rgba(16, 18, 24, .12),
+    inset 0 1px 0 rgba(255, 255, 255, .18);
+  --st-aura-bg: linear-gradient(155deg, #3ea7f7 0%, #3b7ef6 46%, #7d68f6 82%, #a285fb 100%);
+  --st-aura-shadow:
+    0 18px 34px rgba(64, 114, 246, .28),
+    0 4px 12px rgba(125, 104, 246, .18),
+    inset 0 1.5px 0 rgba(255, 255, 255, .44),
+    inset 0 -2px 6px rgba(32, 48, 138, .20);
+  --st-pastel-peach: linear-gradient(145deg, #fdfaf5 0%, #fce8e0 54%, #edd6fb 100%);
+  --st-pastel-wave: linear-gradient(150deg, #faf7f1 0%, #eadcf9 52%, #cde2fc 100%);
+  --st-track: rgba(110, 102, 88, .13);
+  --st-badge-blue: linear-gradient(145deg, #3f96fb 0%, #2b6ef2 100%);
+  --st-badge-shadow: 0 8px 18px rgba(47, 124, 246, .30), inset 0 1px 0 rgba(255, 255, 255, .42);
+
+  /* Category pastel-vibrant tones (Light) */
+  --st-water: #228be6;
+  --st-fitness: #e04f6d;
+  --st-study: #6c5ce7;
+  --st-book: #c97a16;
+  --st-sun: #12918a;
+  --st-meditate: #15946d;
+  --st-pause: #8b5cf6;
+  --st-journal: #d4528c;
+  --st-moon: #3b6ef6;
+  --st-amber: #cc7a14;
+}
+
+:root[data-style="studio"][data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #121318;
+  --surface: #1b1d25;
+  --sidebar: #161820;
+  --ink: #f4f2ec;
+  --muted: #9e9ca6;
+  --rule: rgba(255, 255, 255, .09);
+  --edge: rgba(255, 255, 255, .14);
+  --soft: #232631;
+  --accent: #5ba4ff;
+  --gold: #a58bff;
+  --actionInk: #111318;
+  --selected: rgba(91, 164, 255, .18);
+  --selectedInk: #dcecff;
+  --tint: rgba(165, 139, 255, .15);
+  --success: rgba(52, 211, 153, .16);
+  --successInk: #6ee7b7;
+  --ring: #72b3ff;
+  --hero: #1b1d25;
+  --heroBar: #15171e;
+  --action-surface: #21242e;
+  --calendar: #3b82f6;
+  --calendar-end: #8b6ef6;
+
+  /* Studio tactile clay & iridescent tokens (Dark) */
+  --st-bg:
+    radial-gradient(ellipse 68% 48% at 92% 6%, rgba(138, 108, 245, .18) 0%, rgba(224, 140, 178, .08) 46%, transparent 74%),
+    radial-gradient(ellipse 60% 45% at 6% 94%, rgba(58, 134, 246, .16) 0%, transparent 68%),
+    linear-gradient(160deg, #14161d 0%, #101217 55%, #0e1015 100%);
+  --st-clay-bg: linear-gradient(160deg, #21242f 0%, #191b23 100%);
+  --st-clay-strong: linear-gradient(165deg, #262a37 0%, #1c1e28 100%);
+  --st-clay-hover: linear-gradient(160deg, #282c3a 0%, #1f222d 100%);
+  --st-clay-border: rgba(255, 255, 255, .10);
+  --st-clay-edge: rgba(255, 255, 255, .07);
+  --st-clay-shadow:
+    0 16px 34px rgba(0, 0, 0, .44),
+    0 3px 9px rgba(0, 0, 0, .28),
+    inset 0 1px 0 rgba(255, 255, 255, .09),
+    inset 0 -1.5px 3px rgba(0, 0, 0, .38);
+  --st-clay-shadow-lg:
+    0 24px 54px rgba(0, 0, 0, .60),
+    0 6px 16px rgba(0, 0, 0, .36),
+    inset 0 1px 0 rgba(255, 255, 255, .12),
+    inset 0 -2px 4px rgba(0, 0, 0, .46);
+  --st-well-bg: #11131a;
+  --st-well-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, .54),
+    inset 0 -1px 0 rgba(255, 255, 255, .06);
+  --st-cta-bg: linear-gradient(160deg, #f8f6f0 0%, #e9e4da 100%);
+  --st-cta-ink: #121318;
+  --st-cta-shadow:
+    0 10px 24px rgba(0, 0, 0, .36),
+    inset 0 1px 0 rgba(255, 255, 255, .95);
+  --st-aura-bg: linear-gradient(155deg, #2f8ef4 0%, #446ef5 48%, #8364f6 86%, #a37ef8 100%);
+  --st-aura-shadow:
+    0 18px 36px rgba(32, 72, 200, .38),
+    0 4px 12px rgba(0, 0, 0, .35),
+    inset 0 1.5px 0 rgba(255, 255, 255, .30),
+    inset 0 -2px 6px rgba(14, 24, 80, .34);
+  --st-pastel-peach: linear-gradient(145deg, #252532 0%, #2c2432 54%, #29223b 100%);
+  --st-pastel-wave: linear-gradient(150deg, #222532 0%, #27233a 52%, #1d2b44 100%);
+  --st-track: rgba(255, 255, 255, .10);
+  --st-badge-blue: linear-gradient(145deg, #52a2ff 0%, #3a7af6 100%);
+  --st-badge-shadow: 0 8px 20px rgba(58, 122, 246, .34), inset 0 1px 0 rgba(255, 255, 255, .32);
+
+  /* Category tones (Dark) */
+  --st-water: #56b8ff;
+  --st-fitness: #fb7192;
+  --st-study: #a594ff;
+  --st-book: #f7c365;
+  --st-sun: #4de0d6;
+  --st-meditate: #56e3b6;
+  --st-pause: #c3a2ff;
+  --st-journal: #f68ebb;
+  --st-moon: #79b4ff;
+  --st-amber: #fbbf58;
+}
+
+/* Category hue mapping */
+:root[data-style="studio"] [data-cat] {--st-tone: var(--accent); --card-tone: var(--st-tone)}
+:root[data-style="studio"] [data-cat="water"] {--st-tone: var(--st-water)}
+:root[data-style="studio"] [data-cat="fitness"] {--st-tone: var(--st-fitness)}
+:root[data-style="studio"] [data-cat="study"] {--st-tone: var(--st-study)}
+:root[data-style="studio"] [data-cat="book"] {--st-tone: var(--st-book)}
+:root[data-style="studio"] [data-cat="sun"] {--st-tone: var(--st-sun)}
+:root[data-style="studio"] :is([data-cat="meditate"], [data-cat="leaf"], [data-cat="utensils"]) {--st-tone: var(--st-meditate)}
+:root[data-style="studio"] [data-cat="pause"] {--st-tone: var(--st-pause)}
+:root[data-style="studio"] [data-cat="journal"] {--st-tone: var(--st-journal)}
+:root[data-style="studio"] :is([data-cat="moon"], [data-cat="sync"]) {--st-tone: var(--st-moon)}
+:root[data-style="studio"] :is([data-cat="flame"], [data-cat="crown"]) {--st-tone: var(--st-amber)}
+
+/* -------------------------------------------------------------------------
+   2. WARM PORCELAIN CANVAS & SOFT CLAY SURFACES
+   ------------------------------------------------------------------------- */
+:root[data-style="studio"] body {
+  position: relative;
+  background: var(--paper);
+  background-image: var(--st-bg);
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: var(--display);
+}
+:root[data-style="studio"] main {
+  position: relative;
+  z-index: 1;
+}
+:root[data-style="studio"] :is(h1, h2, h3, .wordmark) {
+  font-family: var(--display);
+  letter-spacing: -.035em;
+}
+
+/* Reusable sculpted clay panel */
+:root[data-style="studio"] .st-clay,
+:root[data-style="studio"] :is(.option-card, .stats-card, .stats-list li, .stats-metrics div, .stats-figure, .config, .stats-empty, .history-mode) {
+  background: var(--st-clay-bg);
+  border: 1px solid var(--st-clay-border);
+  box-shadow: var(--st-clay-shadow);
+  border-radius: var(--radius-panel);
+}
+
+/* -------------------------------------------------------------------------
+   3. APP SHELL — CERAMIC SIDEBAR & MOBILE FLOATING CLAY DOCK
+   ------------------------------------------------------------------------- */
+:root[data-style="studio"] aside {
+  z-index: 2;
+  background: var(--sidebar);
+  border-right: 1px solid var(--st-clay-border);
+  box-shadow: 4px 0 24px rgba(108, 100, 86, .06);
+}
+:root[data-style="studio"][data-theme="dark"] aside {
+  box-shadow: 4px 0 28px rgba(0, 0, 0, .42);
+}
+:root[data-style="studio"] .brandmark {
+  position: relative;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, .42);
+  background: var(--st-aura-bg);
+  box-shadow: 0 6px 16px rgba(62, 118, 246, .28), inset 0 1px 0 rgba(255, 255, 255, .45);
+  overflow: hidden;
+}
+:root[data-style="studio"] .brandmark img {display: none}
+:root[data-style="studio"] .brandmark::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .94);
+  box-shadow: 0 2px 6px rgba(24, 48, 124, .22);
+}
+:root[data-style="studio"] .brandmark::after {
+  content: "";
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #3b82f6;
+}
+:root[data-style="studio"] .wordmark {
+  font-weight: 760;
+  font-size: 27px;
+  color: var(--ink);
+}
+:root[data-style="studio"] .wordmark small {
+  font-family: var(--display);
+  font-weight: 600;
+  letter-spacing: .10em;
+  color: var(--muted);
+}
+
+:root[data-style="studio"] nav button {
+  border-radius: 999px;
+  border: 1px solid transparent;
+  color: var(--muted);
+  font-weight: 620;
+  transition: background .18s ease, color .18s ease, box-shadow .18s ease, transform .14s ease;
+}
+:root[data-style="studio"] nav [aria-current="page"],
+:root[data-style="studio"] nav button[aria-current="page"]:not(:disabled):hover {
+  background: var(--st-cta-bg);
+  color: var(--st-cta-ink);
+  border-color: transparent;
+  box-shadow: var(--st-cta-shadow);
+}
+:root[data-style="studio"] nav [aria-current="page"] svg {
+  background: none;
+  padding: 0;
+  color: currentColor;
+}
+
+@media (max-width: 740px) {
+  :root[data-style="studio"] aside {
+    z-index: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--st-clay-edge);
+    background: var(--paper);
+    box-shadow: none;
+  }
+  :root[data-style="studio"]:not([data-platform="mac"]) nav,
+  :root[data-platform="android"][data-style="studio"] nav {
+    position: fixed;
+    top: auto;
+    left: 14px;
+    right: 14px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    padding: 6px;
+    border-radius: 30px;
+    border: 1px solid var(--st-clay-border);
+    background: var(--st-clay-strong);
+    box-shadow: var(--st-clay-shadow-lg);
+    z-index: 20;
+  }
+  :root[data-style="studio"] nav button,
+  :root[data-platform="android"][data-style="studio"] nav button {
+    min-height: 48px;
+    border-radius: 24px;
+    padding: 4px 6px;
+    gap: 2px;
+    color: var(--muted);
+  }
+  :root[data-style="studio"] nav [aria-current="page"],
+  :root[data-platform="android"][data-style="studio"] nav [aria-current="page"] {
+    background: var(--st-cta-bg);
+    border: 1px solid transparent;
+    color: var(--st-cta-ink);
+    box-shadow: var(--st-cta-shadow);
+  }
+  :root[data-platform="android"][data-style="studio"] nav [aria-current="page"] svg {
+    color: var(--st-cta-ink);
+    stroke-width: 2.1;
+  }
+  :root[data-platform="android"][data-style="studio"] nav [aria-current="page"][data-act="nav:diary"] svg {
+    fill: none;
+  }
+  :root[data-style="studio"] main,
+  :root[data-platform="android"][data-style="studio"] main {
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+  }
+  :root[data-style="studio"] #notice:not(:empty),
+  :root[data-platform="android"][data-style="studio"] #notice:not(:empty) {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+}
+
+/* -------------------------------------------------------------------------
+   4. GLOBAL CONTROLS & BUTTONS (Signature Jet-Black Pill CTA & Clay Pills)
+   ------------------------------------------------------------------------- */
+:root[data-style="studio"] :is(.primary, .secondary, .chip, .mode-options label) {
+  border-radius: 999px;
+}
+:root[data-style="studio"] .primary {
+  background: var(--st-cta-bg);
+  color: var(--st-cta-ink);
+  border: 1px solid transparent;
+  box-shadow: var(--st-cta-shadow);
+  font-weight: 660;
+}
+:root[data-style="studio"] .primary:not(:disabled):hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+:root[data-style="studio"] :is(.secondary, .iconbtn, .chip, .type-card, .icon-pick) {
+  background: var(--st-clay-strong);
+  border: 1px solid var(--st-clay-border);
+  color: var(--ink);
+  box-shadow: 0 5px 14px rgba(108, 100, 86, .09), inset 0 1px 0 rgba(255, 255, 255, .94);
+}
+:root[data-style="studio"][data-theme="dark"] :is(.secondary, .iconbtn, .chip, .type-card, .icon-pick) {
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .34), inset 0 1px 0 rgba(255, 255, 255, .09);
+}
+:root[data-style="studio"] .iconbtn {border-radius: 50%}
+:root[data-style="studio"] .text-button {
+  color: var(--muted);
+  border-radius: 999px;
+  padding-inline: 11px;
+  font-weight: 600;
+}
+:root[data-style="studio"] :is(.chip, .type-card, .icon-pick)[aria-pressed="true"] {
+  background: var(--selected);
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--st-clay-border));
+  color: var(--selectedInk);
+}
+:root[data-style="studio"] input:not([type="radio"]):not([type="checkbox"]):not([type="range"]),
+:root[data-style="studio"] select {
+  background: var(--st-well-bg);
+  border: 1px solid var(--st-clay-edge);
+  border-radius: 16px;
+  color: var(--ink);
+  box-shadow: var(--st-well-shadow);
+}
+:root[data-style="studio"] input:not([type="radio"]):not([type="checkbox"]):not([type="range"]):focus,
+:root[data-style="studio"] select:focus {
+  border-color: var(--accent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :root[data-style="studio"] :is(.secondary, .iconbtn, .chip, .type-card, .option-card, .st-pill-btn):not(:disabled):hover {
+    background: var(--st-clay-hover);
+    border-color: color-mix(in srgb, var(--accent) 26%, var(--st-clay-border));
+    outline: 0;
+  }
+}
+
+/* -------------------------------------------------------------------------
+   5. DIARY SCREEN — EDITORIAL PRODUCT-DESIGN SHOWCASE
+   ------------------------------------------------------------------------- */
+.st-diary {
+  max-width: 52rem;
+  margin-inline: auto;
+  display: grid;
+  gap: 14px;
+}
+
+/* Hero Bento Showcase Card */
+.st-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) auto;
+  align-items: stretch;
+  gap: clamp(14px, 2.8vw, 24px);
+  padding: clamp(18px, 3vw, 26px);
+  position: relative;
+  overflow: hidden;
+}
+.st-hero::before {
+  content: "";
+  position: absolute;
+  top: -36px;
+  right: -36px;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(226, 178, 250, .28) 0%, rgba(252, 206, 196, .16) 46%, transparent 72%);
+}
+:root[data-style="studio"][data-theme="dark"] .st-hero::before {
+  background: radial-gradient(circle, rgba(138, 108, 245, .20) 0%, rgba(76, 134, 246, .10) 48%, transparent 72%);
+}
+
+.st-hero-copy {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+.st-hero-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.st-window-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--st-well-bg);
+  box-shadow: var(--st-well-shadow);
+}
+.st-window-dots i {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.st-window-dots i:nth-child(1) {background: #eb5757}
+.st-window-dots i:nth-child(2) {background: #f2c94c}
+.st-window-dots i:nth-child(3) {background: #56c271}
+
+.st-eyebrow {
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: -.005em;
+}
+.st-streak-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: .74rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--st-pastel-peach);
+  border: 1px solid var(--st-clay-border);
+  box-shadow: 0 3px 10px rgba(176, 128, 146, .14);
+}
+.st-streak-badge svg {width: 13px; height: 13px; color: #e25845}
+
+.st-hero-copy h1 {
+  font-size: clamp(1.75rem, 5vw, 2.55rem);
+  font-weight: 780;
+  line-height: 1.04;
+  letter-spacing: -.042em;
+  margin: 2px 0 0;
+  color: var(--ink);
+}
+.st-hero-sub {
+  font-size: .92rem;
+  color: var(--muted);
+  line-height: 1.42;
+  max-width: 34ch;
+}
+.st-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+:root[data-style="studio"] .st-cta {
+  min-height: 40px;
+  padding: 8px 18px;
+  font-size: .86rem;
+  gap: 6px;
+}
+:root[data-style="studio"] .st-cta svg {width: 15px; height: 15px; color: currentColor}
+:root[data-style="studio"] .st-pill-btn {
+  min-height: 40px;
+  padding: 7px 14px;
+  font-size: .84rem;
+  font-weight: 620;
+  gap: 6px;
+}
+:root[data-style="studio"] .st-pill-btn svg {width: 15px; height: 15px; color: var(--accent)}
+
+/* Right-side Signature Azure -> Periwinkle Violet Floating Widget */
+.st-hero-stage {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: space-between;
+  gap: 10px;
+}
+.st-aura-card {
+  position: relative;
+  min-width: clamp(120px, 24vw, 152px);
+  padding: 12px 14px 13px;
+  border-radius: 24px;
+  background: var(--st-aura-bg);
+  border: 1px solid rgba(255, 255, 255, .42);
+  box-shadow: var(--st-aura-shadow);
+  color: #ffffff;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  overflow: hidden;
+}
+.st-aura-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 18% 12%, rgba(255, 255, 255, .32), transparent 52%);
+}
+.st-aura-tag {
+  position: relative;
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .20);
+  color: #ffffff;
+}
+.st-hero-ring {
+  position: relative;
+  width: clamp(78px, 16vw, 94px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+.st-hero-ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+}
+.st-hero-track {
+  stroke: rgba(255, 255, 255, .26);
+  stroke-width: 7;
+}
+.st-hero-arc {
+  stroke: #ffffff;
+  stroke-width: 7.5;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: center;
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, .45));
+  transition: stroke-dasharray .35s cubic-bezier(.22, .85, .32, 1);
+}
+.st-hero-ring-label {
+  display: grid;
+  place-items: center;
+  line-height: 1.05;
+  text-align: center;
+}
+.st-hero-ring-label strong {
+  font-size: clamp(1.16rem, 3.4vw, 1.44rem);
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+}
+.st-hero-ring-label small {
+  font-size: .62em;
+  font-weight: 650;
+  color: rgba(255, 255, 255, .86);
+}
+.st-hero-ring-label span {
+  font-size: .68rem;
+  font-weight: 650;
+  color: rgba(255, 255, 255, .84);
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.st-aura-foot {
+  position: relative;
+  font-size: .72rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, .88);
+}
+
+/* Tactile Pill Switcher (List / Grid / Calendar) */
+.st-views {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--st-well-bg);
+  box-shadow: var(--st-well-shadow);
+}
+:root[data-style="studio"] .st-views button,
+:root[data-style="studio"] .st-views .iconbtn {
+  min-width: 34px;
+  min-height: 34px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+}
+:root[data-style="studio"] .st-views button svg {width: 16px; height: 16px}
+:root[data-style="studio"] .st-views [aria-pressed="true"] {
+  background: var(--st-clay-strong);
+  color: var(--ink);
+  box-shadow: 0 3px 9px rgba(96, 88, 76, .16), inset 0 1px 0 rgba(255, 255, 255, .95);
+}
+:root[data-style="studio"][data-theme="dark"] .st-views [aria-pressed="true"] {
+  background: var(--st-clay-strong);
+  color: var(--ink);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 255, 255, .14);
+}
+
+/* Sculpted Porcelain Week Strip with Pastel Iridescent Corner Blush */
+.st-strip {
+  position: relative;
+  overflow: hidden;
+  padding: 12px 14px 14px;
+  display: grid;
+  gap: 10px;
+}
+.st-strip::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(125deg, transparent 58%, rgba(252, 212, 200, .24) 80%, rgba(214, 174, 248, .26) 100%);
+}
+:root[data-style="studio"][data-theme="dark"] .st-strip::before {
+  background: linear-gradient(125deg, transparent 58%, rgba(138, 108, 245, .14) 84%, rgba(74, 148, 252, .14) 100%);
+}
+.st-strip-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+:root[data-style="studio"] .st-month-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: .88rem;
+  font-weight: 680;
+  color: var(--ink);
+  background: var(--st-well-bg);
+  box-shadow: var(--st-well-shadow);
+}
+:root[data-style="studio"] .st-month-btn svg {width: 15px; height: 15px; color: var(--accent)}
+.st-strip-nav {display: flex; align-items: center; gap: 6px}
+:root[data-style="studio"] .st-strip-nav .iconbtn {
+  min-width: 34px;
+  min-height: 34px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+}
+.st-days {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(5px, 1.1vw, 9px);
+}
+:root[data-style="studio"] .st-day {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 58px;
+  padding: 6px 2px;
+  border-radius: 18px;
+  border: 1px solid transparent;
+  background: var(--st-well-bg);
+  box-shadow: var(--st-well-shadow);
+  color: var(--ink);
+  transition: background .16s ease, transform .14s ease, box-shadow .16s ease;
+}
+:root[data-style="studio"] .st-day small {
+  font-size: .66rem;
+  font-weight: 620;
+  color: var(--muted);
+  text-transform: capitalize;
+  line-height: 1.1;
+}
+:root[data-style="studio"] .st-day b {
+  font-size: .94rem;
+  font-weight: 730;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-style="studio"] .st-day[aria-pressed="true"] {
+  background: var(--st-aura-bg);
+  border-color: rgba(255, 255, 255, .42);
+  color: #ffffff;
+  box-shadow: 0 10px 20px rgba(62, 118, 246, .30), inset 0 1px 0 rgba(255, 255, 255, .45);
+  transform: translateY(-1px);
+}
+:root[data-style="studio"] .st-day[aria-pressed="true"] small {color: rgba(255, 255, 255, .86)}
+:root[data-style="studio"] .st-day[aria-pressed="true"] .day-dot.today-ring {background: #ffffff; opacity: .95}
+:root[data-style="studio"] .st-day[aria-pressed="true"] .day-dot.partial {border-color: #ffffff}
+:root[data-style="studio"] .st-day:disabled {opacity: .40}
+
+/* Agenda Header & Floating Cobalt Action Badge */
+.st-agenda {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 2px 0;
+}
+.st-agenda h2 {
+  font-size: 1.12rem;
+  font-weight: 740;
+  color: var(--ink);
+  margin: 0;
+}
+.st-count-pill {
+  padding: 3px 11px;
+  border-radius: 999px;
+  font-size: .76rem;
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  background: var(--st-well-bg);
+  box-shadow: var(--st-well-shadow);
+}
+:root[data-style="studio"] .st-add-badge {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .36);
+  background: var(--st-badge-blue);
+  color: #ffffff;
+  font-size: .82rem;
+  font-weight: 660;
+  box-shadow: var(--st-badge-shadow);
+}
+:root[data-style="studio"] .st-add-badge svg {width: 15px; height: 15px}
+
+/* Tactile Clay Habit Cards (List & 2-Column Bento Grid) */
+.st-list {
+  display: grid;
+  gap: 11px;
+}
+.st-habit {
+  position: relative;
+  border-radius: 24px;
+  overflow: hidden;
+  transition: transform .16s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.st-habit::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(125deg, color-mix(in srgb, var(--st-tone) 8%, transparent) 0%, transparent 52%);
+}
+.st-habit[data-done="true"] {
+  border-color: color-mix(in srgb, var(--st-tone) 38%, var(--st-clay-border));
+  box-shadow: var(--st-clay-shadow), 0 0 0 1px color-mix(in srgb, var(--st-tone) 14%, transparent);
+}
+.st-habit[data-done="true"]::before {
+  background: linear-gradient(125deg, color-mix(in srgb, var(--st-tone) 15%, transparent) 0%, color-mix(in srgb, var(--gold) 7%, transparent) 64%, transparent 100%);
+}
+.st-main {
+  position: relative;
+  width: 100%;
+  min-height: 74px;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 15px;
+  text-align: left;
+  color: var(--ink);
+  border-radius: inherit;
+}
+:root[data-style="studio"] .st-glyph.symbol {
+  width: 46px;
+  height: 46px;
+  min-width: 46px;
+  min-height: 46px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  color: var(--st-tone);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--st-tone) 16%, #ffffff), color-mix(in srgb, var(--st-tone) 7%, #f5f1e8));
+  border: 1px solid color-mix(in srgb, var(--st-tone) 20%, rgba(255, 255, 255, .92));
+  box-shadow: 0 5px 12px color-mix(in srgb, var(--st-tone) 14%, transparent), inset 0 1px 0 rgba(255, 255, 255, .92);
+}
+:root[data-style="studio"][data-theme="dark"] .st-glyph.symbol {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--st-tone) 24%, #252834), color-mix(in srgb, var(--st-tone) 10%, #171922));
+  border-color: color-mix(in srgb, var(--st-tone) 26%, rgba(255, 255, 255, .10));
+  box-shadow: 0 5px 14px rgba(0, 0, 0, .34), inset 0 1px 0 rgba(255, 255, 255, .10);
+}
+.st-glyph svg {width: 22px; height: 22px; stroke-width: 1.9}
+.st-copy {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.st-copy strong {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.22;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.st-copy small {
+  font-size: .8rem;
+  color: var(--muted);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.st-habit[data-done="true"] .st-copy small {
+  color: var(--st-tone);
+  font-weight: 640;
+}
+.st-progress {
+  width: 100%;
+  max-width: 11.5rem;
+  height: 6px;
+  margin-top: 4px;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  border-radius: 999px;
+  background: var(--st-well-bg);
+  box-shadow: var(--st-well-shadow);
+  overflow: hidden;
+}
+.st-progress::-webkit-progress-bar {background: var(--st-well-bg); border-radius: 999px}
+.st-progress::-webkit-progress-value {background: linear-gradient(90deg, var(--st-tone), var(--gold)); border-radius: 999px}
+.st-progress::-moz-progress-bar {background: linear-gradient(90deg, var(--st-tone), var(--gold)); border-radius: 999px}
+
+/* Recessed Tactile Well Ring (inspired by debossed pills in the reference image) */
+.st-ring {
+  width: 42px;
+  height: 42px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--st-well-bg);
+  box-shadow: var(--st-well-shadow);
+  font-size: .64rem;
+  font-weight: 720;
+  color: var(--st-tone);
+  transition: background .2s ease, box-shadow .2s ease, transform .16s ease;
+}
+.st-ring > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: transparent;
+  stroke-width: 2.8;
+}
+.st-ring .st-arc {
+  stroke: var(--st-tone);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: center;
+}
+.st-ring b {
+  position: relative;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.st-ring b svg {width: 18px; height: 18px; stroke-width: 2.6}
+.st-habit[data-done="true"] .st-ring {
+  background: linear-gradient(145deg, var(--st-tone), color-mix(in srgb, var(--st-tone) 68%, var(--gold)));
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--st-tone) 38%, transparent), inset 0 1px 0 rgba(255, 255, 255, .44);
+}
+.st-habit[data-done="true"] .st-ring > svg {opacity: 0}
+.st-habit[data-done="true"] .st-ring b {color: #ffffff}
+:root[data-style="studio"][data-theme="dark"] .st-habit[data-done="true"] .st-ring b {color: #0e1118}
+
+.st-habit:has(.st-step) .st-copy {padding-right: 80px}
+.st-step {
+  position: absolute;
+  inset: 0 68px 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+:root[data-style="studio"] .st-step button {
+  min-width: 34px;
+  min-height: 34px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--st-clay-border);
+  background: var(--st-clay-strong);
+  color: var(--ink);
+  font: 640 1.05rem/1 var(--display);
+  box-shadow: 0 4px 10px rgba(108, 100, 86, .12), inset 0 1px 0 rgba(255, 255, 255, .94);
+}
+:root[data-style="studio"][data-theme="dark"] .st-step button {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .40), inset 0 1px 0 rgba(255, 255, 255, .10);
+}
+:root[data-style="studio"] .st-step button:disabled {opacity: .34}
+
+/* 2-Column Tactile Bento Tile Grid */
+.st-list.is-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+}
+.st-list.is-grid .st-main {
+  grid-template-columns: minmax(0, 1fr) 42px;
+  grid-template-areas: "glyph ring" "copy copy";
+  align-items: start;
+  gap: 12px;
+  padding: 15px;
+}
+.st-list.is-grid .st-glyph {grid-area: glyph}
+.st-list.is-grid .st-ring {grid-area: ring}
+.st-list.is-grid .st-copy {grid-area: copy; padding: 0}
+.st-list.is-grid .st-step {
+  position: static;
+  justify-content: flex-end;
+  padding: 0 14px 12px;
+}
+.st-list.is-grid .st-progress {max-width: none}
+
+/* Compact Density Mode & Day Period Groups */
+.st-list.is-compact {gap: 7px}
+.st-list.is-compact .st-habit {border-radius: 18px}
+.st-list.is-compact .st-main {
+  min-height: 54px;
+  grid-template-columns: 36px minmax(0, 1fr) 34px;
+  gap: 10px;
+  padding: 8px 12px;
+}
+:root[data-style="studio"] .st-list.is-compact .st-glyph.symbol {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 12px;
+}
+.st-list.is-compact .st-glyph svg {width: 18px; height: 18px}
+.st-list.is-compact .st-copy strong {font-size: .92rem}
+.st-list.is-compact .st-copy small {font-size: .74rem}
+.st-list.is-compact .st-ring {width: 34px; height: 34px}
+.st-list.is-compact .st-step {right: 54px}
+:root[data-style="studio"] .st-list.is-compact .st-step button {width: 30px; height: 30px; min-width: 30px; min-height: 30px; font-size: .95rem}
+
+:root[data-style="studio"] .space-mantra {
+  font-size: .88rem;
+  font-style: italic;
+  color: var(--muted);
+  margin: 0;
+}
+:root[data-style="studio"] .period-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+:root[data-style="studio"] .period-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: .84rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin: 6px 2px 6px;
+}
+:root[data-style="studio"] .period-head svg {width: 15px; height: 15px; color: var(--accent)}
+
+@media (hover: hover) and (pointer: fine) {
+  .st-habit:hover {
+    transform: translateY(-2px);
+    background: var(--st-clay-hover);
+    box-shadow: var(--st-clay-shadow-lg);
+  }
+}
+
+.st-empty {
+  padding: 30px 20px;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  text-align: center;
+}
+.st-empty p {color: var(--muted); font-size: .95rem}
+.st-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+/* -------------------------------------------------------------------------
+   6. STATISTICS SCREEN — HOJE, SEMANA (STUDIO CAPSULE BARS), GERAL (PASTEL KPIS)
+   ------------------------------------------------------------------------- */
+:root[data-style="studio"] .stats-view .history-mode,
+:root[data-style="studio"] .st-week .mw-tabs {
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--st-well-bg);
+  border: 1px solid var(--st-clay-edge);
+  box-shadow: var(--st-well-shadow);
+}
+:root[data-style="studio"] .stats-view .history-mode button,
+:root[data-style="studio"] .st-week .mw-tabs button {
+  border-radius: 999px;
+  color: var(--muted);
+  font-weight: 650;
+}
+:root[data-style="studio"] .stats-view .history-mode [aria-pressed="true"],
+:root[data-style="studio"] .st-week .mw-tabs [aria-pressed="true"] {
+  background: var(--st-cta-bg);
+  color: var(--st-cta-ink);
+  box-shadow: var(--st-cta-shadow);
+}
+
+/* Today stats */
+:root[data-style="studio"] .stats-figure {
+  padding: 22px;
+  background: var(--st-pastel-wave);
+}
+:root[data-style="studio"] .stats-ring .ring-track {
+  stroke: var(--st-track);
+}
+:root[data-style="studio"] .stats-ring .ring-fill {
+  stroke: var(--st-tone, var(--accent));
+}
+:root[data-style="studio"] .stats-ring .ring-glyph {
+  stroke: var(--ink);
+}
+:root[data-style="studio"] .stats-view .stats-list li {
+  padding: 14px 16px;
+  border-radius: 22px;
+}
+:root[data-style="studio"] .stats-symbol {
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  color: var(--st-tone, var(--accent));
+  background: color-mix(in srgb, var(--st-tone, var(--accent)) 14%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--st-tone, var(--accent)) 22%, var(--st-clay-border));
+}
+:root[data-style="studio"] .stats-list progress {
+  height: 6px;
+  background: var(--st-well-bg);
+  border-radius: 999px;
+}
+:root[data-style="studio"] .stats-list progress::-webkit-progress-bar {background: var(--st-well-bg); border-radius: 999px}
+:root[data-style="studio"] .stats-list progress::-webkit-progress-value {background: linear-gradient(90deg, var(--st-tone, var(--accent)), var(--gold)); border-radius: 999px}
+:root[data-style="studio"] .stats-list progress::-moz-progress-bar {background: linear-gradient(90deg, var(--st-tone, var(--accent)), var(--gold)); border-radius: 999px}
+
+/* Week stats (Studio custom dashboard) */
+:root[data-style="studio"] body:has(.st-week) {
+  --mw-bg: transparent;
+  --mw-card: transparent;
+  --mw-line: var(--st-clay-edge);
+  --mw-ink: var(--ink);
+  --mw-dim: var(--muted);
+  --mw-mark: var(--accent);
+  --mw-tick: #ffffff;
+  --mw-track: var(--st-track);
+  background: var(--paper);
+  background-image: var(--st-bg);
+  background-attachment: fixed;
+}
+.st-week {
+  max-width: 52rem;
+  margin-inline: auto;
+  display: grid;
+  gap: 12px;
+}
+.st-week .mw-head h1 {
+  font-size: clamp(1.42rem, 3.8vw, 1.9rem);
+  font-weight: 760;
+}
+.st-week-hero {
+  padding: clamp(16px, 2.6vw, 22px);
+  display: grid;
+  gap: 15px;
+}
+.st-week-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 15px;
+}
+.st-week-ring-badge {
+  padding: 9px;
+  border-radius: 22px;
+  background: var(--st-aura-bg);
+  box-shadow: var(--st-aura-shadow);
+  color: #ffffff;
+}
+.st-week-ring-badge .mw-ring {width: clamp(54px, 13vw, 68px)}
+.st-week-ring-badge .mw-ring svg {stroke: rgba(255, 255, 255, .26)}
+.st-week-ring-badge .mw-arc {stroke: #ffffff; stroke-linecap: round}
+.st-week-ring-badge .mw-ring b {color: #ffffff}
+
+.st-week-copy {display: grid; gap: 3px; min-width: 0}
+.st-week-copy h2 {font-size: clamp(1.02rem, 3vw, 1.22rem); font-weight: 740; color: var(--ink)}
+.st-week-copy p {font-size: .9rem; color: var(--muted)}
+.st-week-copy p strong {color: var(--ink)}
+.st-week-copy small {font-size: .78rem; color: var(--muted)}
+
+.st-delta {
+  align-self: start;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: .78rem;
+  font-weight: 720;
+  color: var(--successInk);
+  background: var(--success);
+  border: 1px solid color-mix(in srgb, var(--successInk) 24%, transparent);
+  white-space: nowrap;
+}
+.st-delta[data-down="true"] {
+  color: var(--st-amber);
+  background: color-mix(in srgb, var(--st-amber) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--st-amber) 28%, transparent);
+}
+
+/* 7-Day Studio Capsule Bar Chart */
+.st-bars-wrap {
+  padding: 14px 16px 12px;
+  border-radius: 20px;
+  background: var(--st-well-bg);
+  box-shadow: var(--st-well-shadow);
+}
+.st-bars-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: .82rem;
+}
+.st-bars-head span {font-weight: 680; color: var(--ink)}
+.st-bars-head small {color: var(--muted)}
+.st-bars-svg {width: 100%; height: auto; max-height: 146px; display: block}
+.st-bar-track {fill: color-mix(in srgb, var(--ink) 7%, transparent)}
+.st-bar-fill {fill: url(#st-bar-grad); opacity: .88}
+.st-bar-col.is-full .st-bar-fill {fill: url(#st-bar-full); opacity: 1}
+.st-bar-col.is-today .st-bar-fill {opacity: 1}
+.st-bar-label {
+  font: 620 12px/1 var(--display);
+  fill: var(--muted);
+}
+.st-bar-col.is-today .st-bar-label {
+  fill: var(--ink);
+  font-weight: 760;
+}
+
+:root[data-style="studio"] .st-compare-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 42px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: var(--st-clay-strong);
+  border: 1px solid var(--st-clay-border);
+  color: var(--ink);
+  font-weight: 640;
+  font-size: .86rem;
+  box-shadow: 0 5px 14px rgba(108, 100, 86, .09), inset 0 1px 0 rgba(255, 255, 255, .94);
+}
+:root[data-style="studio"][data-theme="dark"] .st-compare-btn {
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .34), inset 0 1px 0 rgba(255, 255, 255, .09);
+}
+:root[data-style="studio"] .st-compare-btn svg {width: 16px; height: 16px; color: var(--accent)}
+
+.st-week .mw-list {gap: 9px}
+.st-week .mw-row {
+  background: var(--st-clay-bg);
+  border: 1px solid var(--st-clay-border);
+  border-radius: 22px;
+  box-shadow: var(--st-clay-shadow);
+}
+.st-week .mw-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  color: var(--st-tone);
+  background: color-mix(in srgb, var(--st-tone) 14%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--st-tone) 22%, var(--st-clay-border));
+}
+.st-week .mw-check {
+  border-radius: 50%;
+  border-color: var(--st-clay-edge);
+  background: var(--st-well-bg);
+}
+.st-week .mw-check.is-done {
+  background: linear-gradient(145deg, var(--st-tone), color-mix(in srgb, var(--st-tone) 65%, var(--gold)));
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 3px 9px color-mix(in srgb, var(--st-tone) 36%, transparent);
+}
+:root[data-style="studio"][data-theme="dark"] .st-week .mw-check.is-done {color: #0e1118}
+.st-week .mw-percent {color: var(--st-tone)}
+.st-week .mw-detail {border-top-color: var(--st-clay-edge)}
+.st-week .mw-detail svg {fill: var(--st-tone)}
+.st-week .ow-table :is(th, td) {border-bottom-color: var(--st-clay-edge)}
+
+/* Overall stats: 4 Studio Pastel & Iridescent Clay KPI Cards */
+:root[data-style="studio"] .stats-metrics {gap: 11px}
+:root[data-style="studio"] .stats-metrics div {
+  position: relative;
+  overflow: hidden;
+  padding: 16px 18px;
+  border-radius: 24px;
+}
+:root[data-style="studio"] .stats-metrics div:nth-child(1) {
+  background: var(--st-pastel-peach);
+}
+:root[data-style="studio"] .stats-metrics div:nth-child(2) {
+  background: var(--st-aura-bg);
+  border-color: rgba(255, 255, 255, .40);
+  box-shadow: var(--st-aura-shadow);
+  color: #ffffff;
+}
+:root[data-style="studio"] .stats-metrics div:nth-child(2) dt {color: rgba(255, 255, 255, .84)}
+:root[data-style="studio"] .stats-metrics div:nth-child(2) dd {color: #ffffff}
+:root[data-style="studio"] .stats-metrics div:nth-child(3) {
+  background: var(--st-pastel-wave);
+}
+:root[data-style="studio"] .stats-metrics div:nth-child(4) {
+  background: var(--st-clay-strong);
+}
+
+:root[data-style="studio"] .stats-card {
+  padding: 16px 18px;
+  border-radius: 24px;
+}
+:root[data-style="studio"] .stats-view .heat-grid {
+  gap: 5px 4px;
+  align-items: center;
+  justify-items: center;
+}
+:root[data-style="studio"] .stats-view .history-cell {
+  box-sizing: border-box;
+  width: min(100%, 14px);
+  height: auto;
+  aspect-ratio: 1;
+  place-self: center;
+  padding: 0;
+  border: 1px solid var(--st-clay-edge);
+  border-radius: 50%;
+  background: var(--st-well-bg);
+}
+:root[data-style="studio"] .stats-view .history-cell.empty {
+  background: var(--st-well-bg);
+  border-color: var(--st-clay-edge);
+}
+:root[data-style="studio"] .stats-view .history-cell.done {
+  background: var(--st-tone, var(--accent));
+  border-color: transparent;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--st-tone, var(--accent)) 36%, transparent);
+}
+:root[data-style="studio"] .stats-view .history-cell.partial {
+  border-color: color-mix(in srgb, var(--st-tone, var(--accent)) 60%, var(--st-clay-edge));
+  background: linear-gradient(to right, var(--st-tone, var(--accent)) 50%, var(--st-well-bg) 50%);
+}
+:root[data-style="studio"] .stats-view .history-cell.inactive {
+  border: 1px dashed var(--muted);
+  background: var(--st-well-bg);
+  opacity: .50;
+}
+:root[data-style="studio"] .stats-view .history-cell.future {
+  border: 1px dotted var(--muted);
+  background: transparent;
+  opacity: .40;
+}
+:root[data-style="studio"] .history-legend .history-cell {
+  width: 12px;
+  height: 12px;
+}
+
+/* -------------------------------------------------------------------------
+   7. SETTINGS & SYNC SCREENS
+   ------------------------------------------------------------------------- */
+:root[data-style="studio"] .diary-settings {gap: 11px}
+:root[data-style="studio"] .option-card {
+  padding: 14px 16px;
+  min-height: 66px;
+  border-radius: 22px;
+  transition: transform .15s ease, background .18s ease, box-shadow .18s ease;
+}
+:root[data-style="studio"] .option-symbol {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  color: var(--st-tone, var(--accent));
+  background: color-mix(in srgb, var(--st-tone, var(--accent)) 14%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--st-tone, var(--accent)) 22%, var(--st-clay-border));
+}
+:root[data-style="studio"] .config {
+  padding: clamp(20px, 3vw, 28px);
+}
+:root[data-style="studio"] .config code {
+  background: var(--st-well-bg);
+  border: 1px solid var(--st-clay-edge);
+  border-radius: 16px;
+  box-shadow: var(--st-well-shadow);
+  color: var(--ink);
+  font-weight: 640;
+}
+
+/* -------------------------------------------------------------------------
+   8. DIALOGS, VOICE MODAL, APPEARANCE MODAL & TOAST
+   ------------------------------------------------------------------------- */
+:root[data-style="studio"] dialog {
+  background: var(--st-clay-strong);
+  color: var(--ink);
+  border: 1px solid var(--st-clay-border);
+  border-radius: 28px;
+  box-shadow: var(--st-clay-shadow-lg);
+}
+:root[data-style="studio"] dialog::backdrop {
+  background: rgba(24, 22, 18, .32);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+:root[data-style="studio"][data-theme="dark"] dialog::backdrop {
+  background: rgba(6, 7, 12, .64);
+}
+:root[data-style="studio"] #appearance label {
+  background: var(--st-clay-bg);
+  border: 1px solid var(--st-clay-border);
+  border-radius: 18px;
+  box-shadow: 0 4px 12px rgba(108, 100, 86, .08), inset 0 1px 0 rgba(255, 255, 255, .92);
+}
+:root[data-style="studio"][data-theme="dark"] #appearance label {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .32), inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+:root[data-style="studio"] #appearance .style-option:has(input:checked),
+:root[data-style="studio"] #appearance .mode-options label:has(input:checked) {
+  background: var(--selected);
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--st-clay-border));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+:root[data-style="studio"] #appearance .feedback-option {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--st-clay-edge);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:root[data-style="studio"] .voice-badge {
+  background: var(--st-aura-bg);
+  border: 1px solid rgba(255, 255, 255, .36);
+  color: #ffffff;
+  box-shadow: var(--st-badge-shadow);
+}
+:root[data-style="studio"] .voice-viz {
+  background: var(--st-well-bg);
+  border: 1px solid var(--st-clay-edge);
+  box-shadow: var(--st-well-shadow);
+  border-radius: 18px;
+}
+:root[data-style="studio"] .voice-transcript {
+  background: var(--selected);
+  border-left-color: var(--accent);
+  border-radius: 14px;
+}
+:root[data-style="studio"] .voice-quick-form {
+  border-top-color: var(--st-clay-edge);
+}
+
+:root[data-style="studio"] #notice:not(:empty) {
+  background: var(--st-cta-bg);
+  color: var(--st-cta-ink);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 10px 20px;
+  font-weight: 620;
+  box-shadow: var(--st-cta-shadow);
+}
+
+/* -------------------------------------------------------------------------
+   9. RESPONSIVE & REDUCED-EFFECTS POLISH
+   ------------------------------------------------------------------------- */
+@media (max-width: 560px) {
+  .st-hero {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 16px;
+  }
+  .st-aura-card {
+    min-width: 112px;
+    padding: 10px 10px 11px;
+  }
+  .st-hero-ring {width: 72px}
+  .st-main {
+    gap: 11px;
+    padding: 11px 13px;
+  }
+  .st-step {right: 64px}
+  .st-habit:has(.st-step) .st-copy {padding-right: 84px}
+}
+@media (max-width: 400px) {
+  .st-hero {
+    grid-template-columns: 1fr;
+  }
+  .st-hero-stage {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    width: 100%;
+  }
+  .st-aura-card {
+    width: 100%;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    gap: 4px 12px;
+    padding: 10px 14px;
+  }
+  .st-hero-ring {
+    grid-row: span 2;
+    width: 64px;
+  }
+  .st-step {right: 62px; gap: 4px}
+  :root[data-style="studio"] .st-step button {width: 31px; height: 31px; min-width: 31px; min-height: 31px}
+  .st-habit:has(.st-step) .st-copy {padding-right: 80px}
+  .st-copy strong {font-size: .94rem}
+}
+
+:root[data-style="studio"][data-effects="off"] .st-hero::before,
+:root[data-style="studio"][data-effects="off"] .st-strip::before {
+  display: none;
+}
+:root[data-style="studio"][data-effects="off"] .st-habit:hover,
+:root[data-style="studio"][data-effects="off"] .primary:hover {
+  transform: none;
+}

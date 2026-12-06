@@ -7,6 +7,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.widget.RemoteViews;
 import java.text.NumberFormat;
 import java.time.LocalDate;
@@ -88,6 +89,13 @@ public class WaterWidget extends AppWidgetProvider {
         ComponentName component = new ComponentName(c, WaterWidget.class);
         if (manager.getAppWidgetIds(component).length == 0) return;
         RemoteViews views = new RemoteViews(c.getPackageName(), R.layout.water_widget);
+        WidgetTheme theme = WidgetTheme.current(c);
+        WidgetTheme.tintBg(views, R.id.water_button, theme.bg);
+        WidgetTheme.tintIcon(views, R.id.water_icon, theme.accent);
+        views.setTextColor(R.id.water_title, theme.ink);
+        views.setTextColor(R.id.water_progress, theme.muted);
+        views.setColorStateList(R.id.water_bar, "setProgressTintList", ColorStateList.valueOf(theme.accent));
+        views.setColorStateList(R.id.water_bar, "setProgressBackgroundTintList", ColorStateList.valueOf(theme.track));
         try {
             JSONObject cfg = WidgetSchedule.forToday(prefs(c).getString("snapshot", "{}"));
             PendingIntent tap;

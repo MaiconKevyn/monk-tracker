@@ -2,8 +2,8 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f1e4"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self'; form-action 'none'; base-uri 'none'">
 <title>Monk Habit Tracker · Diário de hábitos</title><script src="theme.js"></script><link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="themes.css"><link rel="stylesheet" href="system.css"><link rel="stylesheet" href="feedback.css"><link rel="stylesheet" href="monk-week.css"><link rel="stylesheet" href="prism.css"><link rel="stylesheet" href="glass.css"><link rel="stylesheet" href="habit-appearance.css">
-<script defer src="feedback.js"></script><script defer src="model.js"></script><script defer src="icons.js"></script><script defer src="monk-week.js"></script><script defer src="prism.js"></script><script defer src="glass.js"></script><script defer src="app.js"></script><script defer src="voice-model.js"></script><script defer src="voice.js"></script></head>
+<link rel="stylesheet" href="themes.css"><link rel="stylesheet" href="system.css"><link rel="stylesheet" href="feedback.css"><link rel="stylesheet" href="monk-week.css"><link rel="stylesheet" href="prism.css"><link rel="stylesheet" href="glass.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="habit-appearance.css">
+<script defer src="feedback.js"></script><script defer src="model.js"></script><script defer src="icons.js"></script><script defer src="monk-week.js"></script><script defer src="prism.js"></script><script defer src="glass.js"></script><script defer src="studio.js"></script><script defer src="app.js"></script><script defer src="voice-model.js"></script><script defer src="voice.js"></script></head>
 <body>
 <aside>
   <div class="brand"><span class="brandmark"><img src="assets/monkey.png" alt="" width="36" height="32"></span><span class="wordmark">Monk <small>Habit Tracker</small></span></div>
@@ -47,6 +47,7 @@
       <label class="style-option"><span class="sample sample-monk" aria-hidden="true"></span><span class="style-meta"><strong>Modo Monge</strong><small>Chama viva · Foco total</small></span><span class="swatches" aria-hidden="true"><i class="sw-monk-1"></i><i class="sw-monk-2"></i><i class="sw-monk-3"></i></span><input type="radio" name="style" value="monk"></label>
       <label class="style-option"><span class="sample sample-prism" aria-hidden="true">◒</span><span class="style-meta"><strong>Prisma</strong><small>Grafite · Violeta e cores por hábito</small></span><span class="swatches" aria-hidden="true"><i class="sw-prism-1"></i><i class="sw-prism-2"></i><i class="sw-prism-3"></i></span><input type="radio" name="style" value="prism"></label>
       <label class="style-option"><span class="sample sample-glass" aria-hidden="true"></span><span class="style-meta"><strong>Glass</strong><small>Vidro líquido · Claro e escuro translúcido</small></span><span class="swatches" aria-hidden="true"><i class="sw-glass-1"></i><i class="sw-glass-2"></i><i class="sw-glass-3"></i></span><input type="radio" name="style" value="glass"></label>
+      <label class="style-option"><span class="sample sample-studio" aria-hidden="true"></span><span class="style-meta"><strong>Studio</strong><small>Marfim tátil · Azul-violeta e pastel</small></span><span class="swatches" aria-hidden="true"><i class="sw-studio-1"></i><i class="sw-studio-2"></i><i class="sw-studio-3"></i></span><input type="radio" name="style" value="studio"></label>
     </div>
   </fieldset>
   <fieldset><legend>Modo</legend><div class="mode-options">
@@ -54,11 +55,47 @@
     <label><input type="radio" name="theme" value="light">Claro</label>
     <label><input type="radio" name="theme" value="dark">Escuro</label>
   </div></fieldset>
+  <fieldset class="accent-options"><legend>Cor de destaque · <output data-accent-label>Do tema</output></legend>
+    <div class="habit-choices accent-choices">
+      <label class="habit-choice" title="Do tema"><input type="radio" name="accent" value="" aria-label="Do tema"><span><i aria-hidden="true"></i></span></label>
+      <label class="habit-choice" title="Azul" data-habit-color="blue"><input type="radio" name="accent" value="blue" aria-label="Azul"><span><i aria-hidden="true"></i></span></label>
+      <label class="habit-choice" title="Turquesa" data-habit-color="teal"><input type="radio" name="accent" value="teal" aria-label="Turquesa"><span><i aria-hidden="true"></i></span></label>
+      <label class="habit-choice" title="Verde" data-habit-color="green"><input type="radio" name="accent" value="green" aria-label="Verde"><span><i aria-hidden="true"></i></span></label>
+      <label class="habit-choice" title="Menta" data-habit-color="mint"><input type="radio" name="accent" value="mint" aria-label="Menta"><span><i aria-hidden="true"></i></span></label>
+      <label class="habit-choice" title="Dourado" data-habit-color="gold"><input type="radio" name="accent" value="gold" aria-label="Dourado"><span><i aria-hidden="true"></i></span></label>
+      <label class="habit-choice" title="Âmbar" data-habit-color="amber"><input type="radio" name="accent" value="amber" aria-label="Âmbar"><span><i aria-hidden="true"></i></span></label>
+      <label class="habit-choice" title="Laranja" data-habit-color="orange"><input type="radio" name="accent" value="orange" aria-label="Laranja"><span><i aria-hidden="true"></i></span></label>
+      <label class="habit-choice" title="Coral" data-habit-color="coral"><input type="radio" name="accent" value="coral" aria-label="Coral"><span><i aria-hidden="true"></i></span></label>
+      <label class="habit-choice" title="Vermelho" data-habit-color="red"><input type="radio" name="accent" value="red" aria-label="Vermelho"><span><i aria-hidden="true"></i></span></label>
+      <label class="habit-choice" title="Rosa" data-habit-color="rose"><input type="radio" name="accent" value="rose" aria-label="Rosa"><span><i aria-hidden="true"></i></span></label>
+      <label class="habit-choice" title="Violeta" data-habit-color="violet"><input type="radio" name="accent" value="violet" aria-label="Violeta"><span><i aria-hidden="true"></i></span></label>
+      <label class="habit-choice" title="Índigo" data-habit-color="indigo"><input type="radio" name="accent" value="indigo" aria-label="Índigo"><span><i aria-hidden="true"></i></span></label>
+    </div>
+  </fieldset>
+  <fieldset><legend>Diário</legend>
+    <div class="mode-options">
+      <label><input type="radio" name="layout" value="list">Lista</label>
+      <label><input type="radio" name="layout" value="grid">Grade</label>
+      <label><input type="radio" name="layout" value="compact">Compacto</label>
+    </div>
+    <label class="feedback-option diary-pref-toggle">Mover concluídos para baixo<input type="checkbox" id="pref-completed-bottom"></label>
+  </fieldset>
   <fieldset class="feedback-options"><legend>Efeitos e Sons</legend>
     <label class="feedback-option">Efeitos visuais personalizados<input type="checkbox" id="feedback-effects"></label>
     <label class="feedback-option" hidden id="feedback-haptics-row">Vibração<input type="checkbox" id="feedback-haptics"></label>
     <label class="feedback-option">Sons do tema e hábitos<input type="checkbox" id="feedback-sound" aria-controls="feedback-audio"></label>
     <div id="feedback-audio" hidden>
+      <label class="sound-pack-label" for="feedback-sound-pack">Pacote de sons
+        <select id="feedback-sound-pack">
+          <option value="auto">Seguir o tema</option>
+          <option value="pixel">Monge Pixel · 8-bit</option>
+          <option value="orbit">Órbita · Cristalino</option>
+          <option value="brisa">Brisa · Natural</option>
+          <option value="kintsugi">Kintsugi · Cerâmica &amp; sino</option>
+          <option value="monk">Modo Monge · Harmônico</option>
+          <option value="synth">Apenas acordes suaves</option>
+        </select>
+      </label>
       <label class="volume-label" for="feedback-volume">Volume <output id="feedback-level" for="feedback-volume"></output></label>
       <input id="feedback-volume" type="range" min="0" max="100" step="5">
       <button type="button" id="preview-sound" class="secondary">Testar efeito e som</button>

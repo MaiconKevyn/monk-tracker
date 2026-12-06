@@ -30,7 +30,7 @@ function weekHabitRow(row, dates, expanded) {
   }).join('');
   return `<article class="mw-row" ${appearanceAttributes(row, cat)}><button class="mw-grid" type="button" data-act="weekHabit:${row.id}"
     aria-expanded="${expanded}" ${expanded ? 'aria-controls="week-detail-' + row.id + '"' : ''}>
-    <span class="mw-name"><span class="mw-icon">${icon(cat)}</span><span><b>${esc(row.name)}</b><small>${row.done}/${row.eligible} dias</small></span></span>
+    <span class="mw-name"><span class="mw-icon">${typeof habitGlyph === 'function' ? habitGlyph(row) : icon(cat)}</span><span><b>${esc(row.name)}</b><small>${row.done}/${row.eligible} dias</small></span></span>
     ${marks}<span class="mw-percent">${row.eligible ? Math.round(100 * row.done / row.eligible) + '%' : '—'}</span></button>
     ${expanded ? weekHabitDetail(row, dates) : ''}</article>`;
 }
@@ -50,28 +50,33 @@ function weekHeader(period, switcher) {
 }
 
 function weekRows(week, expanded, title = 'Hábitos', compact = false) {
-  return week.rows.length ? `<div class="mw-grid mw-labels"><h2>${title}</h2>${weekdays.map(d => '<small title="' + d + '">' + (compact ? d[0] : d) + '</small>').join('')}<span></span></div>
+  const dayNames = typeof orderedWeekdays === 'function' ? orderedWeekdays() : weekdays;
+  return week.rows.length ? `<div class="mw-grid mw-labels"><h2>${title}</h2>${dayNames.map(d => '<small title="' + d + '">' + (compact ? d[0] : d) + '</small>').join('')}<span></span></div>
     <div class="mw-list">${week.rows.map(row => weekHabitRow(row, week.dates, row.id === expanded)).join('')}</div>` :
     '<p class="mw-empty">Nenhum hábito ativo nesta semana.</p>';
 }
 
 function monkWeekScreen(period, switcher, expanded) {
+  const startDay = typeof weekStartDay === 'function' ? weekStartDay() : 1;
+  const dayNames = typeof orderedWeekdays === 'function' ? orderedWeekdays() : weekdays;
   const week = Retiro.weekReport(data, period, today, true);
-  const previous = Retiro.weekReport(data, Retiro.historyPeriod(period.previous, 'week'), today);
+  const previous = Retiro.weekReport(data, Retiro.historyPeriod(period.previous, 'week', startDay), today);
   const count = week.perfect.filter(Boolean).length;
   const perfectText = count === 1 ? '1 dia perfeito' : count + ' dias perfeitos';
-  const stones = weekdays.map((name, i) => {
+  const pGlyph = typeof perfectDayIcon === 'function' ? perfectDayIcon() : 'flame';
+  const pBadge = `<span class="mw-perfect-icon" data-perfect="${pGlyph}" aria-hidden="true">${icon(pGlyph)}</span>`;
+  const stones = dayNames.map((name, i) => {
     const lit = week.perfect[i];
     const label = shortDate(week.dates[i]) + (lit ? ' · Dia perfeito' : '');
-    return `<span class="mw-stone${lit ? ' is-lit' : ''}" aria-label="${label}" title="${label}">${lit ? '<i aria-hidden="true">🔥</i>' : ''}${name}</span>`;
+    return `<span class="mw-stone${lit ? ' is-lit' : ''}" aria-label="${label}" title="${label}">${lit ? pBadge : ''}${name}</span>`;
   }).join('');
   const priorText = previous.eligible ? previous.done + ' de ' + previous.eligible + ' (' + previous.percent + '%)' : 'Sem registros';
   return `<section class="mw">
     <div class="mw-hero"><div class="mw-brand"><img src="assets/monkey.png" alt="">Monk <small>Habit Tracker</small></div>
-    <div class="mw-title"><b>Modo Monge</b><span>🔥 ${perfectText}</span></div><div class="mw-trail">${stones}</div></div>
+    <div class="mw-title"><b>Modo Monge</b><span>${pBadge} ${perfectText}</span></div><div class="mw-trail">${stones}</div></div>
     <div class="mw-body">${weekHeader(period, switcher)}
     <div class="mw-summary">${weekRing(week)}
-    <div><b>Nesta semana</b><span>${week.done} de ${week.eligible} metas</span><small>🔥 ${perfectText}</small></div>
+    <div><b>Nesta semana</b><span>${week.done} de ${week.eligible} metas</span><small>${pBadge} ${perfectText}</small></div>
     <div><b>Semana anterior</b><span>${priorText}</span></div></div>
     ${weekRows(week, expanded)}</div></section>`;
 }
@@ -95,8 +100,9 @@ function orbitComparison(week, previous) {
 }
 
 function orbitWeekScreen(period, switcher, expanded, comparing) {
+  const startDay = typeof weekStartDay === 'function' ? weekStartDay() : 1;
   const week = Retiro.weekReport(data, period, today, true);
-  const previous = Retiro.weekReport(data, Retiro.historyPeriod(period.previous, 'week'), today);
+  const previous = Retiro.weekReport(data, Retiro.historyPeriod(period.previous, 'week', startDay), today);
   const perfect = week.perfect.filter(Boolean).length;
   const delta = week.percent === null || previous.percent === null ? null : week.percent - previous.percent;
   const difference = delta === null ? '' : `<span class="ow-delta" data-down="${delta < 0}" aria-label="Diferença de ${delta} pontos percentuais">${delta > 0 ? '+' : ''}${delta} p.p.</span>`;

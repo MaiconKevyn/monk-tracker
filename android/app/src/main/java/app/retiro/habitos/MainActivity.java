@@ -53,8 +53,10 @@ public class MainActivity extends Activity {
         Map.entry("prism.js", "application/javascript"),
         Map.entry("prism.css", "text/css"),
         Map.entry("glass.js", "application/javascript"),
+        Map.entry("studio.js", "application/javascript"),
         Map.entry("habit-appearance.css", "text/css"),
         Map.entry("glass.css", "text/css"),
+        Map.entry("studio.css", "text/css"),
         Map.entry("monk-week.css", "text/css"),
         Map.entry("feedback.js", "application/javascript"),
         Map.entry("monk-week.js", "application/javascript"),
@@ -446,11 +448,13 @@ public class MainActivity extends Activity {
                 awm.requestPinAppWidget(new ComponentName(MainActivity.this, target), null, null);
             });
         }
-        @JavascriptInterface public void widgetTheme(String style, boolean dark, String surface, String accent, String ink) {
+        @JavascriptInterface public void widgetTheme(String style, String mode, boolean dark, String surface, String accent, String ink) {
+            WidgetTheme.save(MainActivity.this, style, mode, dark, surface, accent, ink);
             WaterWidget.refresh(MainActivity.this);
             QuickHabitWidget.refresh(MainActivity.this);
             HabitRingsWidget.refresh(MainActivity.this);
             DiaryWidget.refresh(MainActivity.this);
+            VoiceWidget.refresh(MainActivity.this);
         }
         @JavascriptInterface public boolean canPlayFeedback() {
             AudioManager audio = getSystemService(AudioManager.class);

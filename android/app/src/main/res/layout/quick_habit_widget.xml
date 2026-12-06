@@ -49,11 +49,13 @@
             android:background="@drawable/widget_mic_pill"
             android:contentDescription="@string/voice_action_description">
             <ImageView
+                android:id="@+id/quick_mic_icon"
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:src="@drawable/ic_widget_mic"
                 android:importantForAccessibility="no"/>
             <TextView
+                android:id="@+id/quick_mic_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="5dp"

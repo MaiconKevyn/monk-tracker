@@ -10,10 +10,12 @@
     android:contentDescription="@string/voice_action_description">
 
     <FrameLayout
+        android:id="@+id/voice_badge"
         android:layout_width="40dp"
         android:layout_height="40dp"
         android:background="@drawable/widget_mic_badge">
         <ImageView
+            android:id="@+id/voice_icon"
             android:layout_width="22dp"
             android:layout_height="22dp"
             android:layout_gravity="center"
@@ -28,6 +30,7 @@
         android:layout_marginStart="10dp"
         android:orientation="vertical">
         <TextView
+            android:id="@+id/voice_title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/voice_action"
@@ -37,6 +40,7 @@
             android:maxLines="1"
             android:ellipsize="end"/>
         <TextView
+            android:id="@+id/voice_subtitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/voice_subtitle"

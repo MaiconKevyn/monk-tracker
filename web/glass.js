@@ -1,7 +1,8 @@
 'use strict';
 
 function glassWeekStrip() {
-  const period = Retiro.historyPeriod(selected, 'week');
+  const startDay = typeof weekStartDay === 'function' ? weekStartDay() : 1;
+  const period = Retiro.historyPeriod(selected, 'week', startDay);
   const {dates, rows} = Retiro.habitHistory(data, period, today);
   const buttons = dates.map((d, i) => {
     const states = rows.map(row => row.days[i]).filter(state => state !== 'inactive' && state !== 'future' && state !== 'rest');
@@ -13,7 +14,7 @@ function glassWeekStrip() {
     const label = fmt(d, {dateStyle: 'full'}) + (complete ? ' · Todas as metas atingidas' : '');
     const ignite = complete && document.querySelector(`.gl-strip [data-act="day:${d}"] .day-dot`);
     const mark = complete
-      ? `<span class="day-flame${ignite ? ' ignite' : ''}">${icon('flame')}</span>`
+      ? (typeof perfectMark === 'function' ? perfectMark(ignite) : `<span class="day-flame${ignite ? ' ignite' : ''}">${icon('flame')}</span>`)
       : `<i class="day-dot ${dot}"></i>`;
     return `<button type="button" class="gl-day" aria-pressed="${d === selected}" data-act="day:${d}"
       ${d > today ? 'disabled' : ''} aria-label="${label}" title="${label}">
@@ -46,7 +47,7 @@ function glassHabit(h) {
   const center = done ? icon('check') : measured ? `${pct}%` : '';
   return `<article class="gl-habit gl-panel" data-habit="${h.id}" ${appearanceAttributes(h, glyph)} data-done="${done}">
     <button type="button" class="gl-main" data-act="${action}:${h.id}" ${!measured ? 'aria-pressed="' + done + '"' : ''}>
-      <span class="gl-glyph symbol" aria-hidden="true">${icon(glyph)}</span>
+      <span class="gl-glyph symbol" aria-hidden="true">${typeof habitGlyph === 'function' ? habitGlyph(h) : icon(glyph)}</span>
       <span class="gl-copy">
         <strong>${esc(h.name)}</strong>
         <small>${desc}</small>
@@ -62,32 +63,39 @@ function glassHabit(h) {
 }
 
 function glassDiary(list) {
-  const grid = localStorage.getItem('monk.glassLayout') === 'grid';
+  const layout = typeof diaryLayout === 'function' ? diaryLayout() : (localStorage.getItem('monk.glassLayout') || 'list');
   const current = selected === today;
   const hasRoutine = Retiro.routine(data, today).length > 0;
   const restDay = !list.length && Retiro.routine(data, selected).length > 0;
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
+  const {fullGreeting, mantra} = typeof spaceGreeting === 'function'
+    ? spaceGreeting()
+    : {fullGreeting: new Date().getHours() < 12 ? 'Bom dia' : new Date().getHours() < 18 ? 'Boa tarde' : 'Boa noite', mantra: ''};
   const dateCaption = fmt(selected, {weekday: 'long', day: 'numeric', month: 'long'});
   const formattedDate = dateCaption[0].toUpperCase() + dateCaption.slice(1);
   const doneCount = list.filter(h => h.total >= h.goal).length;
   const pct = list.length ? Math.round(100 * doneCount / list.length) : 0;
   const run = streak(data, today);
-  const viewButton = (id, label, glyph, active) =>
-    `<button type="button" data-act="glassLayout:${id}" aria-label="${label}" aria-pressed="${active}" title="${label}">${icon(glyph)}</button>`;
+  const streakGlyph = typeof perfectDayIcon === 'function' ? perfectDayIcon() : 'flame';
+  const views = typeof layoutButtons === 'function'
+    ? layoutButtons('glassLayout', layout)
+    : `<button type="button" data-act="glassLayout:list" aria-label="Lista" aria-pressed="${layout === 'list'}" title="Lista">${icon('habits')}</button><button type="button" data-act="glassLayout:grid" aria-label="Grade" aria-pressed="${layout === 'grid'}" title="Grade">${icon('widget')}</button>`;
 
   const heading = current ? 'Hábitos de hoje' : 'Hábitos de ' + fmt(selected, {day: 'numeric', month: 'short'});
   const editRoutineBtn = current && hasRoutine ? btn('routine', 'Editar rotina', 'text-button', 'pen') : '';
   const totalsBtn = list.some(correctable) ? btn('totals', 'Corrigir total', 'text-button', 'pen') : '';
+  const body = list.length
+    ? (typeof renderHabitCollection === 'function' ? renderHabitCollection(list, glassHabit, 'gl-list', layout) : `<div class="gl-list${layout === 'grid' ? ' is-grid' : ''}">${list.map(glassHabit).join('')}</div>`)
+    : `<div class="gl-empty gl-panel"><p>${restDay ? 'Nenhuma meta prevista para este dia.' : current ? 'Sua rotina está pronta para começar.' : 'Nenhum hábito registrado neste dia.'}</p>${current ? btn('pick', 'Adicionar hábito', 'primary', 'plus') : ''}</div>`;
 
   return `<section class="gl-diary">
     <header class="gl-hero gl-panel">
       <div class="gl-hero-copy">
         <div class="gl-hero-top">
           <span class="gl-eyebrow">${esc(formattedDate)}</span>
-          ${run > 0 ? `<span class="gl-streak-badge" aria-label="${run} ${run === 1 ? 'dia' : 'dias'} de sequência">${icon('flame')}<span>${run} ${run === 1 ? 'dia' : 'dias'}</span></span>` : ''}
+          ${run > 0 ? `<span class="gl-streak-badge" data-perfect="${streakGlyph}" aria-label="${run} ${run === 1 ? 'dia' : 'dias'} de sequência">${icon(streakGlyph)}<span>${run} ${run === 1 ? 'dia' : 'dias'}</span></span>` : ''}
         </div>
-        <h1 tabindex="-1">${current ? greeting : shortDate(selected)}</h1>
+        <h1 tabindex="-1">${current ? esc(fullGreeting) : shortDate(selected)}</h1>
+        ${current && mantra ? `<p class="space-mantra">${esc(mantra)}</p>` : ''}
         <p class="gl-hero-sub">${list.length
           ? (doneCount === list.length ? 'Todas as metas de hoje foram concluídas.' : `${doneCount} de ${list.length} ${list.length === 1 ? 'hábito concluído' : 'hábitos concluídos'}`)
           : restDay ? 'Descanso programado.' : 'Comece adicionando seus hábitos diários.'}</p>
@@ -109,8 +117,7 @@ function glassDiary(list) {
           </div>
         </div>
         <div class="gl-views" role="group" aria-label="Modo de visualização">
-          ${viewButton('list', 'Lista', 'habits', !grid)}
-          ${viewButton('grid', 'Grade', 'widget', grid)}
+          ${views}
           ${iconBtn('calendar', 'Escolher dia', 'calendar')}
         </div>
       </div>
@@ -121,14 +128,14 @@ function glassDiary(list) {
       <span class="gl-count-pill" aria-label="Hábitos concluídos">${doneCount}/${list.length}</span>
       ${current ? `<button type="button" class="gl-add-btn primary" data-act="pick" aria-label="Adicionar hábito">${icon('plus')}<span>Adicionar</span></button>` : ''}
     </div>
-    ${list.length
-      ? `<div class="gl-list${grid ? ' is-grid' : ''}">${list.map(glassHabit).join('')}</div>`
-      : `<div class="gl-empty gl-panel"><p>${restDay ? 'Nenhuma meta prevista para este dia.' : current ? 'Sua rotina está pronta para começar.' : 'Nenhum hábito registrado neste dia.'}</p>${current ? btn('pick', 'Adicionar hábito', 'primary', 'plus') : ''}</div>`}
+    ${typeof periodFilterBar === 'function' ? periodFilterBar(list) : ''}
+    ${body}
     ${(editRoutineBtn || totalsBtn) ? `<div class="gl-footer">${editRoutineBtn}${totalsBtn}</div>` : ''}
   </section>`;
 }
 
 function glassDailyBars(report) {
+  const dayNames = typeof orderedWeekdays === 'function' ? orderedWeekdays() : weekdays;
   const days = report.dates.map((d, i) => {
     let eligible = 0;
     let done = 0;
@@ -141,8 +148,8 @@ function glassDailyBars(report) {
     }
     const ratio = eligible ? done / eligible : 0;
     const isToday = d === today;
-    const label = `${weekdays[i]} (${shortDate(d)}): ${eligible ? Math.round(ratio * 100) + '%' : 'sem dados'}`;
-    return {ratio, eligible, isToday, label, dayName: weekdays[i]};
+    const label = `${dayNames[i]} (${shortDate(d)}): ${eligible ? Math.round(ratio * 100) + '%' : 'sem dados'}`;
+    return {ratio, eligible, isToday, label, dayName: dayNames[i]};
   });
 
   const barW = 30;
@@ -172,8 +179,9 @@ function glassDailyBars(report) {
 }
 
 function glassWeek(period, switcher, expanded, comparing) {
+  const startDay = typeof weekStartDay === 'function' ? weekStartDay() : 1;
   const report = Retiro.weekReport(data, period, today, true);
-  const previous = Retiro.weekReport(data, Retiro.historyPeriod(period.previous, 'week'), today);
+  const previous = Retiro.weekReport(data, Retiro.historyPeriod(period.previous, 'week', startDay), today);
   const perfect = report.perfect.filter(Boolean).length;
   const delta = report.percent === null || previous.percent === null ? null : report.percent - previous.percent;
   const deltaPill = delta === null

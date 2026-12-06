@@ -7,7 +7,6 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -160,11 +159,6 @@ public class DiaryWidget extends AppWidgetProvider {
         }
     }
 
-    private static boolean isDark(Context c) {
-        int mode = c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
-        return mode == Configuration.UI_MODE_NIGHT_YES;
-    }
-
     private static int resolveTone(JSONObject item, String iconKey, boolean dark) {
         String custom = item.optString(dark ? "darkColor" : "lightColor", "");
         if (!custom.isEmpty()) {
@@ -192,7 +186,7 @@ public class DiaryWidget extends AppWidgetProvider {
         }
     }
 
-    private static Bitmap renderIconJewel(Context c, String iconKey, int tone, boolean dark) {
+    private static Bitmap renderIconJewel(Context c, String iconKey, String badge, int tone, boolean dark) {
         final int size = 102;
         Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bmp);
@@ -200,6 +194,18 @@ public class DiaryWidget extends AppWidgetProvider {
         bg.setStyle(Paint.Style.FILL);
         bg.setColor(Color.argb(dark ? 48 : 34, Color.red(tone), Color.green(tone), Color.blue(tone)));
         canvas.drawRoundRect(new RectF(2f, 2f, size - 2f, size - 2f), 28f, 28f, bg);
+
+        if (badge != null && !badge.isEmpty()) {
+            Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
+            text.setColor(tone);
+            text.setTextAlign(Paint.Align.CENTER);
+            text.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+            text.setTextSize(badge.length() <= 2 ? 44f : 48f);
+            Paint.FontMetrics fm = text.getFontMetrics();
+            float baseline = size / 2f - (fm.ascent + fm.descent) / 2f;
+            canvas.drawText(badge, size / 2f, baseline, text);
+            return bmp;
+        }
 
         Drawable d = c.getDrawable(HabitIcons.drawable(iconKey));
         if (d != null) {
@@ -336,11 +342,17 @@ public class DiaryWidget extends AppWidgetProvider {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
         views.setPendingIntentTemplate(R.id.diary_list, tapPending);
 
-        boolean dark = isDark(c);
-        int trackColor = c.getColor(R.color.rings_track);
-        int accentColor = c.getColor(R.color.rings_accent);
-        int textColor = c.getColor(R.color.rings_count);
-        int onToneColor = dark ? 0xFF071320 : 0xFFFFFFFF;
+        WidgetTheme theme = WidgetTheme.current(c);
+        boolean dark = theme.dark;
+        int trackColor = theme.track;
+        int accentColor = theme.accent;
+        int textColor = theme.ink;
+        int onToneColor = theme.onAccent;
+
+        WidgetTheme.tintBg(views, R.id.diary_root, theme.bg);
+        views.setTextColor(R.id.diary_title, theme.ink);
+        views.setTextColor(R.id.diary_summary, theme.muted);
+        views.setTextColor(R.id.diary_empty, theme.muted);
 
         try {
             JSONObject cfg = WidgetSchedule.forToday(prefs(c).getString("snapshot", "{}"));
@@ -367,6 +379,7 @@ public class DiaryWidget extends AppWidgetProvider {
                     String name = item.getString("name");
                     String mode = item.optString("mode", "check");
                     String iconKey = item.optString("icon", "spark");
+                    String badge = item.optString("badge", "");
                     String unit = item.optString("unit", "vez");
                     double goal = item.optDouble("goal", 1);
                     double total = itemTotal(item, taps, day, sameDay);
@@ -393,12 +406,13 @@ public class DiaryWidget extends AppWidgetProvider {
                     float ratio = goal > 0 ? (float) Math.min(1.0, total / goal) : 0f;
 
                     RemoteViews row = new RemoteViews(c.getPackageName(), R.layout.diary_widget_row);
-                    row.setInt(R.id.diary_row_root, "setBackgroundResource",
-                            isDone ? R.drawable.widget_diary_card_done : R.drawable.widget_diary_card);
-                    row.setImageViewBitmap(R.id.diary_row_icon, renderIconJewel(c, iconKey, tone, dark));
+                    row.setInt(R.id.diary_row_root, "setBackgroundResource", R.drawable.widget_diary_card);
+                    WidgetTheme.tintBg(row, R.id.diary_row_root, isDone ? theme.cardDone : theme.card);
+                    row.setImageViewBitmap(R.id.diary_row_icon, renderIconJewel(c, iconKey, badge, tone, dark));
                     row.setTextViewText(R.id.diary_row_name, name);
+                    row.setTextColor(R.id.diary_row_name, theme.ink);
                     row.setTextViewText(R.id.diary_row_sub, subtitle);
-                    row.setTextColor(R.id.diary_row_sub, isDone ? tone : c.getColor(R.color.rings_label));
+                    row.setTextColor(R.id.diary_row_sub, isDone ? tone : theme.muted);
                     row.setImageViewBitmap(R.id.diary_row_check,
                             renderCheckCircle(isDone, isDose, ratio, tone, trackColor, onToneColor));
 

@@ -41,6 +41,7 @@ let calendarOpen = false;
 let historyDate = today;
 let expandedWeekHabit = null;
 let comparingWeeks = false;
+let activePeriodFilter = 'all';
 let syncStatus = '', pairingInfo;
 const dialog = $('#dialog');
 const isMac = Boolean(window.MacRetiro);
@@ -76,10 +77,22 @@ function symbol(h) {
   return inferIcon(h.name, h.type, h.id);
 }
 
+function habitBadge(h) {
+  const b = h?.appearance?.badge;
+  return Retiro.validBadge(b) ? b.trim() : '';
+}
+
+function habitGlyph(h) {
+  const b = habitBadge(h);
+  return b ? `<span class="habit-badge" aria-hidden="true">${esc(b)}</span>` : icon(symbol(h));
+}
+
 function appearanceAttributes(h, glyph) {
   const color = h?.appearance?.color;
   return 'data-cat="' + glyph + '"' + (Object.hasOwn(Retiro.habitColors, color) ? ' data-habit-color="' + color + '"' : '');
 }
+
+const quickBadges = ['🔥', '💧', '📚', '🏋️', '🧘', '🎸', '🐶', '💊', '💻', '🌱', '☕', '🎯'];
 
 function appearancePicker(appearance = {}, baseIcon = 'spark') {
   const choices = (name, catalog, selected) => Object.entries(catalog).map(([key, label]) => {
@@ -96,9 +109,15 @@ function appearancePicker(appearance = {}, baseIcon = 'spark') {
       ${search}<div class="habit-choices">${choices(name, {'':auto, ...catalog}, selected)}</div>
       ${search ? '<small data-no-icons role="status" hidden>Nenhum ícone encontrado.</small>' : ''}</fieldset>`;
   };
+  const badge = Retiro.validBadge(appearance?.badge) ? appearance.badge.trim() : '';
+  const badgeField = `<fieldset class="badge-field"><legend>Emoji ou monograma · <output data-choice-label="badge">${badge ? esc(badge) : 'Desativado'}</output></legend>
+    <div class="badge-input-row"><input name="badge" maxlength="16" value="${esc(badge)}" placeholder="Ex.: 🎸, 🐶, AB" autocomplete="off" aria-label="Emoji ou monograma (até 2 caracteres)">
+    <button type="button" class="secondary badge-clear" data-clear-badge aria-label="Limpar emoji ou monograma"${badge ? '' : ' hidden'}>Limpar</button></div>
+    <div class="badge-chips">${quickBadges.map(b => `<button type="button" class="chip badge-chip" data-pick-badge="${esc(b)}" aria-pressed="${badge === b}">${esc(b)}</button>`).join('')}</div></fieldset>`;
   const glyph = Object.hasOwn(Retiro.habitIcons, appearance.icon) ? appearance.icon : baseIcon;
-  return `<details class="habit-appearance"><summary>Ícone e cor <span class="habit-preview" ${appearanceAttributes({appearance}, glyph)}>${icon(glyph)}</span></summary>` +
-    group('icon', 'Ícone', Retiro.habitIcons, 'Automático') + group('color', 'Cor', Retiro.habitColors, 'Automática') + '</details>';
+  const previewGlyph = badge ? `<span class="habit-badge" aria-hidden="true">${esc(badge)}</span>` : icon(glyph);
+  return `<details class="habit-appearance"><summary>Ícone, emoji e cor <span class="habit-preview" ${appearanceAttributes({appearance}, glyph)}>${previewGlyph}</span></summary>` +
+    badgeField + group('icon', 'Ícone', Retiro.habitIcons, 'Automático') + group('color', 'Cor', Retiro.habitColors, 'Automática') + '</details>';
 }
 
 function readAppearance(form) {
@@ -107,13 +126,110 @@ function readAppearance(form) {
     const value = form?.elements[name]?.value;
     if (Object.hasOwn(catalog, value)) appearance[name] = value;
   }
+  const rawBadge = form?.elements.namedItem?.('badge')?.value;
+  if (Retiro.validBadge(rawBadge)) appearance.badge = rawBadge.trim();
   return appearance;
 }
 
 function applyAppearance(habit, form) {
   const appearance = readAppearance(form);
   if (Object.keys(appearance).length) habit.appearance = appearance;
+  const period = form?.elements.namedItem?.('period')?.value;
+  if (Object.hasOwn(Retiro.habitPeriods, period)) habit.period = period;
   return habit;
+}
+
+function currentSpace() {
+  return Retiro.spaceProfile(data);
+}
+function weekStartDay() {
+  return currentSpace().weekStart;
+}
+function orderedWeekdays() {
+  return weekStartDay() === 0 ? ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] : ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+}
+function orderedWeekdayNumbers() {
+  return weekStartDay() === 0 ? [0, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 0];
+}
+function perfectDayIcon() {
+  return currentSpace().perfectIcon;
+}
+function perfectMark(ignite = false) {
+  const kind = perfectDayIcon();
+  return `<span class="day-flame${ignite ? ' ignite' : ''}" data-perfect="${kind}">${icon(kind)}</span>`;
+}
+function spaceGreeting() {
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
+  const {name, mantra} = currentSpace();
+  return {greeting, fullGreeting: name ? `${greeting}, ${name}` : greeting, name, mantra};
+}
+function spaceBanner() {
+  const {fullGreeting, name, mantra} = spaceGreeting();
+  if (!name && !mantra) return '';
+  return `<div class="space-banner"><strong>${esc(fullGreeting)}</strong>${mantra ? `<p>${esc(mantra)}</p>` : ''}</div>`;
+}
+function diaryLayout() {
+  return window.getMonkLayout ? window.getMonkLayout() : (localStorage.getItem('monk.layout') || 'list');
+}
+function sortDiaryItems(list) {
+  if (!window.getMonkCompletedBottom?.()) return list;
+  const pending = [], done = [];
+  for (const h of list) (h.total >= h.goal ? done : pending).push(h);
+  return [...pending, ...done];
+}
+function layoutButtons(action, current) {
+  return [
+    ['list', 'Lista', 'habits'],
+    ['grid', 'Grade', 'widget'],
+    ['compact', 'Compacto', 'compact']
+  ].map(([id, label, glyph]) =>
+    `<button type="button" data-act="${action}:${id}" aria-label="${label}" aria-pressed="${current === id}" title="${label}">${icon(glyph)}</button>`
+  ).join('');
+}
+const periodMeta = {
+  morning: ['Manhã', 'sun'],
+  afternoon: ['Tarde', 'clock'],
+  evening: ['Noite', 'moon'],
+  any: ['Qualquer hora', 'compass']
+};
+function habitPeriodKey(h) {
+  return h?.period && Object.hasOwn(Retiro.habitPeriods, h.period) ? h.period : 'any';
+}
+function hasPeriodGroups(list) {
+  return list.some(h => h?.period && Object.hasOwn(Retiro.habitPeriods, h.period));
+}
+function periodFilterBar(list) {
+  if (!hasPeriodGroups(list)) return '';
+  const present = ['morning', 'afternoon', 'evening', 'any'].filter(k => list.some(h => habitPeriodKey(h) === k));
+  if (activePeriodFilter !== 'all' && !present.includes(activePeriodFilter)) activePeriodFilter = 'all';
+  const pills = [['all', 'Todos', ''], ...present.map(k => [k, periodMeta[k][0], periodMeta[k][1]])];
+  return `<div class="period-filter" role="group" aria-label="Filtrar por período do dia">${pills.map(([k, label, glyph]) =>
+    `<button type="button" class="chip period-pill" data-act="periodFilter:${k}" aria-pressed="${activePeriodFilter === k}">${glyph ? icon(glyph) : ''}<span>${label}</span></button>`
+  ).join('')}</div>`;
+}
+function renderHabitCollection(list, renderCard, listClass, layout) {
+  const layoutClass = layout === 'grid' ? ' is-grid' : layout === 'compact' ? ' is-compact' : '';
+  if (!hasPeriodGroups(list)) {
+    return `<div class="${listClass}${layoutClass}">${sortDiaryItems(list).map(renderCard).join('')}</div>`;
+  }
+  const order = ['morning', 'afternoon', 'evening', 'any'];
+  const buckets = new Map(order.map(k => [k, []]));
+  for (const h of list) buckets.get(habitPeriodKey(h)).push(h);
+  const visible = activePeriodFilter === 'all' ? order : [activePeriodFilter];
+  return `<div class="period-groups">${visible.map(k => {
+    const items = buckets.get(k);
+    if (!items || !items.length) return '';
+    const [label, glyph] = periodMeta[k];
+    const done = items.filter(h => h.total >= h.goal).length;
+    return `<section class="period-group" data-period="${k}"><h3 class="period-head">${icon(glyph)}<span>${label}</span><small>${done}/${items.length}</small></h3><div class="${listClass}${layoutClass}">${sortDiaryItems(items).map(renderCard).join('')}</div></section>`;
+  }).join('')}</div>`;
+}
+function periodField(selectedPeriod = '') {
+  const options = [['', 'Qualquer hora'], ...Object.entries(Retiro.habitPeriods)];
+  return `<label>Período do dia<select name="period">${options.map(([k, label]) =>
+    `<option value="${k}"${selectedPeriod === k ? ' selected' : ''}>${label}</option>`
+  ).join('')}</select></label>`;
 }
 
 function habitEffectKind(h) {
@@ -152,17 +268,19 @@ function updateWidgets(acceptedWater = [], acceptedQuick = [], acceptedDiary = [
     const mapItem = h => {
       const mode = Retiro.entryMode(h);
       const color = h.appearance?.color;
+      const badge = habitBadge(h);
       return {
         id: h.id, name: h.name, mode, icon: symbol(h), unit: h.unit, total: h.total, goal: h.goal,
         done: h.total >= h.goal, doseMl: mode === 'dose' ? (h.doseMl ?? 500) : 0,
         amount: mode === 'dose' ? Retiro.doseAmount(h) : h.goal,
+        ...(badge ? {badge} : {}),
         ...(Object.hasOwn(Retiro.habitColors, color) ? {
           lightColor: palette.getPropertyValue('--habit-' + color + '-light').trim(),
           darkColor: palette.getPropertyValue('--habit-' + color + '-dark').trim()
         } : {})
       };
     };
-    const allItems = list.map(mapItem);
+    const allItems = sortDiaryItems(list).map(mapItem);
     const completed = list.filter(h => h.total >= h.goal).length;
     quickWeek.push({date, items: allItems.slice(0, 3), completed, totalCount: list.length});
     diaryWeek.push({date, items: allItems, completed, totalCount: list.length});
@@ -176,7 +294,7 @@ function updateWidgets(acceptedWater = [], acceptedQuick = [], acceptedDiary = [
   AndroidRetiro.waterSnapshot?.(JSON.stringify({week:waterWeek}), JSON.stringify(acceptedWater));
   AndroidRetiro.diarySnapshot?.(JSON.stringify({week:diaryWeek}), JSON.stringify(acceptedDiary));
   if (AndroidRetiro.ringsSnapshot) {
-    const period = Retiro.historyPeriod(date, 'week');
+    const period = Retiro.historyPeriod(date, 'week', weekStartDay());
     const report = Retiro.weekReport(data, period, date, false);
     const byId = new Map(report.rows.map(r => [r.id, r]));
     const rosterById = new Map(roster.map(h => [h.id, h]));
@@ -194,12 +312,14 @@ function updateWidgets(acceptedWater = [], acceptedQuick = [], acceptedDiary = [
       items: orderedRows.map(r => {
         const current = rosterById.get(r.id);
         const color = r.appearance?.color;
+        const badge = habitBadge(r);
         const total = current?.weekdays?.length || 7;
         return {
           id: r.id,
           name: r.name,
           label: widgetShortLabel(r.name),
           icon: symbol(r),
+          ...(badge ? {badge} : {}),
           ...(Object.hasOwn(Retiro.habitColors, color) ? {
             lightColor: palette.getPropertyValue('--habit-' + color + '-light').trim(),
             darkColor: palette.getPropertyValue('--habit-' + color + '-dark').trim()
@@ -257,6 +377,13 @@ function importWidgetTaps(refreshSnapshot) {
   updateWidgets(acceptedWater, acceptedQuick, acceptedDiary);
 }
 
+function habitColorHex(h) {
+  const color = h?.appearance?.color;
+  if (!Object.hasOwn(Retiro.habitColors, color)) return '';
+  const dark = document.documentElement.dataset.theme === 'dark' || document.documentElement.dataset.style === 'monk';
+  return getComputedStyle(document.documentElement).getPropertyValue('--habit-' + color + (dark ? '-dark' : '-light')).trim();
+}
+
 function write(key, value) {
   const [kind, id, date] = key.split('/');
   const habitId = kind === 'voice' ? value.id : id;
@@ -279,13 +406,14 @@ function write(key, value) {
     const nowAllDone = afterList.length > 0 && afterList.every(h => h.total >= h.goal);
     const target = $('#voice-dialog').open ? $('#voice-status') : $('[data-habit="' + habitId + '"] .symbol');
     const effectKind = habitEffectKind(habit);
+    const color = habitColorHex(habit);
 
     if (habit.total < habit.goal && updated && updated.total >= habit.goal) {
       const completedAll = nowAllDone && !wasAllDone;
-      MonkFeedback.complete(target, {habitKind: effectKind, allDone: completedAll});
+      MonkFeedback.complete(target, {habitKind: effectKind, allDone: completedAll, color});
       if (kind === 'log') toast(completedAll ? 'Rotina do dia 100% concluída!' : 'Meta atingida · ' + habit.name);
     } else if (updated && updated.total > habit.total) {
-      MonkFeedback.progress?.(target, {habitKind: effectKind});
+      MonkFeedback.progress?.(target, {habitKind: effectKind, color});
     }
   }
 }
@@ -309,7 +437,7 @@ function header(title, action = '') {
 
 function optionCard(action, label, glyph, description = '', habit) {
   return `<button type="button" class="option-card" data-act="${esc(action)}" ${appearanceAttributes(habit, glyph)}>
-    <span class="option-symbol">${icon(glyph)}</span><span><strong>${esc(label)}</strong>
+    <span class="option-symbol">${habit ? habitGlyph(habit) : icon(glyph)}</span><span><strong>${esc(label)}</strong>
     ${description ? '<small>' + esc(description) + '</small>' : ''}</span>${icon('right')}</button>`;
 }
 
@@ -318,6 +446,7 @@ function dailyCard(h, isMonk) {
   const dose = mode === 'dose';
   const done = h.total >= h.goal;
   const glyph = symbol(h);
+  const markHtml = habitGlyph(h);
   const total = number(h.total) + ' de ' + number(h.goal) + ' ' + esc(h.unit);
   const target = mode === 'dose' || mode === 'count' ? total : detail(h);
   const amount = '+' + number(h.doseMl ?? 500) + ' ml';
@@ -332,7 +461,7 @@ function dailyCard(h, isMonk) {
         : `<span class="monk-check-badge" aria-hidden="true"></span>`;
     return `<button type="button" class="daily-card monk-card" ${appearanceAttributes(h, glyph)} data-habit="${h.id}"
       data-act="${dose ? 'dose' : 'toggle'}:${h.id}" ${dose ? '' : 'aria-pressed="' + done + '"'} data-done="${done}">
-      <span class="monk-icon symbol" aria-hidden="true">${icon(glyph)}</span>
+      <span class="monk-icon symbol" aria-hidden="true">${markHtml}</span>
       <span class="monk-copy"><strong>${esc(h.name)}</strong><span class="monk-meta">${done ? '<span class="monk-done-txt"> · ✓ Feito</span>' : `<span class="monk-pending-txt"> · ${compactProgress}</span>`}</span></span>
       ${rightControl}</button>`;
   }
@@ -341,7 +470,7 @@ function dailyCard(h, isMonk) {
     <span class="daily-check" aria-hidden="true">${done ? icon('check') : ''}</span>
     <span class="daily-tile"><span class="daily-copy"><strong>${esc(h.name)}</strong>
       <small>${target}${dose ? ' · ' + amount : ''}</small></span>
-      <span class="daily-symbol symbol" aria-hidden="true">${icon(glyph)}</span></span></button>`;
+      <span class="daily-symbol symbol" aria-hidden="true">${markHtml}</span></span></button>`;
 }
 
 // Parse smart 1-line quick-add input like "Ler 15 páginas", "Beber água", "Caminhar 30 min", "Meditar"
@@ -383,7 +512,7 @@ function parseQuickHabit(raw) {
 }
 
 function week() {
-  const period = Retiro.historyPeriod(selected, 'week');
+  const period = Retiro.historyPeriod(selected, 'week', weekStartDay());
   const {dates, rows} = Retiro.habitHistory(data, period, today);
   const buttons = dates.map((d, i) => {
     const states = rows.map(row => row.days[i]).filter(state => state !== 'inactive' && state !== 'future' && state !== 'rest');
@@ -395,9 +524,7 @@ function week() {
     const label = fmt(d, {dateStyle:'full'}) + (complete ? ' · Todas as metas atingidas' : '');
     // A visible day just changed. Opening or revisiting a completed week stays quiet.
     const ignite = complete && document.querySelector(`.diary-calendar [data-act="day:${d}"] .day-dot`);
-    const mark = complete
-      ? `<span class="day-flame${ignite ? ' ignite' : ''}">${icon('flame')}</span>`
-      : `<i class="day-dot ${dot}"></i>`;
+    const mark = complete ? perfectMark(ignite) : `<i class="day-dot ${dot}"></i>`;
     return `<button type="button" class="day" aria-pressed="${d === selected}" data-act="day:${d}"
       ${d > today ? 'disabled' : ''} aria-label="${label}" title="${label}">
       <b>${Number(d.slice(-2))}</b><small>${fmt(d, {weekday:'short'}).replace('.', '')}</small>
@@ -425,23 +552,55 @@ function addHabitDialog() {
     optionCard('preset:' + id, name, glyph)).join('');
   modal('Adicionar hábito', 'quick-add-form',
     '<label>Novo hábito<input name="quick" maxlength="80" placeholder="Ex.: Ler 10 páginas" autocomplete="off"></label>' +
+    periodField('') +
     appearancePicker() + '<button class="primary" type="submit">Adicionar</button>' +
     (options ? '<details><summary>Escolher uma sugestão</summary><div class="phone-options">' + options + '</div></details>' : '') +
     btn('new', 'Personalizar meta', 'text-button', 'pen'));
 }
 
+function spaceSummary() {
+  const s = currentSpace();
+  const parts = [];
+  if (s.name) parts.push(s.name);
+  parts.push(Retiro.perfectIcons[s.perfectIcon] || 'Chama');
+  parts.push(s.weekStart === 0 ? 'Semana no domingo' : 'Semana na segunda');
+  return parts.join(' · ');
+}
+
+function spaceDialog() {
+  const s = currentSpace();
+  const choices = Object.entries(Retiro.perfectIcons).map(([key, label]) =>
+    `<label class="habit-choice" title="${label}" data-perfect="${key}">
+      <input type="radio" name="perfectIcon" value="${key}" aria-label="${label}" ${key === s.perfectIcon ? 'checked' : ''}>
+      <span>${icon(key)}</span></label>`
+  ).join('');
+  modal('Meu espaço', 'space-form',
+    '<label>Seu nome<input name="spaceName" maxlength="40" value="' + esc(s.name) + '" placeholder="Ex.: Maicon" autocomplete="off"></label>' +
+    '<label>Mantra ou frase pessoal<input name="mantra" maxlength="120" value="' + esc(s.mantra) + '" placeholder="Ex.: Um passo por dia, sem pressa." autocomplete="off"></label>' +
+    '<fieldset class="perfect-icon-picker"><legend>Ícone de dia perfeito · <output data-choice-label="perfectIcon">' + esc(Retiro.perfectIcons[s.perfectIcon]) + '</output></legend>' +
+    '<div class="habit-choices">' + choices + '</div></fieldset>' +
+    '<label>Início da semana<select name="weekStart"><option value="1"' + (s.weekStart === 1 ? ' selected' : '') + '>Segunda-feira</option>' +
+    '<option value="0"' + (s.weekStart === 0 ? ' selected' : '') + '>Domingo</option></select></label>' +
+    save);
+}
+
 function settingsScreen() {
-  return header('Ajustes') + '<div class="diary-settings">' + optionCard('appearance', 'Aparência', 'sun') +
+  return header('Ajustes') + '<div class="diary-settings">' +
+    optionCard('appearance', 'Aparência', 'sun', 'Temas, cor de destaque, layout e sons') +
+    optionCard('space', 'Meu espaço', perfectDayIcon(), spaceSummary()) +
     optionCard('pairing', isMac ? 'Sincronizar com o Android' : 'Sincronizar com o Mac', 'sync') + '</div>';
 }
 
 function editRoutine() {
   const roster = Retiro.routine(data, today);
+  const labels = orderedWeekdays();
+  const nums = orderedWeekdayNumbers();
   const options = roster.map((h, i) => {
     const move = (action, label, arrow, disabled) =>
       `<button type="button" class="iconbtn" data-act="${action}:${h.id}" aria-label="${label} · ${esc(h.name)}" ${disabled ? 'disabled' : ''}>${arrow}</button>`;
-    const frequency = h.weekdays ? weekdays.filter((_, d) => h.weekdays.includes((d + 1) % 7)).join(' · ') : 'Todos os dias';
-    return `<div class="routine-row">${optionCard('edit:' + h.id, h.name, symbol(h), frequency, h)}
+    const frequency = h.weekdays ? labels.filter((_, d) => h.weekdays.includes(nums[d])).join(' · ') : 'Todos os dias';
+    const periodLabel = h.period && Retiro.habitPeriods[h.period] ? Retiro.habitPeriods[h.period] + ' · ' : '';
+    return `<div class="routine-row">${optionCard('edit:' + h.id, h.name, symbol(h), periodLabel + frequency, h)}
       ${move('moveUp','Mover para cima','↑',i === 0)}${move('moveDown','Mover para baixo','↓',i === roster.length - 1)}</div>`;
   }).join('');
   modal('Editar rotina', 'routine-editor', options || btn('pick', 'Adicionar hábito', 'secondary', 'plus'));
@@ -456,7 +615,9 @@ function diary() {
   const current = selected === today;
   if (document.documentElement.dataset.style === 'prism') return prismDiary(list);
   if (document.documentElement.dataset.style === 'glass') return glassDiary(list);
+  if (document.documentElement.dataset.style === 'studio') return studioDiary(list);
   const isMonk = document.documentElement.dataset.style === 'monk';
+  const layout = diaryLayout();
   const finished = list.filter(h => h.total >= h.goal).length;
   const heading = current ? 'Hábitos de hoje' : 'Hábitos de ' + fmt(selected, {day:'numeric', month:'short'});
   const shortcut = current
@@ -466,15 +627,16 @@ function diary() {
   const monkFooterAdd = isMonk && current && list.length ? btn('pick', 'Adicionar hábito', 'text-button', 'plus') : '';
   const editRoutineButton = current && Retiro.routine(data, today).length ? btn('routine', 'Editar rotina', 'text-button', 'pen') : '';
   const totals = list.some(correctable) ? btn('totals', 'Corrigir total', 'text-button', 'pen') : '';
-  const cards = list.length ? '<div class="daily-cards">' + list.map(h => dailyCard(h, isMonk)).join('') + '</div>'
+  const viewSwitch = list.length ? `<div class="diary-views" role="group" aria-label="Modo de visualização">${layoutButtons('diaryLayout', layout)}</div>` : '';
+  const cards = list.length ? renderHabitCollection(list, h => dailyCard(h, isMonk), 'daily-cards', layout)
     : '<div class="stats-empty"><p>' + (current ? (Retiro.routine(data, today).length ? 'Dia de descanso programado.' : 'Qual hábito você quer acompanhar?') : 'Nenhum hábito neste dia.') + '</p>' +
       (current ? btn('pick', 'Adicionar hábito', 'primary', 'plus') : '') + '</div>';
   const countPair = `${finished}/${list.length}`;
   const countLabel = `(${countPair})`;
   const agendaHead = isMonk
-    ? `<div class="agenda-head monk-agenda-head"><h2>${heading}${list.length ? ` <span class="monk-count">(${countPair})</span>` : ''}</h2><div class="agenda-actions">${shortcut}</div></div>`
-    : `<div class="agenda-head"><h2>${heading}</h2>${list.length ? '<small aria-label="Hábitos concluídos">' + countLabel + '</small>' : ''}<div class="agenda-actions">${shortcut}${current && list.length ? add : ''}</div></div>`;
-  return `<div class="daily-view${isMonk ? ' is-monk-ui' : ''}">${week()}<section class="daily-agenda">${agendaHead}${cards}
+    ? `<div class="agenda-head monk-agenda-head"><h2>${heading}${list.length ? ` <span class="monk-count">(${countPair})</span>` : ''}</h2><div class="agenda-actions">${viewSwitch}${shortcut}</div></div>`
+    : `<div class="agenda-head"><h2>${heading}</h2>${list.length ? '<small aria-label="Hábitos concluídos">' + countLabel + '</small>' : ''}<div class="agenda-actions">${viewSwitch}${shortcut}${current && list.length ? add : ''}</div></div>`;
+  return `<div class="daily-view${isMonk ? ' is-monk-ui' : ''}">${week()}${current ? spaceBanner() : ''}<section class="daily-agenda">${agendaHead}${periodFilterBar(list)}${cards}
     <div class="daily-footer">${monkFooterAdd}${editRoutineButton}${totals}</div></section></div>`;
 }
 
@@ -499,8 +661,11 @@ function todayRing(list) {
     const arc = 'M' + point(start).join(' ') + ' A92 92 0 ' + (end - start > Math.PI ? 1 : 0) + ' 1 ' + point(end).join(' ');
     const ratio = Math.min(1, h.total / h.goal);
     const cat = h.id ? symbol(h) : 'spark';
+    const badge = h.id ? habitBadge(h) : '';
     const [x, y] = point((start + end) / 2);
-    const glyph = h.id && segments.length <= 10 ? `<svg x="${x-8}" y="${y-8}" width="16" height="16" viewBox="0 0 24 24" class="ring-glyph">${paths[cat]}</svg>` : '';
+    const glyph = h.id && segments.length <= 10
+      ? (badge ? `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" class="ring-badge">${esc(badge)}</text>` : `<svg x="${x-8}" y="${y-8}" width="16" height="16" viewBox="0 0 24 24" class="ring-glyph">${paths[cat]}</svg>`)
+      : '';
     return `<g ${appearanceAttributes(h, cat)} stroke-linecap="${segments.length <= 8 ? 'round' : 'butt'}"><path class="ring-track" d="${arc}"/>
       ${ratio > 0 ? `<path class="ring-fill" d="${arc}" pathLength="1" stroke-dasharray="${ratio} 1"/>` : ''}${glyph}</g>`;
   }).join('');
@@ -515,7 +680,7 @@ function todayStats() {
     const cat = symbol(h);
     const value = h.type === 'count' ? number(h.total) + ' / ' + number(h.goal) + ' ' + esc(h.unit)
       : h.total >= h.goal ? 'Feito' : 'Pendente';
-    return `<li ${appearanceAttributes(h, cat)}><span class="stats-symbol">${icon(cat)}</span>
+    return `<li ${appearanceAttributes(h, cat)}><span class="stats-symbol">${habitGlyph(h)}</span>
       <span class="stats-name">${esc(h.name)}</span><span class="stats-value">${value}</span>
       <progress aria-label="Progresso de ${esc(h.name)}" value="${Math.min(h.total,h.goal)}" max="${h.goal}"></progress></li>`;
   }).join('');
@@ -533,7 +698,7 @@ function historyCards(period, layout) {
   const {dates, rows} = Retiro.habitHistory(data, period, today);
   if (!rows.length) return '<p class="empty">Nenhum hábito ativo neste período.</p>';
   const states = new Set();
-  const labels = weekdays.map(d => '<span>' + d + '</span>').join('');
+  const labels = orderedWeekdays().map(d => '<span>' + d + '</span>').join('');
   const cards = rows.map(row => {
     const cells = row.days.map((state, i) => {
       states.add(state);
@@ -543,7 +708,7 @@ function historyCards(period, layout) {
     const cat = symbol(row);
     const chart = layout === 'heat' ? `<div class="stats-map"><div class="map-labels" aria-hidden="true">${labels}</div><div class="heat-grid">${cells}</div></div>`
       : (layout === 'week' ? `<div class="week-labels" aria-hidden="true">${labels}</div>` : '') + `<div class="history-strip">${cells}</div>`;
-    return `<article class="history-card stats-card stats-${layout}" ${appearanceAttributes(row, cat)}><div class="history-card-head"><span class="stats-symbol">${icon(cat)}</span><h2>${esc(row.name)}</h2>
+    return `<article class="history-card stats-card stats-${layout}" ${appearanceAttributes(row, cat)}><div class="history-card-head"><span class="stats-symbol">${habitGlyph(row)}</span><h2>${esc(row.name)}</h2>
       <small aria-label="${row.done} de ${row.eligible} dias com meta atingida">${row.done}/${row.eligible} dias</small></div>${chart}</article>`;
   }).join('');
   const legend = Object.entries(historyLabels).filter(([state]) => states.has(state)).map(([state, label]) =>
@@ -556,8 +721,9 @@ function overallScreen() {
   const days = n => number(n) + (n === 1 ? ' dia' : ' dias');
   const metrics = [['Sequência atual', days(current)], ['Melhor sequência', days(best)],
     ['Metas atingidas', number(done)], ['Taxa de conclusão', eligible ? Math.round(done * 100 / eligible) + '%' : '—']];
-  const period = showMonth ? Retiro.historyPeriod(historyDate, 'month') : {
-    start:offset(Retiro.weekStart(today), -77), end:offset(Retiro.weekStart(today), 6)
+  const wStart = Retiro.weekStart(today, weekStartDay());
+  const period = showMonth ? Retiro.historyPeriod(historyDate, 'month', weekStartDay()) : {
+    start:offset(wStart, -77), end:offset(wStart, 6)
   };
   const title = showMonth ? fmt(period.start, {month:'long', year:'numeric'}) : 'Últimas 12 semanas';
   return `<dl class="stats-metrics">${metrics.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>
@@ -574,9 +740,10 @@ function historyScreen() {
   if (historyMode === 'today') content = todayStats();
   else if (historyMode === 'overall') content = overallScreen();
   else {
-    const period = Retiro.historyPeriod(historyDate, 'week');
+    const period = Retiro.historyPeriod(historyDate, 'week', weekStartDay());
     if (document.documentElement.dataset.style === 'prism') return prismWeek(period, switcher, expandedWeekHabit);
     if (document.documentElement.dataset.style === 'glass') return glassWeek(period, switcher, expandedWeekHabit, comparingWeeks);
+    if (document.documentElement.dataset.style === 'studio') return studioWeek(period, switcher, expandedWeekHabit, comparingWeeks);
     if (document.documentElement.dataset.style === 'orbit') {
       return orbitWeekScreen(period, switcher, expandedWeekHabit, comparingWeeks);
     }
@@ -635,6 +802,26 @@ function fieldError(input, message) {
   input.focus();
 }
 
+function updateAppearancePreview(form) {
+  const preview = form?.querySelector('.habit-preview');
+  if (!preview) return;
+  const appearance = readAppearance(form);
+  const name = form.elements.namedItem('quick')?.value || form.elements.namedItem('name')?.value;
+  const type = form.elements.namedItem('type')?.value;
+  const base = form.id === 'habit-form' && editingBaseIcon;
+  const glyph = appearance.icon || base || (type === 'dose' ? 'water' : inferIcon(name, type));
+  preview.innerHTML = appearance.badge ? `<span class="habit-badge" aria-hidden="true">${esc(appearance.badge)}</span>` : icon(glyph);
+  if (appearance.color) preview.dataset.habitColor = appearance.color;
+  else delete preview.dataset.habitColor;
+  const badgeOut = form.querySelector('[data-choice-label="badge"]');
+  if (badgeOut) badgeOut.textContent = appearance.badge || 'Desativado';
+  const clearBtn = form.querySelector('[data-clear-badge]');
+  if (clearBtn) clearBtn.hidden = !form.elements.namedItem('badge')?.value?.trim();
+  for (const chip of form.querySelectorAll('[data-pick-badge]')) {
+    chip.setAttribute('aria-pressed', String(chip.dataset.pickBadge === appearance.badge));
+  }
+}
+
 dialog.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.matches('[data-icon-search]') && !e.isComposing) {
     e.preventDefault();
@@ -653,16 +840,7 @@ dialog.addEventListener('input', e => {
   }
   const form = e.target.form;
   for (const field of form?.elements || []) field.setCustomValidity?.('');
-  const preview = form?.querySelector('.habit-preview');
-  if (!preview) return;
-  const appearance = readAppearance(form);
-  const name = form.elements.namedItem('quick')?.value || form.elements.namedItem('name')?.value;
-  const type = form.elements.namedItem('type')?.value;
-  const base = form.id === 'habit-form' && editingBaseIcon;
-  const glyph = appearance.icon || base || (type === 'dose' ? 'water' : inferIcon(name, type));
-  preview.innerHTML = icon(glyph);
-  if (appearance.color) preview.dataset.habitColor = appearance.color;
-  else delete preview.dataset.habitColor;
+  updateAppearancePreview(form);
 });
 
 function modal(title, form, body) {
@@ -695,15 +873,18 @@ function edit(h, draft) {
     ['15', 'min', '15 min'],
     ['5', 'km', '5 km']
   ];
+  const labels = orderedWeekdays();
+  const nums = orderedWeekdayNumbers();
   modal(
     creating ? 'Criar hábito' : 'Editar hábito',
     'habit-form',
     '<label>Nome<input autofocus required maxlength="80" name="name" value="' + esc(h?.name || '') + '" placeholder="Ex.: Caminhar no parque"></label>' +
+    periodField(h?.period || '') +
     '<label>Frequência<select name="frequency"><option value="daily">Todos os dias</option><option value="custom"' +
     (h?.weekdays ? ' selected' : '') + '>Escolher dias</option></select></label>' +
     '<fieldset class="routine-days"' + (h?.weekdays ? '' : ' hidden') + '><legend>Dias da semana</legend><div>' +
-    weekdays.map((label, i) => {
-      const d = (i + 1) % 7;
+    labels.map((label, i) => {
+      const d = nums[i];
       return '<label><input type="checkbox" name="weekday" value="' + d + '"' +
         (!h?.weekdays || h.weekdays.includes(d) ? ' checked' : '') + '><span>' + label + '</span></label>';
     }).join('') + '</div></fieldset>' +
@@ -769,6 +950,29 @@ async function navigate(id) {
 }
 
 document.addEventListener('click', e => {
+  const pickBadge = e.target.closest('[data-pick-badge]');
+  if (pickBadge) {
+    const form = pickBadge.closest('form');
+    const inp = form?.elements.namedItem('badge');
+    if (inp) {
+      inp.value = pickBadge.dataset.pickBadge;
+      inp.setCustomValidity('');
+      updateAppearancePreview(form);
+      MonkFeedback.preview?.(pickBadge, 'spark');
+    }
+    return;
+  }
+  const clearBadge = e.target.closest('[data-clear-badge]');
+  if (clearBadge) {
+    const form = clearBadge.closest('form');
+    const inp = form?.elements.namedItem('badge');
+    if (inp) {
+      inp.value = '';
+      inp.setCustomValidity('');
+      updateAppearancePreview(form);
+    }
+    return;
+  }
   const goalPreset = e.target.closest('[data-goal-preset]');
   if (goalPreset) {
     const form = $('#habit-form');
@@ -785,13 +989,27 @@ document.addEventListener('click', e => {
   const [action, id] = button.dataset.act.split(':');
   const current = ['log', 'toggle', 'dose', 'prismLess', 'prismMore'].includes(action) ? habits(data, selected).find(h => h.id === id) : null;
 
+  if (action === 'diaryLayout') {
+    window.setMonkLayout?.(id);
+    return;
+  }
   if (action === 'prismLayout') {
     localStorage.setItem('monk.prismLayout', id);
-    render();
+    window.setMonkLayout?.(id);
     return;
   }
   if (action === 'glassLayout') {
     localStorage.setItem('monk.glassLayout', id);
+    window.setMonkLayout?.(id);
+    return;
+  }
+  if (action === 'studioLayout') {
+    localStorage.setItem('monk.studioLayout', id);
+    window.setMonkLayout?.(id);
+    return;
+  }
+  if (action === 'periodFilter') {
+    activePeriodFilter = id || 'all';
     render();
     return;
   }
@@ -824,9 +1042,9 @@ document.addEventListener('click', e => {
       showMonth = !showMonth;
       historyDate = today;
     } else {
-      const period = Retiro.historyPeriod(historyDate, historyMode);
+      const period = Retiro.historyPeriod(historyDate, historyMode, weekStartDay());
       historyDate = period[id];
-      if (today >= historyDate && today <= Retiro.historyPeriod(historyDate, historyMode).end) historyDate = today;
+      if (today >= historyDate && today <= Retiro.historyPeriod(historyDate, historyMode, weekStartDay()).end) historyDate = today;
     }
     render();
     const replacement = document.querySelector('[data-act="' + button.dataset.act + '"]');
@@ -835,6 +1053,7 @@ document.addEventListener('click', e => {
   }
   if (action === 'calendar') phoneCalendar();
   if (action === 'pick') addHabitDialog();
+  if (action === 'space') spaceDialog();
   if (action === 'routine') editRoutine();
   if (action === 'moveUp' || action === 'moveDown') {
     const ids = Retiro.routine(data, today).map(h => h.id);
@@ -865,7 +1084,8 @@ document.addEventListener('click', e => {
     const quick = $('#quick-add-form');
     const name = quick?.elements.quick.value.trim();
     const draft = name ? parseQuickHabit(name).habit : undefined;
-    edit(null, {...draft, appearance: readAppearance(quick)});
+    const period = quick?.elements.namedItem?.('period')?.value;
+    edit(null, {...draft, ...(Object.hasOwn(Retiro.habitPeriods, period) ? {period} : {}), appearance: readAppearance(quick)});
   }
   if (action === 'edit') edit(Retiro.routine(data, today).find(h => h.id === id));
   if (action === 'close') dialog.close();
@@ -905,8 +1125,20 @@ document.addEventListener('click', e => {
 
 document.addEventListener('change', e => {
   if (e.target.matches('.habit-choice input')) {
-    if (e.target.name === 'icon' && e.target.value) MonkFeedback.preview?.(e.target.closest('label'), e.target.value);
-    e.target.form.querySelector('[data-choice-label="' + e.target.name + '"]').textContent = e.target.getAttribute('aria-label');
+    const form = e.target.form;
+    if (e.target.name === 'icon') {
+      const badgeInp = form?.elements.namedItem?.('badge');
+      if (badgeInp && badgeInp.value) badgeInp.value = '';
+      updateAppearancePreview(form);
+      if (e.target.value) MonkFeedback.preview?.(e.target.closest('label'), e.target.value);
+    } else if (e.target.name === 'color') {
+      updateAppearancePreview(form);
+      if (e.target.value) MonkFeedback.preview?.(e.target.closest('label'), 'spark');
+    } else if (e.target.name === 'perfectIcon') {
+      MonkFeedback.preview?.(e.target.closest('label'), 'spark');
+    }
+    const out = form?.querySelector('[data-choice-label="' + e.target.name + '"]');
+    if (out) out.textContent = e.target.getAttribute('aria-label');
   }
   if (e.target.matches('#habit-form select[name="frequency"]')) {
     e.target.form.querySelector('.routine-days').hidden = e.target.value !== 'custom';
@@ -923,18 +1155,44 @@ document.addEventListener('submit', async e => {
   e.preventDefault();
   const v = Object.fromEntries(new FormData(f));
 
+  if (f.id === 'space-form') {
+    const next = {
+      perfectIcon: Object.hasOwn(Retiro.perfectIcons, v.perfectIcon) ? v.perfectIcon : 'flame',
+      weekStart: v.weekStart === '0' ? 0 : 1
+    };
+    const sName = String(v.spaceName || '').trim();
+    const sMantra = String(v.mantra || '').trim();
+    if (sName) next.name = sName;
+    if (sMantra) next.mantra = sMantra;
+    write('space', next);
+    dialog.close();
+    toast('Espaço atualizado');
+    return;
+  }
+
+  if (f.id === 'quick-add-form' || f.id === 'habit-form') {
+    const badgeInput = f.elements.namedItem?.('badge');
+    const rawBadge = badgeInput?.value?.trim() || '';
+    if (rawBadge && !Retiro.validBadge(rawBadge)) {
+      fieldError(badgeInput, 'Use 1 emoji ou até 2 caracteres (sem símbolos especiais).');
+      return;
+    }
+  }
+
   if (f.id === 'quick-add-form') {
     const raw = String(v.quick || '').trim();
     if (!raw) { f.elements.quick.focus(); return; }
     const {id, habit} = parseQuickHabit(raw);
     const existing = Retiro.routine(data, today).find(h => h.id === id);
     if (existing) {
-      edit({...existing, appearance: {...existing.appearance, ...readAppearance(f)}});
+      const period = f.elements.namedItem?.('period')?.value;
+      edit({...existing, ...(Object.hasOwn(Retiro.habitPeriods, period) ? {period} : {}), appearance: {...existing.appearance, ...readAppearance(f)}});
       return;
     }
-    write('habit/' + id + '/' + today, applyAppearance(habit, f));
+    const created = applyAppearance(habit, f);
+    write('habit/' + id + '/' + today, created);
     const addedRow = $('[data-habit="' + id + '"] .symbol');
-    if (addedRow) MonkFeedback.progress?.(addedRow, {habitKind: habit.icon || 'spark'});
+    if (addedRow) MonkFeedback.progress?.(addedRow, {habitKind: habit.icon || 'spark', color: habitColorHex(created)});
     if (dialog.open) dialog.close();
     toast('Hábito adicionado · ' + habit.name);
     return;
@@ -1063,6 +1321,7 @@ window.MacRetiro?.onNavigate?.(destination => {
 
 let widgetInitialized = false;
 window.addEventListener('monk-style-change', () => { if (tab === 'diary' || tab === 'history') render(); });
+window.addEventListener('monk-prefs-change', () => { updateWidgets(); if (tab === 'diary') render(); });
 render();
 refresh();
 setInterval(refresh, 5000);

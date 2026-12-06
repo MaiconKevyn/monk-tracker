@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const {habitIcons, habitColors} = require('../web/model');
+const {habitIcons, habitColors, perfectIcons} = require('../web/model');
 
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 
@@ -15,6 +15,9 @@ test('every gallery symbol has a web glyph and an Android widget drawable', () =
     assert.ok(Object.hasOwn(glyphs, key), key);
     assert.match(read('android/app/src/main/res/drawable/ic_habit_' + key + '.xml'), /android:pathData=/);
   }
+  for (const key of Object.keys(perfectIcons)) {
+    assert.ok(Object.hasOwn(glyphs, key), 'perfectIcon:' + key);
+  }
 });
 
 test('every gallery color defines light and dark widget and diary accents', () => {
@@ -24,5 +27,123 @@ test('every gallery color defines light and dark widget and diary accents', () =
       assert.match(css, new RegExp('--habit-' + key + '-' + mode + ': #[0-9a-f]{6};'), key);
     }
     assert.ok(css.includes('[data-habit-color="' + key + '"]'), key);
+  }
+});
+
+test('custom app accents define solid 6-digit hex tokens and appear in theme.js and index.html', () => {
+  const css = read('web/habit-appearance.css');
+  const themeJs = read('web/theme.js');
+  const html = read('web/index.html');
+  const accents = ['blue', 'teal', 'green', 'amber', 'orange', 'rose', 'violet', 'red', 'coral', 'gold', 'mint', 'indigo'];
+  for (const key of accents) {
+    assert.match(css, new RegExp(':root\\[data-accent="' + key + '"\\] \\{--custom-accent-l:#[0-9a-f]{6};--custom-accent-d:#[0-9a-f]{6}\\}'), key);
+    assert.ok(themeJs.includes("'" + key + "'"), key);
+    assert.ok(html.includes('name="accent" value="' + key + '"'), key);
+  }
+  assert.ok(html.includes('id="feedback-sound-pack"'));
+  assert.ok(html.includes('id="pref-completed-bottom"'));
+  assert.ok(read('web/feedback.js').includes('monk.soundPack'));
+});
+
+test('all themes support badges, day periods, 3 layouts, completed-bottom, and space profile', () => {
+  const Retiro = require('../web/model.js');
+  const today = '2026-12-06';
+  let data = Retiro.change({}, 'mac', 'space', {name: 'Maicon', mantra: 'Foco tranquilo', perfectIcon: 'lotus', weekStart: 0});
+  data = Retiro.change(data, 'mac', 'habit/agua/2026-12-01', {
+    name: 'Beber água', type: 'count', goal: 3, unit: 'L', icon: 'water', mode: 'dose', doseMl: 500,
+    period: 'morning', appearance: {badge: '💧', color: 'sky'}
+  });
+  data = Retiro.change(data, 'mac', 'habit/leitura/2026-12-01', {
+    name: 'Ler livro', type: 'count', goal: 10, unit: 'páginas', icon: 'book', mode: 'target',
+    period: 'evening', appearance: {badge: 'AB', color: 'violet'}
+  });
+  data = Retiro.change(data, 'mac', 'habit/meditar/2026-12-01', {
+    name: 'Meditar', type: 'check', goal: 1, unit: 'vez', icon: 'meditate', period: 'morning'
+  });
+  // Complete agua (first in morning) so completedBottom should place meditar before agua.
+  data = Retiro.change(data, 'mac', 'log/agua/2026-12-06', 3);
+  data = Retiro.change(data, 'mac', 'log/agua/2026-12-05', 3);
+  data = Retiro.change(data, 'mac', 'log/leitura/2026-12-05', 10);
+  data = Retiro.change(data, 'mac', 'log/meditar/2026-12-05', 1);
+
+  const storage = new Map([['monk.layout', 'compact'], ['monk.completedBottom', 'on']]);
+  const elements = new Map();
+  const rootEl = {dataset: {style: 'pixel', theme: 'light'}};
+  const stubEl = () => ({
+    innerHTML: '', textContent: '', value: '', open: false, hidden: false,
+    children: [], childElementCount: 0, dataset: {},
+    addEventListener() {}, setAttribute() {}, removeAttribute() {},
+    querySelector: () => null, querySelectorAll: () => [], contains: () => false,
+    focus() {}, close() {}, showModal() {}
+  });
+  const doc = {
+    documentElement: rootEl,
+    activeElement: {matches: () => false, dataset: {}, id: ''},
+    hidden: false,
+    querySelector(sel) {
+      if (!elements.has(sel)) elements.set(sel, stubEl());
+      return elements.get(sel);
+    },
+    querySelectorAll: () => [],
+    addEventListener() {}
+  };
+  const win = {
+    Retiro,
+    document: doc,
+    localStorage: {
+      retiroData: JSON.stringify(data),
+      retiroDevice: 'test-dev',
+      getItem: k => storage.get(k) ?? null,
+      setItem: (k, v) => storage.set(k, v),
+      removeItem: k => storage.delete(k)
+    },
+    getMonkLayout: () => storage.get('monk.layout') || 'list',
+    setMonkLayout: v => storage.set('monk.layout', v),
+    getMonkCompletedBottom: () => storage.get('monk.completedBottom') === 'on',
+    MonkFeedback: {enter() {}, progress() {}, complete() {}, preview() {}},
+    crypto: {randomUUID: () => 'uuid-1'},
+    getComputedStyle: () => ({getPropertyValue: () => ''}),
+    addEventListener() {},
+    scrollTo() {},
+    setInterval: () => 0,
+    setTimeout: () => 0,
+    clearTimeout() {}
+  };
+  win.window = win;
+  win.globalThis = win;
+  vm.createContext(win);
+  vm.runInContext(read('web/icons.js'), win);
+  vm.runInContext(read('web/monk-week.js'), win);
+  vm.runInContext(read('web/prism.js'), win);
+  vm.runInContext(read('web/glass.js'), win);
+  vm.runInContext(read('web/studio.js'), win);
+  vm.runInContext(read('web/app.js'), win);
+  vm.runInContext(`today = '${today}'; selected = '${today}'; historyDate = '${today}';`, win);
+
+  const allStyles = ['pixel', 'orbit', 'brisa', 'kintsugi', 'monk', 'prism', 'glass', 'studio'];
+  for (const style of allStyles) {
+    rootEl.dataset.style = style;
+    for (const layout of ['list', 'grid', 'compact']) {
+      storage.set('monk.layout', layout);
+      const html = vm.runInContext('diary()', win);
+      assert.ok(html.includes('habit-badge'), `${style} missing emoji/monogram badge`);
+      assert.ok(html.includes('💧') && html.includes('AB'), `${style} missing custom badges`);
+      assert.ok(html.includes('period-filter') && html.includes('period-group'), `${style} missing period groups`);
+      assert.ok(html.includes('Manhã') && html.includes('Noite'), `${style} missing period headings`);
+      assert.ok(html.includes('Maicon') && html.includes('Foco tranquilo'), `${style} missing space name/mantra`);
+      if (layout === 'grid') assert.ok(html.includes('is-grid'), `${style} missing grid class`);
+      if (layout === 'compact') assert.ok(html.includes('is-compact'), `${style} missing compact class`);
+      // Completed-bottom: meditar (pending) should appear before agua (done) inside Morning group.
+      const idxMeditar = html.indexOf('data-habit="meditar"');
+      const idxAgua = html.indexOf('data-habit="agua"');
+      assert.ok(idxMeditar > -1 && idxAgua > -1 && idxMeditar < idxAgua, `${style} completedBottom ordering failed`);
+    }
+  }
+  // Check custom perfect-day icon 'lotus' on completed Saturday Dec 5 (in week Nov 29..Dec 5 for weekStart=0).
+  vm.runInContext(`selected = '2026-12-05';`, win);
+  for (const style of ['pixel', 'monk', 'glass', 'studio']) {
+    rootEl.dataset.style = style;
+    const html = vm.runInContext('diary()', win);
+    assert.ok(html.includes('data-perfect="lotus"'), `${style} missing custom perfect-day icon lotus`);
   }
 });

@@ -56,3 +56,31 @@ test('icon and color follow dated habits through offline sync, history and reset
   assert.equal(routine(reset,sunday)[0].appearance,undefined);
   assert.deepEqual(routine(reset,offset(sunday,-1))[0].appearance,appearance);
 });
+
+test('emoji/monogram badges, day periods, space profile and Sunday week start sync cleanly', () => {
+  const {historyPeriod, spaceProfile, weekStart} = require('../web/model');
+  let d = change({}, 'mac', 'habit/gym/' + monday, {...gym, period: 'morning', appearance: {badge: '🏋️', color: 'coral'}});
+  d = change(d, 'phone', 'habit/water/' + monday, {...water, period: 'afternoon', appearance: {badge: 'AB', icon: 'water', color: 'sky'}});
+  d = change(d, 'mac', 'space', {name: 'Maicon', mantra: 'Constância vence intensidade', perfectIcon: 'lotus', weekStart: 0});
+  const merged = merge(d, JSON.parse(JSON.stringify(d)));
+  assert.equal(routine(merged, monday).find(h => h.id === 'gym').period, 'morning');
+  assert.equal(routine(merged, monday).find(h => h.id === 'gym').appearance.badge, '🏋️');
+  assert.equal(routine(merged, monday).find(h => h.id === 'water').appearance.badge, 'AB');
+  assert.deepEqual(spaceProfile(merged), {name: 'Maicon', mantra: 'Constância vence intensidade', perfectIcon: 'lotus', weekStart: 0});
+  assert.deepEqual(spaceProfile({}), {name: '', mantra: '', perfectIcon: 'flame', weekStart: 1});
+
+  // Sunday week start: 2026-11-23 is Monday, so Sunday start is 2026-11-22..2026-11-28.
+  assert.equal(weekStart(monday, 0), '2026-11-22');
+  assert.deepEqual(historyPeriod(monday, 'week', 0), {
+    start: '2026-11-22', end: '2026-11-28', previous: '2026-11-15', next: '2026-11-29'
+  });
+
+  // Invalid badges, periods and space fields are rejected.
+  for (const badBadge of ['', '   ', 'ABC', '<b>', '1234']) {
+    assert.throws(() => change({}, 'mac', 'habit/gym/' + monday, {...gym, appearance: {badge: badBadge}}));
+  }
+  assert.throws(() => change({}, 'mac', 'habit/gym/' + monday, {...gym, period: 'midnight'}));
+  assert.throws(() => change({}, 'mac', 'space', {perfectIcon: 'invalid'}));
+  assert.throws(() => change({}, 'mac', 'space', {weekStart: 2}));
+  assert.throws(() => change({}, 'mac', 'space', {unknown: true}));
+});
