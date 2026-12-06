@@ -28,7 +28,7 @@ function weekHabitRow(row, dateLabels, expanded) {
     const glyph = {done:'✓', partial:'◐', empty:'', future:'·', rest:'–', inactive:'–'}[state];
     return `<span class="mw-day"><span class="mw-check is-${state}" role="img" title="${label}" aria-label="${label}">${glyph}</span></span>`;
   }).join('');
-  return `<article class="mw-row" ${appearanceAttributes(row, cat)}><button class="mw-grid" type="button" data-act="weekHabit:${row.id}"
+  return `<article class="mw-row" data-habit="${row.id}" ${appearanceAttributes(row, cat)}><button class="mw-grid" type="button" data-act="weekHabit:${row.id}"
     aria-expanded="${expanded}" ${expanded ? 'aria-controls="week-detail-' + row.id + '"' : ''}>
     <span class="mw-name"><span class="mw-icon">${typeof habitGlyph === 'function' ? habitGlyph(row) : icon(cat)}</span><span><b>${esc(row.name)}</b><small>${row.done}/${row.eligible} dias</small></span></span>
     ${marks}<span class="mw-percent">${row.eligible ? Math.round(100 * row.done / row.eligible) + '%' : '—'}</span></button>
@@ -97,7 +97,7 @@ function orbitComparison(week, previous) {
   return `<table class="ow-table" id="orbit-comparison"><caption>Conclusões por hábito</caption>
     <thead><tr><th>Hábito</th><th>Anterior</th><th>Esta semana</th></tr></thead>
     <tbody>${Array.from(habits.values()).sort((a,b) => a.name.localeCompare(b.name, 'pt-BR'))
-      .map(row => `<tr><th scope="row">${esc(row.name)}</th><td>${score(prior.get(row.id))}</td><td>${score(current.get(row.id))}</td></tr>`).join('')}</tbody></table>`;
+      .map(row => `<tr data-habit="${row.id}"><th scope="row">${esc(row.name)}</th><td>${score(prior.get(row.id))}</td><td>${score(current.get(row.id))}</td></tr>`).join('')}</tbody></table>`;
 }
 
 function orbitWeekScreen(period, switcher, expanded, comparing) {

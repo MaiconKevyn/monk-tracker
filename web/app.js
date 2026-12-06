@@ -682,7 +682,7 @@ function todayStats() {
     const cat = symbol(h);
     const value = h.type === 'count' ? number(h.total) + ' / ' + number(h.goal) + ' ' + esc(h.unit)
       : h.total >= h.goal ? 'Feito' : 'Pendente';
-    return `<li ${appearanceAttributes(h, cat)}><span class="stats-symbol">${habitGlyph(h)}</span>
+    return `<li data-habit="${h.id}" ${appearanceAttributes(h, cat)}><span class="stats-symbol">${habitGlyph(h)}</span>
       <span class="stats-name">${esc(h.name)}</span><span class="stats-value">${value}</span>
       <progress aria-label="Progresso de ${esc(h.name)}" value="${Math.min(h.total,h.goal)}" max="${h.goal}"></progress></li>`;
   }).join('');
@@ -739,7 +739,7 @@ function historyCards(period, layout) {
       chart = (layout === 'week' ? `<div class="week-labels" aria-hidden="true">${labels}</div>` : '') + `<div class="history-strip">${cells}</div>`;
     }
     const cat = symbol(row);
-    return `<article class="history-card stats-card stats-${layout}" ${appearanceAttributes(row, cat)}><div class="history-card-head"><span class="stats-symbol">${habitGlyph(row)}</span><h2>${esc(row.name)}</h2>
+    return `<article data-habit="${row.id}" class="history-card stats-card stats-${layout}" ${appearanceAttributes(row, cat)}><div class="history-card-head"><span class="stats-symbol">${habitGlyph(row)}</span><h2>${esc(row.name)}</h2>
       <small aria-label="${row.done} de ${row.eligible} dias com meta atingida">${row.done}/${row.eligible} dias</small></div>${chart}</article>`;
   }).join('');
   const legend = Object.entries(historyLabels).filter(([state]) => states.has(state)).map(([state, label]) =>
@@ -1000,6 +1000,63 @@ async function navigate(id) {
     if (tab === 'sync') render();
   }
 }
+
+// A hold edits the current habit definition even when its card shows a past log.
+function enableHabitHold(main) {
+  let press = null;
+  let suppressClick = false;
+
+  function cancel() {
+    if (!press) return;
+    clearTimeout(press.timer);
+    press.card.classList.remove('habit-holding');
+    press = null;
+  }
+
+  document.addEventListener('pointerdown', event => {
+    cancel();
+    suppressClick = false;
+    if (!event.isPrimary || event.button !== 0) return;
+    const card = event.target.closest('[data-habit]');
+    if (!card || !main.contains(card)) return;
+    const timer = setTimeout(() => {
+      cancel();
+      if (!card.isConnected || document.hidden || document.querySelector('dialog[open]')) return;
+      suppressClick = true;
+      const habit = Retiro.routine(data, day()).find(h => h.id === card.dataset.habit);
+      if (habit) edit(habit);
+      else toast('Este hábito foi arquivado.');
+    }, 2000);
+    press = {id:event.pointerId, x:event.clientX, y:event.clientY, card, timer};
+    card.classList.add('habit-holding');
+  }, true);
+
+  document.addEventListener('pointermove', event => {
+    if (press?.id !== event.pointerId) return;
+    if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > 10) {
+      suppressClick = true;
+      cancel();
+    }
+  }, true);
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    document.addEventListener(type, event => { if (press?.id === event.pointerId) cancel(); }, true);
+  }
+  window.addEventListener('scroll', cancel, true);
+  window.addEventListener('blur', cancel);
+  document.addEventListener('visibilitychange', cancel);
+  main.addEventListener('contextmenu', event => {
+    if (press?.card.contains(event.target)) event.preventDefault();
+  });
+  // Some WebViews send a compatibility click after the editor already has focus.
+  document.addEventListener('click', event => {
+    if (suppressClick && event.detail > 0) {
+      suppressClick = false;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, true);
+}
+enableHabitHold($('#main'));
 
 document.addEventListener('click', e => {
   const pickBadge = e.target.closest('[data-pick-badge]');
