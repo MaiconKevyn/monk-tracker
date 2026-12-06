@@ -244,7 +244,7 @@
         .sort((a, b) => b.score - a.score);
 
       if (!scored.length) continue;
-      if (scored.length > 1 && scored[0].score === scored[1].score && scored[0].score < 8) {
+      if (scored.length > 1 && scored[0].score === scored[1].score) {
         ambiguous = 'Qual hábito você quis registrar: ' + scored[0].h.name + ' ou ' + scored[1].h.name + '?';
         continue;
       }
@@ -301,7 +301,7 @@
       }
     }
 
-    if (ambiguous && !actions.length) {
+    if (ambiguous) {
       return {status: 'clarify', transcript: raw, actions: [], message: ambiguous};
     }
     if (!actions.length) {
@@ -310,7 +310,33 @@
     return {status: 'ok', transcript: raw, actions, message: 'OK'};
   }
 
-  const api = {endpoint, request, result, action, prepare, parseText};
+  function spokenReceipt(items, list) {
+    const saved = items.filter(item => item.event);
+    if (!saved.length) return '';
+    const parts = [], completed = [];
+    const spokenNames = {'ir a academia':'a academia', 'ler um livro':'a leitura', 'seguir a dieta':'a dieta', 'caminhar':'a caminhada'};
+    for (const {event} of saved.slice(0, 3)) {
+      const habit = list.find(h => h.id === event.id);
+      if (event.floor) {
+        completed.push(spokenNames[normalize(habit.name)] || habit.name);
+        continue;
+      }
+      let {amount, unit} = event;
+      if (model.volumeScale(unit) === 1000 && amount < 1) {
+        amount = Math.round(amount * 1000);
+        unit = 'ml';
+      }
+      const words = {ml:['mililitro','mililitros'], l:['litro','litros'], min:['minuto','minutos']};
+      const spokenUnit = words[normalize(unit)]?.[amount === 1 ? 0 : 1] || unit;
+      const label = /^(beber )?agua$/.test(normalize(habit.name)) ? ' de água' : ' em ' + habit.name;
+      parts.push('Anotei ' + amount.toLocaleString('pt-BR') + ' ' + spokenUnit + label + '.');
+    }
+    if (completed.length) parts.push('Marquei ' + new Intl.ListFormat('pt-BR').format(completed) + '.');
+    if (saved.length > 3) parts.push('Também registrei mais ' + (saved.length === 4 ? 'um hábito.' : (saved.length - 3) + ' hábitos.'));
+    return parts.join(' ');
+  }
+
+  const api = {spokenReceipt, endpoint, request, result, action, prepare, parseText};
   if (typeof module !== 'undefined') module.exports = api;
   else root.MonkVoice = api;
 })(globalThis);

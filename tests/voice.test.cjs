@@ -107,3 +107,20 @@ test('a transcrição da dieta marca uma vez e ignora uma negação', () => {
   assert.ok(!prepare(decision, [diet], [{...diet, total:1}])[0].event);
   assert.deepEqual(parseText('Não segui a dieta hoje', [diet]).actions, []);
 });
+
+test('spoken receipts report committed quantities and checks, and skip unchanged habits', () => {
+  const {spokenReceipt} = require('../web/voice-model.js');
+  const list = [{id:'agua',name:'Beber água'},{id:'gym',name:'Ir à academia'},{id:'ler',name:'Ler um livro'}];
+  const items = [{event:{id:'agua',amount:0.5,unit:'L'}},{event:{id:'gym',floor:true}},{event:{id:'ler',floor:true}},{message:'Já estava feito'}];
+  assert.equal(spokenReceipt(items,list),'Anotei 500 mililitros de água. Marquei a academia e a leitura.');
+  assert.equal(spokenReceipt([{message:'Já estava feito'}],list),'');
+});
+
+test('an ambiguous clause keeps the whole voice command pending', () => {
+  const {parseText} = require('../web/voice-model.js');
+  const list = [gym, {id:'a',name:'Estudar inglês',type:'check',unit:'vez',goal:1},
+    {id:'b',name:'Estudar francês',type:'check',unit:'vez',goal:1}];
+  const decision = parseText('Fui à academia e estudar',list);
+  assert.equal(decision.status,'clarify');
+  assert.deepEqual(decision.actions,[]);
+});

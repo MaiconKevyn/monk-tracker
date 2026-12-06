@@ -2,7 +2,11 @@
 const voiceDialog = $('#voice-dialog');
 const voiceStatus = $('#voice-status');
 const voiceTranscript = $('#voice-transcript');
-const voiceViz = $('#voice-viz');
+const voiceOrb = $('#voice-orb');
+const voiceType = $('#voice-type');
+const speakerButton = $('#voice-speaker');
+const audioNote = $('#voice-audio-note');
+const reducedVoiceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const voiceHint = $('#voice-hint');
 const voiceQuickForm = $('#voice-quick-form');
 const voiceQuickInput = $('#voice-quick-input');
@@ -24,20 +28,52 @@ function hasNativeAndroidSpeech() {
 }
 
 function setVizLevel(level) {
-  if (!voiceViz) return;
-  const bars = voiceViz.children;
-  const clamped = Math.max(0.08, Math.min(1, level));
-  const weights = [0.45, 0.78, 1, 0.85, 0.55, 0.92, 0.62];
-  for (let i = 0; i < bars.length; i++) {
-    const wobble = 0.72 + 0.28 * Math.sin(performance.now() / 110 + i * 1.15);
-    const scale = Math.max(0.14, Math.min(1, clamped * weights[i % weights.length] * wobble));
-    bars[i].style.transform = 'scaleY(' + scale.toFixed(3) + ')';
-  }
+  const animate = !reducedVoiceMotion.matches && document.documentElement.dataset.effects !== 'off';
+  voiceOrb.style.transform = animate ? 'scale(' + (1 + Math.max(0, Math.min(1,level)) * .16).toFixed(3) + ')' : '';
 }
 
-function resetViz() {
-  if (!voiceViz) return;
-  for (const bar of voiceViz.children) bar.style.transform = 'scaleY(0.18)';
+function stopReply() {
+  window.AndroidRetiro?.stopReply?.();
+  window.speechSynthesis?.cancel();
+}
+
+function updateSpeaker() {
+  const enabled = localStorage.getItem('monk.voiceReply') !== 'off';
+  speakerButton.setAttribute('aria-pressed', String(enabled));
+  speakerButton.title = enabled ? 'Silenciar resposta falada' : 'Ativar resposta falada';
+}
+
+speakerButton.onclick = () => {
+  const enabled = speakerButton.getAttribute('aria-pressed') === 'true';
+  localStorage.setItem('monk.voiceReply', enabled ? 'off' : 'on');
+  stopReply();
+  audioNote.hidden = true;
+  updateSpeaker();
+};
+
+window.voiceReplyUnavailable = id => {
+  if (voiceSession?.id !== id || !voiceDialog.open || speakerButton.getAttribute('aria-pressed') !== 'true') return;
+  audioNote.textContent = 'A voz em português está indisponível neste aparelho.';
+  audioNote.hidden = false;
+};
+
+function speakReceipt(s, text) {
+  if (!text || s.engine === 'text' || document.hidden || speakerButton.getAttribute('aria-pressed') !== 'true') return;
+  if (window.AndroidRetiro?.speakReply) {
+    AndroidRetiro.speakReply(s.id, text);
+    return;
+  }
+  const synth = window.speechSynthesis;
+  const voices = synth?.getVoices().filter(v => v.localService && /^pt(?:[-_]|$)/i.test(v.lang)) || [];
+  const voice = voices.find(v => /^pt[-_]br$/i.test(v.lang)) || voices[0];
+  if (!voice) { window.voiceReplyUnavailable(s.id); return; }
+  const reply = new SpeechSynthesisUtterance(text);
+  reply.voice = voice;
+  reply.lang = voice.lang;
+  reply.onerror = e => {
+    if (!['canceled','interrupted'].includes(e.error)) window.voiceReplyUnavailable(s.id);
+  };
+  synth.speak(reply);
 }
 
 function voiceScreen(message, button = '', undo = false, phase = 'idle', transcript = '') {
@@ -47,11 +83,10 @@ function voiceScreen(message, button = '', undo = false, phase = 'idle', transcr
     voiceTranscript.textContent = transcript ? '“' + transcript + '”' : '';
     voiceTranscript.hidden = !transcript;
   }
-  if (voiceViz) {
-    voiceViz.dataset.active = phase === 'recording' ? 'on' : 'off';
-    if (phase !== 'recording') resetViz();
-  }
-  if (voiceHint) voiceHint.hidden = phase !== 'recording' && phase !== 'idle';
+  voiceDialog.dataset.phase = phase;
+  if (phase !== 'recording') voiceOrb.style.transform = '';
+  voiceHint.hidden = phase !== 'recording';
+  audioNote.hidden = true;
   recordButton.textContent = button;
   recordButton.hidden = !button;
   undoButton.hidden = !undo;
@@ -75,7 +110,11 @@ function releaseCapture(s) {
 }
 
 function stopSession() {
-  if (voiceSession) releaseCapture(voiceSession);
+  stopReply();
+  if (voiceSession) {
+    voiceSession.recording = false;
+    releaseCapture(voiceSession);
+  }
   voiceSession = null;
 }
 
@@ -83,16 +122,19 @@ function openVoice(quick = false) {
   if (voiceDialog.open && !quick) return;
   stopSession();
   quickVoice = quick;
+  voiceType.open = false;
+  updateSpeaker();
+  window.speechSynthesis?.getVoices();
   if (quick) document.body.classList.add('quick-voice');
   if (voiceQuickInput) voiceQuickInput.value = '';
   if (!voiceDialog.open) voiceDialog.showModal();
   const list = habits(data, day());
   if (!list.length) {
     voiceScreen('Adicione ao menos um hábito ao diário para começar.', '', false, 'idle');
-    if (voiceQuickForm) voiceQuickForm.hidden = true;
+    voiceType.hidden = true;
     return;
   }
-  if (voiceQuickForm) voiceQuickForm.hidden = false;
+  voiceType.hidden = false;
 
   if (hasGeminiVoice()) {
     if (localStorage.monkVoiceConsent === '1') void recordVoice();
@@ -103,6 +145,7 @@ function openVoice(quick = false) {
     void recordLocalSpeech();
     return;
   }
+  voiceType.open = true;
   voiceScreen('Microfone indisponível neste ambiente. Digite seu comando abaixo (ex.: "500 ml água e academia").', '', false, 'idle');
 }
 
@@ -131,6 +174,7 @@ function encodeVoice(samples, rate) {
 }
 
 function applyVoiceDecision(s, decision) {
+  if (voiceSession !== s || !voiceDialog.open || s.applied) return;
   const previous = habits(data, s.date);
   const items = MonkVoice.prepare(decision, s.list, previous);
   let next = data;
@@ -142,6 +186,7 @@ function applyVoiceDecision(s, decision) {
     s.keys.push(key);
   });
   if (next !== data) { store(next); render(); void sync(); }
+  s.applied = true;
   const updated = habits(next, s.date);
   const crossedHabits = updated.filter(h => h.total >= h.goal && previous.find(p => p.id === h.id)?.total < h.goal);
   const allDone = updated.length > 0 && updated.every(h => h.total >= h.goal);
@@ -165,9 +210,10 @@ function applyVoiceDecision(s, decision) {
     items.map(item => item.message).join('\n'),
     'Gravar outra',
     s.keys.length > 0,
-    'done',
+    s.keys.length ? 'done' : 'idle',
     decision.transcript || ''
   );
+  if (s.keys.length) speakReceipt(s, MonkVoice.spokenReceipt(items, previous));
 }
 
 async function recordVoice() {
@@ -182,7 +228,6 @@ async function recordVoice() {
   };
   voiceSession = s;
   s.list = habits(data, s.date);
-  localStorage.monkVoiceConsent = '1';
   voiceScreen('Preparando o microfone…', '', false, 'busy');
   try {
     const stream = await navigator.mediaDevices.getUserMedia({
@@ -221,10 +266,7 @@ async function recordVoice() {
       const threshold = Math.max(0.0055, Math.min(0.028, s.noiseFloor * 2.35));
       if (rms > threshold) {
         const now = performance.now();
-        if (!s.speechStart) {
-          s.speechStart = now;
-          voiceStatus.textContent = 'Ouvindo sua voz…';
-        }
+        if (!s.speechStart) s.speechStart = now;
         s.lastSpeech = now;
       } else if (s.lastSpeech && (s.lastSpeech - s.speechStart >= 350 || elapsed > 1200) && performance.now() - s.lastSpeech > 1550) {
         void submitVoice(s, false);
@@ -235,8 +277,9 @@ async function recordVoice() {
     s.analyser.connect(s.processor);
     s.processor.connect(s.gain);
     s.gain.connect(s.context.destination);
+    s.startedAt = performance.now();
     s.recording = true;
-    voiceScreen('Pode falar…', 'Concluir fala', false, 'recording');
+    voiceScreen('Ouvindo…', 'Terminar agora', false, 'recording');
 
     const tick = () => {
       if (voiceSession !== s || !s.recording) return;
@@ -263,9 +306,18 @@ window.finishAndroidVoice = (id, response) => androidRequests.get(id)?.(response
 window.finishAndroidNativeSpeech = (id, payload) => {
   const s = voiceSession;
   if (!s || s.id !== id || !s.nativePending) return;
+  if (Number.isFinite(payload?.level)) {
+    if (s.recording) setVizLevel(payload.level);
+    return;
+  }
+  if (payload?.processing) {
+    s.recording = false;
+    voiceScreen('Interpretando sua fala…', '', false, 'busy');
+    return;
+  }
   if (payload?.ready) {
     s.recording = true;
-    voiceScreen('Pode falar…', 'Cancelar', false, 'recording');
+    voiceScreen('Ouvindo…', 'Cancelar', false, 'recording');
     return;
   }
   s.nativePending = false;
@@ -308,14 +360,10 @@ function recordLocalSpeech() {
     s.recognition = rec;
     let finalTranscript = '';
 
-    voiceScreen('Pode falar…', 'Concluir fala', false, 'recording');
-    const tick = () => {
-      if (voiceSession !== s || !s.recording) return;
-      setVizLevel(0.4 + 0.35 * Math.sin(performance.now() / 150));
-      s.raf = requestAnimationFrame(tick);
+    voiceScreen('Preparando o microfone…', '', false, 'busy');
+    rec.onstart = () => {
+      if (voiceSession === s) voiceScreen('Ouvindo…', 'Terminar agora', false, 'recording');
     };
-    s.raf = requestAnimationFrame(tick);
-
     rec.onresult = event => {
       if (voiceSession !== s) return;
       let interim = '';
@@ -410,8 +458,18 @@ recordButton.onclick = () => {
       void submitVoice(voiceSession, true);
     }
   } else {
-    if (hasGeminiVoice()) void recordVoice();
-    else recordLocalSpeech();
+    if (hasGeminiVoice()) {
+      if (localStorage.monkVoiceConsent !== '1') {
+        if (recordButton.textContent !== 'Permitir e gravar') {
+          voiceScreen(disclosure, 'Permitir e gravar');
+          return;
+        }
+        localStorage.monkVoiceConsent = '1';
+      }
+      voiceType.open = false;
+      void recordVoice();
+    }
+    else { voiceType.open = false; recordLocalSpeech(); }
   }
 };
 
@@ -434,6 +492,7 @@ if (voiceQuickForm) {
 }
 
 undoButton.onclick = () => {
+  stopReply();
   let next = data;
   for (const key of voiceSession?.keys || []) {
     if (next[key]) next = change(next, device, key, {...next[key].value, cancelled: true});
@@ -442,14 +501,25 @@ undoButton.onclick = () => {
   voiceScreen('Registro desfeito.', 'Gravar outra', false, 'idle');
 };
 
+voiceType.addEventListener('toggle', () => {
+  if (!voiceType.open || !voiceDialog.open) return;
+  if (voiceSession && !voiceSession.applied) {
+    stopSession();
+    voiceScreen('Digite o que deseja registrar.', 'Gravar por voz');
+  }
+  voiceQuickInput.focus();
+});
+
 $('#voice-close').onclick = () => voiceDialog.close();
 voiceDialog.addEventListener('close', () => {
+  if (voiceDialog.open) return;
   stopSession();
   document.body.classList.remove('quick-voice');
   if (quickVoice) window.AndroidRetiro?.finishQuick();
   quickVoice = false;
 });
 document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopReply();
   if (document.hidden && voiceSession?.recording) {
     stopSession();
     voiceScreen('Gravação interrompida.', 'Gravar novamente', false, 'idle');

@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f1e4"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self'; form-action 'none'; base-uri 'none'">
 <title>Monk Habit Tracker · Diário de hábitos</title><script src="theme.js"></script><link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="themes.css"><link rel="stylesheet" href="system.css"><link rel="stylesheet" href="feedback.css"><link rel="stylesheet" href="monk-week.css"><link rel="stylesheet" href="prism.css"><link rel="stylesheet" href="glass.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="habit-appearance.css">
+<link rel="stylesheet" href="themes.css"><link rel="stylesheet" href="system.css"><link rel="stylesheet" href="feedback.css"><link rel="stylesheet" href="monk-week.css"><link rel="stylesheet" href="prism.css"><link rel="stylesheet" href="glass.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="habit-appearance.css"><link rel="stylesheet" href="voice.css">
 <script defer src="feedback.js"></script><script defer src="model.js"></script><script defer src="icons.js"></script><script defer src="monk-week.js"></script><script defer src="prism.js"></script><script defer src="glass.js"></script><script defer src="studio.js"></script><script defer src="app.js"></script><script defer src="voice-model.js"></script><script defer src="voice.js"></script></head>
 <body>
 <aside>
@@ -12,29 +12,28 @@
 <main id="main"></main>
 <dialog id="dialog" aria-labelledby="modal-title"><div id="panel"></div></dialog>
 <dialog id="voice-dialog" aria-labelledby="voice-title">
-  <div class="voice-head">
-    <span class="voice-badge" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></svg>
-    </span>
-    <div>
-      <h2 id="voice-title">Registrar por voz</h2>
-      <p id="voice-hint" class="voice-hint">Ex.: “Bebi 500 ml de água, fui à academia e li 10 páginas”</p>
-    </div>
-  </div>
-  <div id="voice-viz" class="voice-viz" data-active="off" aria-hidden="true">
-    <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-  </div>
-  <p id="voice-transcript" class="voice-transcript" hidden></p>
+  <header class="voice-tools">
+    <h2 id="voice-title">Registro por voz</h2>
+    <button type="button" id="voice-speaker" class="iconbtn" aria-label="Resposta falada" aria-pressed="true" title="Resposta falada">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="speaker-waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="speaker-muted" d="m16 9 5 6m0-6-5 6"/></svg>
+    </button>
+    <button type="button" id="voice-close" class="iconbtn" aria-label="Fechar" title="Fechar"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12m0-12L6 18"/></svg></button>
+  </header>
+  <div class="voice-stage" aria-hidden="true"><div id="voice-orb"><span></span></div></div>
   <p id="voice-status" role="status"></p>
+  <p id="voice-hint">Fale naturalmente. Uma pausa encerra o registro.</p>
+  <p id="voice-transcript" class="voice-transcript" hidden></p>
+  <small id="voice-audio-note" role="status" hidden></small>
   <div class="pair-actions">
-    <button type="button" id="voice-submit" class="primary">Gravar</button>
     <button type="button" id="voice-undo" class="secondary" hidden>Desfazer</button>
-    <button type="button" id="voice-close" class="secondary">Fechar</button>
+    <button type="button" id="voice-submit" class="primary">Gravar</button>
   </div>
-  <form id="voice-quick-form" class="voice-quick-form">
-    <input id="voice-quick-input" type="text" placeholder="Ou digite rápido: 500 ml água, academia…" autocomplete="off" aria-label="Comando rápido por texto">
-    <button type="submit" class="secondary">Aplicar</button>
-  </form>
+  <details id="voice-type"><summary>Digitar comando</summary>
+    <form id="voice-quick-form" class="voice-quick-form">
+      <input id="voice-quick-input" type="text" placeholder="Ex.: Bebi 500 ml de água" autocomplete="off" aria-label="Comando por texto">
+      <button type="submit" class="secondary">Registrar</button>
+    </form>
+  </details>
 </dialog>
 <dialog id="appearance" aria-labelledby="appearance-title">
   <div class="modal-head"><h2 id="appearance-title">Aparência</h2><button id="close-appearance-x" type="button" class="iconbtn" aria-label="Fechar"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12m0-12L6 18"/></svg></button></div>

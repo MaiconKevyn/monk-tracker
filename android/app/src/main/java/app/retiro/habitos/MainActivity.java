@@ -37,6 +37,8 @@ public class MainActivity extends Activity {
     private PermissionRequest microphoneRequest;
     private String pendingNativeSpeechId;
     private SpeechRecognizer speechRecognizer;
+    private SpokenReply spokenReply;
+    private long lastLevelUpdate;
     private String listeningId;
     private Runnable speechTimeout;
     private boolean requestingSpeechPermission;
@@ -49,6 +51,7 @@ public class MainActivity extends Activity {
         Map.entry("style.css", "text/css"),
         Map.entry("themes.css", "text/css"),
         Map.entry("system.css", "text/css"),
+        Map.entry("voice.css", "text/css"),
         Map.entry("feedback.css", "text/css"),
         Map.entry("prism.js", "application/javascript"),
         Map.entry("prism.css", "text/css"),
@@ -192,6 +195,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         resumed = false;
+        if (spokenReply != null) spokenReply.stop();
         super.onPause();
     }
 
@@ -276,9 +280,17 @@ public class MainActivity extends Activity {
                     if (id.equals(listeningId)) deliverNativeSpeech(id, "{\"ready\":true}");
                 }
                 @Override public void onBeginningOfSpeech() {}
-                @Override public void onRmsChanged(float rmsdB) {}
+                @Override public void onRmsChanged(float rmsdB) {
+                    long now = android.os.SystemClock.uptimeMillis();
+                    if (!id.equals(listeningId) || !Float.isFinite(rmsdB) || now - lastLevelUpdate < 90) return;
+                    lastLevelUpdate = now;
+                    float level = Math.min(1f, Math.max(0f, (rmsdB + 2f) / 14f));
+                    deliverNativeSpeech(id, "{\"level\":" + level + "}");
+                }
                 @Override public void onBufferReceived(byte[] buffer) {}
-                @Override public void onEndOfSpeech() {}
+                @Override public void onEndOfSpeech() {
+                    if (id.equals(listeningId)) deliverNativeSpeech(id, "{\"processing\":true}");
+                }
                 @Override public void onPartialResults(Bundle partialResults) {}
                 @Override public void onEvent(int eventType, Bundle params) {}
                 @Override public void onError(int error) { finishSpeech(id, "error", speechError(error)); }
@@ -471,6 +483,19 @@ public class MainActivity extends Activity {
                 }
             });
         }
+        @JavascriptInterface public void speakReply(String id, String text) {
+            if (id == null || id.length() > 64 || text == null || text.isEmpty() || text.length() > 500) return;
+            runOnUiThread(() -> {
+                if (isDestroyed() || !resumed || !canPlayFeedback()) return;
+                if (spokenReply == null) spokenReply = new SpokenReply(MainActivity.this, failedId -> {
+                    if (!isDestroyed()) web.evaluateJavascript("window.voiceReplyUnavailable(" + JSONObject.quote(failedId) + ")", null);
+                });
+                spokenReply.speak(id, text);
+            });
+        }
+        @JavascriptInterface public void stopReply() {
+            runOnUiThread(() -> { if (spokenReply != null) spokenReply.stop(); });
+        }
         @JavascriptInterface public boolean voiceReady() { return !voiceKey().isEmpty(); }
         @JavascriptInterface public void nativeSpeech(String id) {
             runOnUiThread(() -> {
@@ -539,6 +564,7 @@ public class MainActivity extends Activity {
         worker.shutdownNow();
         voiceWorker.shutdownNow();
         releaseRecognizer();
+        if (spokenReply != null) spokenReply.close();
         web.removeJavascriptInterface("AndroidRetiro");
         web.destroy();
         super.onDestroy();
