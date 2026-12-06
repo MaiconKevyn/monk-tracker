@@ -72,6 +72,7 @@ public class MainActivity extends Activity {
         Map.entry("model.js", "application/javascript"),
         Map.entry("icons.js", "application/javascript"),
         Map.entry("voice-model.js", "application/javascript"),
+        Map.entry("voice-orb.js", "application/javascript"),
         Map.entry("voice.js", "application/javascript"),
         Map.entry("theme.js", "application/javascript"),
         Map.entry("assets/monkey.png", "image/png"),
@@ -288,7 +289,7 @@ public class MainActivity extends Activity {
                 @Override public void onBeginningOfSpeech() {}
                 @Override public void onRmsChanged(float rmsdB) {
                     long now = android.os.SystemClock.uptimeMillis();
-                    if (!id.equals(listeningId) || !Float.isFinite(rmsdB) || now - lastLevelUpdate < 90) return;
+                    if (!id.equals(listeningId) || !Float.isFinite(rmsdB) || now - lastLevelUpdate < 55) return;
                     lastLevelUpdate = now;
                     float level = Math.min(1f, Math.max(0f, (rmsdB + 2f) / 14f));
                     deliverNativeSpeech(id, "{\"level\":" + level + "}");
@@ -297,7 +298,16 @@ public class MainActivity extends Activity {
                 @Override public void onEndOfSpeech() {
                     if (id.equals(listeningId)) deliverNativeSpeech(id, "{\"processing\":true}");
                 }
-                @Override public void onPartialResults(Bundle partialResults) {}
+                @Override public void onPartialResults(Bundle partialResults) {
+                    if (!id.equals(listeningId) || partialResults == null) return;
+                    ArrayList<String> partial = partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (partial != null && !partial.isEmpty()) {
+                        String text = partial.get(0);
+                        if (text != null && !text.trim().isEmpty()) {
+                            deliverNativeSpeech(id, "{\"partial\":" + JSONObject.quote(text.trim()) + "}");
+                        }
+                    }
+                }
                 @Override public void onEvent(int eventType, Bundle params) {}
                 @Override public void onError(int error) { finishSpeech(id, "error", speechError(error)); }
                 @Override public void onResults(Bundle results) {
@@ -308,6 +318,7 @@ public class MainActivity extends Activity {
             Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR");
+            intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
             intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
             speechTimeout = () -> finishSpeech(id, "error", "O serviço de voz não respondeu. Toque para tentar novamente.");
             web.postDelayed(speechTimeout, 35000);
@@ -486,9 +497,13 @@ public class MainActivity extends Activity {
             if (id == null || id.length() > 64 || text == null || text.isEmpty() || text.length() > 500) return;
             runOnUiThread(() -> {
                 if (isDestroyed() || !resumed || !canPlayFeedback()) return;
-                if (spokenReply == null) spokenReply = new SpokenReply(MainActivity.this, failedId -> {
-                    if (!isDestroyed()) web.evaluateJavascript("window.voiceReplyUnavailable(" + JSONObject.quote(failedId) + ")", null);
-                });
+                if (spokenReply == null) spokenReply = new SpokenReply(MainActivity.this,
+                    failedId -> {
+                        if (!isDestroyed()) web.evaluateJavascript("window.voiceReplyUnavailable(" + JSONObject.quote(failedId) + ")", null);
+                    },
+                    (utteranceId, state) -> {
+                        if (!isDestroyed()) web.evaluateJavascript("window.voiceReplyState?.(" + JSONObject.quote(utteranceId) + "," + JSONObject.quote(state) + ")", null);
+                    });
                 spokenReply.speak(id, text);
             });
         }

@@ -2,7 +2,8 @@
 const voiceDialog = $('#voice-dialog');
 const voiceStatus = $('#voice-status');
 const voiceTranscript = $('#voice-transcript');
-const voiceOrb = $('#voice-orb');
+const voiceOrbEl = $('#voice-orb');
+const voiceOrb = window.MonkVoiceOrb?.createVoiceOrb(voiceOrbEl) || {start() {}, stop() {}, setPhase() {}, setLevel() {}, renderStatic() {}};
 const voiceType = $('#voice-type');
 const speakerButton = $('#voice-speaker');
 const audioNote = $('#voice-audio-note');
@@ -28,13 +29,17 @@ function hasNativeAndroidSpeech() {
 }
 
 function setVizLevel(level) {
-  const animate = !reducedVoiceMotion.matches && document.documentElement.dataset.effects !== 'off';
-  voiceOrb.style.transform = animate ? 'scale(' + (1 + Math.max(0, Math.min(1,level)) * .16).toFixed(3) + ')' : '';
+  if (reducedVoiceMotion.matches || document.documentElement.dataset.effects === 'off') return;
+  voiceOrb.setLevel(Math.max(0, Math.min(1, level)));
 }
 
 function stopReply() {
   window.AndroidRetiro?.stopReply?.();
   window.speechSynthesis?.cancel();
+  if (voiceDialog.dataset.phase === 'replying') {
+    voiceDialog.dataset.phase = 'done';
+    voiceOrb.setPhase('done');
+  }
 }
 
 function updateSpeaker() {
@@ -53,13 +58,30 @@ speakerButton.onclick = () => {
 
 window.voiceReplyUnavailable = id => {
   if (voiceSession?.id !== id || !voiceDialog.open || speakerButton.getAttribute('aria-pressed') !== 'true') return;
+  if (voiceDialog.dataset.phase === 'replying') {
+    voiceDialog.dataset.phase = 'done';
+    voiceOrb.setPhase('done');
+  }
   audioNote.textContent = 'A voz em português está indisponível neste aparelho.';
   audioNote.hidden = false;
+};
+
+window.voiceReplyState = (id, state) => {
+  if (voiceSession?.id !== id || !voiceDialog.open) return;
+  if (state === 'start') {
+    voiceDialog.dataset.phase = 'replying';
+    voiceOrb.setPhase('replying');
+  } else if (state === 'done' && voiceDialog.dataset.phase === 'replying') {
+    voiceDialog.dataset.phase = 'done';
+    voiceOrb.setPhase('done');
+  }
 };
 
 function speakReceipt(s, text) {
   if (!text || s.engine === 'text' || document.hidden || speakerButton.getAttribute('aria-pressed') !== 'true') return;
   if (window.AndroidRetiro?.speakReply) {
+    voiceDialog.dataset.phase = 'replying';
+    voiceOrb.setPhase('replying');
     AndroidRetiro.speakReply(s.id, text);
     return;
   }
@@ -70,7 +92,10 @@ function speakReceipt(s, text) {
   const reply = new SpeechSynthesisUtterance(text);
   reply.voice = voice;
   reply.lang = voice.lang;
+  reply.onstart = () => window.voiceReplyState(s.id, 'start');
+  reply.onend = () => window.voiceReplyState(s.id, 'done');
   reply.onerror = e => {
+    window.voiceReplyState(s.id, 'done');
     if (!['canceled','interrupted'].includes(e.error)) window.voiceReplyUnavailable(s.id);
   };
   synth.speak(reply);
@@ -84,7 +109,7 @@ function voiceScreen(message, button = '', undo = false, phase = 'idle', transcr
     voiceTranscript.hidden = !transcript;
   }
   voiceDialog.dataset.phase = phase;
-  if (phase !== 'recording') voiceOrb.style.transform = '';
+  voiceOrb.setPhase(phase);
   voiceHint.hidden = phase !== 'recording';
   audioNote.hidden = true;
   recordButton.textContent = button;
@@ -128,6 +153,7 @@ function openVoice(quick = false) {
   if (quick) document.body.classList.add('quick-voice');
   if (voiceQuickInput) voiceQuickInput.value = '';
   if (!voiceDialog.open) voiceDialog.showModal();
+  voiceOrb.start();
   const list = habits(data, day());
   if (!list.length) {
     voiceScreen('Adicione ao menos um hábito ao diário para começar.', '', false, 'idle');
@@ -308,6 +334,13 @@ window.finishAndroidNativeSpeech = (id, payload) => {
   if (!s || s.id !== id || !s.nativePending) return;
   if (Number.isFinite(payload?.level)) {
     if (s.recording) setVizLevel(payload.level);
+    return;
+  }
+  if (typeof payload?.partial === 'string' && payload.partial.trim()) {
+    if (voiceTranscript) {
+      voiceTranscript.textContent = '“' + payload.partial.trim() + '”';
+      voiceTranscript.hidden = false;
+    }
     return;
   }
   if (payload?.processing) {
@@ -510,16 +543,35 @@ voiceType.addEventListener('toggle', () => {
   voiceQuickInput.focus();
 });
 
+if (voiceOrbEl) {
+  const triggerOrb = () => {
+    if (!recordButton.hidden && !recordButton.disabled) recordButton.click();
+  };
+  voiceOrbEl.addEventListener('click', triggerOrb);
+  voiceOrbEl.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      triggerOrb();
+    }
+  });
+}
+
 $('#voice-close').onclick = () => voiceDialog.close();
 voiceDialog.addEventListener('close', () => {
   if (voiceDialog.open) return;
   stopSession();
+  voiceOrb.stop();
   document.body.classList.remove('quick-voice');
   if (quickVoice) window.AndroidRetiro?.finishQuick();
   quickVoice = false;
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) stopReply();
+  if (document.hidden) {
+    stopReply();
+    voiceOrb.stop();
+  } else if (voiceDialog.open) {
+    voiceOrb.start();
+  }
   if (document.hidden && voiceSession?.recording) {
     stopSession();
     voiceScreen('Gravação interrompida.', 'Gravar novamente', false, 'idle');

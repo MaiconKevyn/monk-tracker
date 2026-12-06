@@ -3,7 +3,7 @@
 <meta name="theme-color" content="#f6f1e4"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self'; form-action 'none'; base-uri 'none'">
 <title>Monk Habit Tracker · Diário de hábitos</title><script src="theme.js"></script><link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="themes.css"><link rel="stylesheet" href="system.css"><link rel="stylesheet" href="feedback.css"><link rel="stylesheet" href="monk-week.css"><link rel="stylesheet" href="prism.css"><link rel="stylesheet" href="glass.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="habit-appearance.css"><link rel="stylesheet" href="voice.css">
-<script defer src="feedback.js"></script><script defer src="model.js"></script><script defer src="icons.js"></script><script defer src="monk-week.js"></script><script defer src="prism.js"></script><script defer src="glass.js"></script><script defer src="studio.js"></script><script defer src="app.js"></script><script defer src="voice-model.js"></script><script defer src="voice.js"></script></head>
+<script defer src="feedback.js"></script><script defer src="model.js"></script><script defer src="icons.js"></script><script defer src="monk-week.js"></script><script defer src="prism.js"></script><script defer src="glass.js"></script><script defer src="studio.js"></script><script defer src="app.js"></script><script defer src="voice-model.js"></script><script defer src="voice-orb.js"></script><script defer src="voice.js"></script></head>
 <body>
 <aside>
   <div class="brand"><span class="brandmark"><img src="assets/monkey.png" alt="" width="36" height="32"></span><span class="wordmark">Monk <small>Habit Tracker</small></span></div>
@@ -12,6 +12,7 @@
 <main id="main"></main>
 <dialog id="dialog" aria-labelledby="modal-title"><div id="panel"></div></dialog>
 <dialog id="voice-dialog" aria-labelledby="voice-title">
+  <span class="voice-handle" aria-hidden="true"></span>
   <header class="voice-tools">
     <h2 id="voice-title">Registro por voz</h2>
     <button type="button" id="voice-speaker" class="iconbtn" aria-label="Resposta falada" aria-pressed="true" title="Resposta falada">
@@ -19,7 +20,9 @@
     </button>
     <button type="button" id="voice-close" class="iconbtn" aria-label="Fechar" title="Fechar"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12m0-12L6 18"/></svg></button>
   </header>
-  <div class="voice-stage" aria-hidden="true"><div id="voice-orb"><span></span></div></div>
+  <div class="voice-stage">
+    <canvas id="voice-orb" class="voice-orb-canvas" width="440" height="440" role="button" tabindex="0" aria-label="Entidade de voz"></canvas>
+  </div>
   <p id="voice-status" role="status"></p>
   <p id="voice-hint">Fale naturalmente. Uma pausa encerra o registro.</p>
   <p id="voice-transcript" class="voice-transcript" hidden></p>

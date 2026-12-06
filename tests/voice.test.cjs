@@ -124,3 +124,45 @@ test('an ambiguous clause keeps the whole voice command pending', () => {
   assert.equal(decision.status,'clarify');
   assert.deepEqual(decision.actions,[]);
 });
+
+test('pearl voice orb is wired in index.html, Android assets, and degrades cleanly to 2D fallback', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const root = path.join(__dirname, '..');
+  const html = fs.readFileSync(path.join(root, 'web/index.html'), 'utf8');
+  const activity = fs.readFileSync(path.join(root, 'android/app/src/main/java/app/retiro/habitos/MainActivity.java'), 'utf8');
+  const voiceCss = fs.readFileSync(path.join(root, 'web/voice.css'), 'utf8');
+
+  assert.match(html, /<script defer src="voice-orb\.js"><\/script>/);
+  assert.match(html, /<canvas id="voice-orb" class="voice-orb-canvas"/);
+  assert.match(activity, /Map\.entry\("voice-orb\.js", "application\/javascript"\)/);
+  assert.doesNotMatch(voiceCss, /background-attachment:\s*fixed/);
+
+  const {createVoiceOrb} = require('../web/voice-orb.js');
+  let cleared = 0;
+  const fake2d = {
+    setTransform() {},
+    clearRect() { cleared++; },
+    createRadialGradient() { return {addColorStop() {}}; },
+    beginPath() {}, arc() {}, fill() {}, save() {}, restore() {}, clip() {},
+    fillRect() {}, moveTo() {}, lineTo() {}, stroke() {}
+  };
+  const prevDoc = globalThis.document;
+  globalThis.document = {documentElement: {dataset: {theme: 'light', effects: 'off'}}};
+  try {
+    const orb = createVoiceOrb({
+      width: 0, height: 0, isConnected: true,
+      getBoundingClientRect: () => ({width: 210, height: 210}),
+      getContext: type => type === '2d' ? fake2d : null
+    });
+    assert.equal(orb.kind, '2d');
+    orb.setPhase('recording');
+    orb.setLevel(0.6);
+    orb.setPhase('replying');
+    orb.setPhase('done');
+    orb.stop();
+    assert.ok(cleared >= 3, '2D fallback should render static frames across phases');
+  } finally {
+    globalThis.document = prevDoc;
+  }
+});
