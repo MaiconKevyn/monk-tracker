@@ -359,36 +359,40 @@
 .pr-list.is-compact .pr-copy strong {font-size: .9rem}
 .pr-list.is-compact .pr-copy small {margin: 0; white-space: nowrap}
 .pr-list.is-compact .pr-ring {width: 30px; height: 30px}
-.pr-list.is-compact .pr-step {inset: 0 46px 0 auto}
-.pr-list.is-compact .pr-step button {width: 34px; min-height: 36px}
-.pr-list.is-compact .pr-habit:has(.pr-step) .pr-copy {padding-right: 68px}
+.pr-list.is-compact .pr-step {inset: 0 48px 0 auto}
+.pr-list.is-compact .pr-step button {width: 32px; min-height: 34px}
+.pr-list.is-compact .pr-habit:has(.pr-step) .pr-copy {padding-right: 76px}
 
 /* Compact mode in Glass */
 .gl-list.is-compact {gap: 6px}
 .gl-list.is-compact .gl-habit {border-radius: 14px}
 .gl-list.is-compact .gl-main {
   min-height: 48px; padding: 7px 11px; gap: 9px;
-  grid-template-columns: 30px minmax(0, 1fr) 34px;
+  grid-template-columns: 32px minmax(0, 1fr) 34px;
 }
-.gl-list.is-compact .gl-glyph {width: 30px; height: 30px; min-width: 30px; border-radius: 10px}
+:root[data-style="glass"] .gl-list.is-compact .gl-glyph.symbol {width: 32px; height: 32px; min-width: 32px; min-height: 32px; border-radius: 10px}
 .gl-list.is-compact .gl-glyph svg {width: 17px; height: 17px}
 .gl-list.is-compact .gl-glyph .habit-badge {font-size: 1rem}
 .gl-list.is-compact .gl-progress {display: none}
 .gl-list.is-compact .gl-copy strong {font-size: .9rem}
 .gl-list.is-compact .gl-ring {width: 32px; height: 32px}
-.gl-list.is-compact .gl-step {inset: 0 50px 0 auto}
+.gl-list.is-compact .gl-step {inset: 0 54px 0 auto; gap: 4px}
+:root[data-style="glass"] .gl-list.is-compact .gl-step button {width: 30px; height: 30px; min-width: 30px; min-height: 30px; font-size: .95rem}
+.gl-list.is-compact .gl-habit:has(.gl-step) .gl-copy {padding-right: 76px}
 
 /* Compact mode in Studio */
 .st-list.is-compact {gap: 6px}
 .st-list.is-compact .st-habit {border-radius: 14px}
 .st-list.is-compact .st-main {
   min-height: 48px; padding: 7px 11px; gap: 9px;
-  grid-template-columns: 30px minmax(0, 1fr) 34px;
+  grid-template-columns: 32px minmax(0, 1fr) 34px;
 }
-.st-list.is-compact .st-glyph {width: 30px; height: 30px; min-width: 30px; border-radius: 10px}
+:root[data-style="studio"] .st-list.is-compact .st-glyph.symbol {width: 32px; height: 32px; min-width: 32px; min-height: 32px; border-radius: 10px}
 .st-list.is-compact .st-glyph svg {width: 17px; height: 17px}
 .st-list.is-compact .st-glyph .habit-badge {font-size: 1rem}
 .st-list.is-compact .st-progress {display: none}
 .st-list.is-compact .st-copy strong {font-size: .9rem}
 .st-list.is-compact .st-ring {width: 32px; height: 32px}
-.st-list.is-compact .st-step {inset: 0 50px 0 auto}
+.st-list.is-compact .st-step {inset: 0 54px 0 auto; gap: 4px}
+:root[data-style="studio"] .st-list.is-compact .st-step button {width: 30px; height: 30px; min-width: 30px; min-height: 30px; font-size: .95rem}
+.st-list.is-compact .st-habit:has(.st-step) .st-copy {padding-right: 76px}

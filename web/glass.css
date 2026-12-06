@@ -426,7 +426,7 @@
    5. DIARY SCREEN — LIQUID GLASS DASHBOARD
    ------------------------------------------------------------------------- */
 .gl-diary {
-  max-width: 50rem;
+  max-width: var(--page-max, 50rem);
   margin-inline: auto;
   display: grid;
   gap: 12px;
@@ -977,7 +977,7 @@
 :root[data-style="glass"] .stats-list progress::-moz-progress-bar {background: var(--gl-tone, var(--accent)); border-radius: 999px}
 
 /* Week stats (Glass custom dashboard) */
-:root[data-style="glass"] body:has(.gl-week) {
+:root[data-style="glass"] .mw.gl-week {
   --mw-bg: transparent;
   --mw-card: transparent;
   --mw-line: var(--gl-border);
@@ -986,12 +986,10 @@
   --mw-mark: var(--accent);
   --mw-tick: var(--actionInk);
   --mw-track: var(--gl-track);
-  background: var(--paper);
-  background-image: var(--gl-bg-base);
-  background-attachment: fixed;
 }
 .gl-week {
-  max-width: 50rem;
+  max-width: var(--page-max, 50rem);
+  width: 100%;
   margin-inline: auto;
   display: grid;
   gap: 10px;
@@ -1314,8 +1312,8 @@
     gap: 10px;
     padding: 10px 12px;
   }
-  .gl-step {right: 58px}
-  .gl-habit:has(.gl-step) .gl-copy {padding-right: 74px}
+  .gl-step {right: 62px}
+  .gl-habit:has(.gl-step) .gl-copy {padding-right: 80px}
 }
 @media (max-width: 380px) {
   .gl-hero {
@@ -1330,7 +1328,9 @@
     border-top: 1px solid var(--gl-border-subtle);
   }
   .gl-hero-ring {width: 68px}
-  .gl-step {right: 52px}
+  .gl-step {right: 60px; gap: 4px}
+  :root[data-style="glass"] .gl-step button {width: 31px; height: 31px; min-width: 31px; min-height: 31px}
+  .gl-habit:has(.gl-step) .gl-copy {padding-right: 78px}
   .gl-copy strong {font-size: .92rem}
 }
 

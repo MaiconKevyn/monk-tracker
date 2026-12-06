@@ -741,16 +741,13 @@ function historyScreen() {
   else if (historyMode === 'overall') content = overallScreen();
   else {
     const period = Retiro.historyPeriod(historyDate, 'week', weekStartDay());
-    if (document.documentElement.dataset.style === 'prism') return prismWeek(period, switcher, expandedWeekHabit);
-    if (document.documentElement.dataset.style === 'glass') return glassWeek(period, switcher, expandedWeekHabit, comparingWeeks);
-    if (document.documentElement.dataset.style === 'studio') return studioWeek(period, switcher, expandedWeekHabit, comparingWeeks);
-    if (document.documentElement.dataset.style === 'orbit') {
-      return orbitWeekScreen(period, switcher, expandedWeekHabit, comparingWeeks);
-    }
-    if (['pixel', 'monk'].includes(document.documentElement.dataset.style)) {
-      return monkWeekScreen(period, switcher, expandedWeekHabit);
-    }
-    content = periodControl(period, shortDate(period.start) + ' – ' + shortDate(period.end) + ' · ' + period.end.slice(0,4)) + historyCards(period,'week');
+    const style = document.documentElement.dataset.style;
+    if (style === 'prism') content = prismWeek(period, switcher, expandedWeekHabit);
+    else if (style === 'glass') content = glassWeek(period, switcher, expandedWeekHabit, comparingWeeks);
+    else if (style === 'studio') content = studioWeek(period, switcher, expandedWeekHabit, comparingWeeks);
+    else if (style === 'orbit') content = orbitWeekScreen(period, switcher, expandedWeekHabit, comparingWeeks);
+    else if (['pixel', 'monk'].includes(style)) content = monkWeekScreen(period, switcher, expandedWeekHabit);
+    else content = periodControl(period, shortDate(period.start) + ' – ' + shortDate(period.end) + ' · ' + period.end.slice(0,4)) + historyCards(period,'week');
   }
   return header('Estatísticas') + `<section class="history-view stats-view"><div class="history-mode" role="group" aria-label="Período das estatísticas">${switcher}</div>${content}</section>`;
 }

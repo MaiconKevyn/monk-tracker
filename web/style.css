@@ -23,6 +23,7 @@
   --lift:#10101e; --ring:#ffbc83; --hero:#302943; --heroBar:#201d30;
 }
 * {box-sizing:border-box}
+html {scrollbar-gutter:stable}
 html,body {margin:0;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 body {min-height:100dvh}
 h1,h2,h3,p {margin:0}
@@ -120,7 +121,7 @@ input,select {background:var(--paper);border:1px solid var(--edge);border-radius
 @media (hover:hover) and (pointer:fine) {
   button:not(:disabled):hover {outline:1px solid var(--edge);outline-offset:-1px}
   .suggestion:hover,.secondary:hover,.iconbtn:hover {background:var(--soft)}
-  .cycle-button:hover,.primary:hover {background:#ffd19b}
+  .cycle-button:hover {background:#ffd19b}
 }
 @media (max-width:740px) {
   aside {position:static;width:auto;flex-direction:row;align-items:center;justify-content:space-between;border:0;border-bottom:1px solid var(--rule);padding:10px 16px}

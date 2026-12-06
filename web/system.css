@@ -6,7 +6,7 @@
   --title:clamp(2rem,3.8vw,3.2rem); --control:2.5rem; --touch:max(48px,3rem);
   --radius-control:12px; --radius-panel:16px; --icon:1.2rem;
   --panel-shadow:0 6px 24px rgb(0 0 0 / .11); --flat:none;
-  --measure:86rem; --rail:12.5rem; --page-gutter:clamp(1.15rem,3.5vw,3.5rem);
+  --measure:86rem; --page-max:50rem; --rail:12.5rem; --page-gutter:clamp(1.15rem,3.5vw,3.5rem);
 }
 button,input,select {font-size:var(--body)}
 svg {width:var(--icon);height:var(--icon)}
@@ -239,7 +239,9 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 :root #notice:not(:empty) {border-radius:var(--radius-control);box-shadow:var(--panel-shadow)}
 :root h1:focus {outline:0}
 @media (hover:hover) and (pointer:fine) {
-  :root :is(nav button,.iconbtn,.secondary,.suggestion,.text-button):not(:disabled):hover {background:var(--soft);outline:0}
+  :root :is(nav button:not([aria-current="page"]),.iconbtn,.secondary,.suggestion,.text-button,.history-mode button:not([aria-pressed="true"])):not(:disabled):hover {background:var(--soft);outline:0}
+  :root :is(nav [aria-current="page"],.history-mode button[aria-pressed="true"]):not(:disabled):hover {outline:0}
+  :root[data-style] .primary:not(:disabled):hover {filter:brightness(1.07);outline:0}
 }
 :root :is(button,input,select,summary):focus-visible {outline:3px solid var(--ring);outline-offset:2px}
 @media(min-width:741px) {
@@ -436,7 +438,7 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 }
 
 /* A calendar band, a tappable agenda, and persistent phone navigation. */
-.daily-view {max-width:48rem;margin-inline:auto}
+.daily-view {max-width:var(--page-max);margin-inline:auto}
 :root {--calendar:#264c40;--calendar-end:#315c4c;--card-tone:#94b9a4;
   --action-surface:color-mix(in srgb,var(--calendar-end) 12%,var(--surface))}
 
@@ -467,10 +469,10 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 .diary-calendar .day-dot.today-ring {background:#fff}
 .diary-calendar .day-dot.partial {border-color:#fff}
 .daily-agenda {margin-top:8px}
-.agenda-head {min-height:36px;margin-bottom:7px;flex-wrap:nowrap}
+.agenda-head {min-height:36px;margin-bottom:7px;flex-wrap:wrap;row-gap:6px}
 .agenda-head h2 {font:600 1.02rem/1.25 system-ui,sans-serif;letter-spacing:-.02em;white-space:nowrap}
 .agenda-head small {color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums;white-space:nowrap}
-.agenda-actions {display:flex;align-items:center;gap:5px;margin-left:auto;flex:none}
+.agenda-actions {display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-left:auto;max-width:100%}
 .daily-cards {display:grid;gap:6px}
 .daily-card {display:grid;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:8px;padding:0;width:100%;color:var(--ink);text-align:start;font-family:inherit;box-shadow:none;border:0;background:transparent}
 [data-cat="water"],[data-cat="moon"],[data-cat="sync"] {--card-tone:#81b8c2}
@@ -511,9 +513,9 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 :root[data-style] .secondary,.agenda-actions .iconbtn {background:var(--action-surface);color:var(--ink);border:1px solid transparent}
 :root[data-style] dialog {border-color:var(--rule)}
 :root .top h1 {font:600 clamp(1.32rem,2vw,1.7rem)/1.25 system-ui,sans-serif;letter-spacing:-.025em}
-:root .config,.diary-settings,.stats-view,.top {width:100%;max-width:48rem;margin-inline:auto}
+:root .config,.diary-settings,.stats-view,.top {width:100%;max-width:var(--page-max);margin-inline:auto}
 :root .config {background:var(--action-surface);border:0}
-.agenda-head {flex-wrap:nowrap}
+.agenda-head {flex-wrap:wrap}
 :root .agenda-actions .iconbtn {width:36px;height:36px;min-width:36px;min-height:36px;padding:6px}
 :root .agenda-actions .diary-add {font-size:.8rem;min-height:36px;padding:6px 10px;white-space:nowrap}
 .daily-footer {justify-content:space-between;gap:6px}
@@ -557,7 +559,7 @@ dialog summary {cursor:pointer;min-height:44px;align-content:center;font-weight:
 .is-monk-ui .daily-agenda {margin-top:8px}
 .monk-agenda-head {
   display:flex; align-items:center; justify-content:space-between; gap:8px;
-  min-height:34px; margin-bottom:7px; flex-wrap:nowrap;
+  min-height:34px; margin-bottom:7px; flex-wrap:wrap; row-gap:6px;
 }
 .monk-agenda-head h2 {
   font-size:1.02rem; font-weight:700; color:#f3f7ff; letter-spacing:-.02em; white-space:nowrap;

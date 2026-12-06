@@ -41,12 +41,11 @@ function weekRing(week) {
     <b>${week.percent === null ? '—' : week.percent + '%'}</b></div>`;
 }
 
-function weekHeader(period, switcher) {
+function weekHeader(period) {
   const first = period.start.slice(0, 7) === period.end.slice(0, 7)
     ? String(Number(period.start.slice(-2))) : shortDate(period.start);
-  const dates = first + ' – ' + shortDate(period.end);
-  return `<header class="mw-head"><h1 tabindex="-1">Estatísticas</h1>${periodControl(period, dates)}</header>
-    <div class="mw-tabs" role="group" aria-label="Período das estatísticas">${switcher}</div>`;
+  const dates = first + ' – ' + shortDate(period.end) + ' · ' + period.end.slice(0, 4);
+  return periodControl(period, dates);
 }
 
 function weekRows(week, expanded, title = 'Hábitos', compact = false) {
@@ -72,9 +71,10 @@ function monkWeekScreen(period, switcher, expanded) {
   }).join('');
   const priorText = previous.eligible ? previous.done + ' de ' + previous.eligible + ' (' + previous.percent + '%)' : 'Sem registros';
   return `<section class="mw">
+    ${weekHeader(period)}
     <div class="mw-hero"><div class="mw-brand"><img src="assets/monkey.png" alt="">Monk <small>Habit Tracker</small></div>
     <div class="mw-title"><b>Modo Monge</b><span>${pBadge} ${perfectText}</span></div><div class="mw-trail">${stones}</div></div>
-    <div class="mw-body">${weekHeader(period, switcher)}
+    <div class="mw-body">
     <div class="mw-summary">${weekRing(week)}
     <div><b>Nesta semana</b><span>${week.done} de ${week.eligible} metas</span><small>${pBadge} ${perfectText}</small></div>
     <div><b>Semana anterior</b><span>${priorText}</span></div></div>
@@ -108,8 +108,7 @@ function orbitWeekScreen(period, switcher, expanded, comparing) {
   const difference = delta === null ? '' : `<span class="ow-delta" data-down="${delta < 0}" aria-label="Diferença de ${delta} pontos percentuais">${delta > 0 ? '+' : ''}${delta} p.p.</span>`;
   const canCompare = week.eligible + previous.eligible > 0;
   return `<section class="mw orbit-week">
-    <div class="ow-brand"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 26C8 22 9 14 16 5c7 9 8 17 0 21ZM15 26C7 26 3 20 2 13c4 0 7 1 10 4m5 9c8 0 12-6 13-13-4 0-7 1-10 4"/></svg> Monk</div>
-    ${weekHeader(period, switcher)}
+    ${weekHeader(period)}
     <div class="ow-summary"><div class="ow-intro">${weekRing(week)}
       <div class="ow-copy"><h2>Resumo da semana</h2><p>${week.done} de ${week.eligible} metas concluídas</p>
       <p>${perfect} ${perfect === 1 ? 'dia' : 'dias'} com todos os hábitos</p></div>${difference}</div>

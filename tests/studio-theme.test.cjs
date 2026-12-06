@@ -16,10 +16,10 @@ test('Studio theme is registered across shared web assets and Android shell', ()
   assert.match(html, /name="style" value="studio"/);
   const app = read('web/app.js');
   assert.match(app, /dataset\.style === 'studio'\)\s*return studioDiary\(list\)/);
-  assert.match(app, /dataset\.style === 'studio'\)\s*return studioWeek\(/);
+  assert.match(app, /style === 'studio'\)\s*content = studioWeek\(/);
   assert.match(app, /action === 'studioLayout'/);
   assert.match(read('web/habit-appearance.css'), /--st-tone:\s*var\(--habit-accent\)/);
-  assert.match(read('web/monk-week.css'), /:not\(\.st-week\)/);
+  assert.doesNotMatch(read('web/monk-week.css'), /body:has\(\.mw/);
   assert.match(read('web/feedback.js'), /studio:\s*['"]orbit\.wav['"]/);
   assert.match(read('web/feedback.js'), /\.st-habit/);
   assert.match(read('web/feedback.css'), /data-style="studio"/);

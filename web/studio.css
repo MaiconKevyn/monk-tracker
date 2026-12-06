@@ -435,7 +435,7 @@
    5. DIARY SCREEN — EDITORIAL PRODUCT-DESIGN SHOWCASE
    ------------------------------------------------------------------------- */
 .st-diary {
-  max-width: 52rem;
+  max-width: var(--page-max, 50rem);
   margin-inline: auto;
   display: grid;
   gap: 14px;
@@ -1144,7 +1144,7 @@
 :root[data-style="studio"] .stats-list progress::-moz-progress-bar {background: linear-gradient(90deg, var(--st-tone, var(--accent)), var(--gold)); border-radius: 999px}
 
 /* Week stats (Studio custom dashboard) */
-:root[data-style="studio"] body:has(.st-week) {
+:root[data-style="studio"] .mw.st-week {
   --mw-bg: transparent;
   --mw-card: transparent;
   --mw-line: var(--st-clay-edge);
@@ -1153,12 +1153,10 @@
   --mw-mark: var(--accent);
   --mw-tick: #ffffff;
   --mw-track: var(--st-track);
-  background: var(--paper);
-  background-image: var(--st-bg);
-  background-attachment: fixed;
 }
 .st-week {
-  max-width: 52rem;
+  max-width: var(--page-max, 50rem);
+  width: 100%;
   margin-inline: auto;
   display: grid;
   gap: 12px;
@@ -1493,27 +1491,35 @@
   .st-step {right: 64px}
   .st-habit:has(.st-step) .st-copy {padding-right: 84px}
 }
-@media (max-width: 400px) {
+@media (max-width: 440px) {
   .st-hero {
     grid-template-columns: 1fr;
   }
   .st-hero-stage {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
+    grid-template-columns: 1fr;
+    justify-items: stretch;
+    gap: 10px;
     width: 100%;
   }
   .st-aura-card {
     width: 100%;
-    grid-template-columns: auto minmax(0, 1fr);
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
     align-items: center;
     justify-items: start;
     gap: 4px 12px;
-    padding: 10px 14px;
+    padding: 12px 16px;
   }
+  .st-aura-tag {grid-column: 1; grid-row: 1}
+  .st-aura-foot {grid-column: 1; grid-row: 2}
   .st-hero-ring {
-    grid-row: span 2;
-    width: 64px;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    justify-self: end;
+    width: 68px;
   }
+  .st-views {justify-self: center}
   .st-step {right: 62px; gap: 4px}
   :root[data-style="studio"] .st-step button {width: 31px; height: 31px; min-width: 31px; min-height: 31px}
   .st-habit:has(.st-step) .st-copy {padding-right: 80px}

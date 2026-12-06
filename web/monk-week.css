@@ -1,14 +1,14 @@
-/* The week uses the same forest scene in both appearances. */
-body:has(.mw) {
-  --mw-bg:#f1f3e8; --mw-card:#fbfcf5; --mw-line:#b9c9aa; --mw-ink:#192e20;
+/* Weekly summary tokens stay scoped to .mw so the app shell never flashes on tab change. */
+.mw {
+  --mw-bg:transparent; --mw-card:#fbfcf5; --mw-line:#b9c9aa; --mw-ink:#192e20;
   --mw-dim:#4d6551; --mw-mark:#365833; --mw-tick:#f6f7df; --mw-track:#d7e1cd;
-  background:var(--mw-bg);
+  width:100%; max-width:var(--page-max,50rem); margin:auto; color:var(--mw-ink); font:normal 1rem/1.3 system-ui,sans-serif;
 }
-[data-theme="dark"] body:has(.mw) {
-  --mw-bg:#0d2018; --mw-card:#172c20; --mw-line:#3c5840; --mw-ink:#fbf1d2;
+[data-theme="dark"] .mw,
+[data-style="monk"] .mw {
+  --mw-bg:transparent; --mw-card:#172c20; --mw-line:#3c5840; --mw-ink:#fbf1d2;
   --mw-dim:#b6c9aa; --mw-mark:#f5e9bf; --mw-tick:#13291d; --mw-track:#364e38;
 }
-.mw {max-width:50rem;margin:auto;color:var(--mw-ink);font:normal 1rem/1.3 system-ui,sans-serif}
 .mw-hero {
   position:relative;isolation:isolate;overflow:hidden;height:clamp(160px,35vw,238px);
   background:#364531 url("assets/weekly-journey.jpg") center 49%/cover no-repeat;
@@ -23,7 +23,9 @@ body:has(.mw) {
 .mw-trail {position:absolute;bottom:9px;left:21%;right:5%;display:grid;grid-template-columns:repeat(7,1fr);gap:4px;align-items:end}
 .mw-stone {position:relative;display:grid;place-items:center;min-height:28px;background:linear-gradient(#76785b,#424936 48%,#323b2e);color:#fff6da;box-shadow:inset 0 -3px #292e25,inset 0 3px #9c9d7c;border:1px solid #373e30;border-radius:8px 8px 2px 2px;text-transform:uppercase;font:700 clamp(.55rem,1.8vw,.83rem)/1 ui-monospace,monospace}
 .mw-stone.is-lit {background:linear-gradient(#c89d51,#625032);color:#fff4c9}
-.mw-stone i {position:absolute;bottom:88%;font-size:1.12rem;font-style:normal;filter:drop-shadow(0 0 3px #e9952b)}
+.mw-stone i,
+.mw-stone .mw-perfect-icon {position:absolute;bottom:86%;margin:0;font-size:1.12rem;font-style:normal;filter:drop-shadow(0 0 3px #e9952b)}
+.mw-stone .mw-perfect-icon svg {width:16px;height:16px}
 .mw-body {padding:12px 0 16px}
 .mw-head,.mw-tabs,.mw-summary {display:flex;align-items:center}
 .mw-head {justify-content:space-between;gap:4px}
@@ -64,23 +66,20 @@ body:has(.mw) {
 .mw-detail div {min-width:0}.mw-detail small,.mw-detail span {display:block;font-size:.68rem;color:var(--mw-dim);overflow-wrap:anywhere}
 .mw-detail meter {width:100%;height:.55rem}
 .mw-empty {padding-block:1rem;color:var(--mw-dim)}
-body:has(.mw:not(.pr-week):not(.gl-week):not(.st-week)) aside {--surface:var(--mw-bg);--sidebar:var(--mw-bg);--rule:var(--mw-line);--ink:var(--mw-ink);--muted:var(--mw-dim);--selected:var(--mw-card);--selectedInk:var(--mw-mark)}
-:root[data-platform="android"] body:has(.mw) nav [aria-current="page"],
-:root[data-platform="android"] body:has(.mw) nav [aria-current="page"] svg {color:var(--mw-mark)}
-:root[data-platform="android"] .mw-hero {margin:-10px calc(-1 * var(--phone-gutter)) 0;border-radius:0}
+:root[data-platform="android"] .mw-hero {margin:0;border-radius:15px}
 .mw-detail>b {grid-column:1/-1;text-align:left;margin-bottom:4px;font-size:.8rem}
 .mw-detail svg {display:block;margin:3px auto;width:100%;height:36px;fill:#83a36b;stroke:none}
 .mw-detail svg path {stroke:var(--mw-dim);fill:none}
 .mw-hero {background-position:left center}
 
 /* Órbita shares the weekly data grid, with its own instrument-panel palette. */
-body:has(.orbit-week) {
-  --mw-bg:#eff5f8;--mw-card:#fff;--mw-line:#bed0da;--mw-ink:#12273c;
+.mw.orbit-week {
+  --mw-bg:transparent;--mw-card:#fff;--mw-line:#bed0da;--mw-ink:#12273c;
   --mw-dim:#4f6578;--mw-mark:#007b69;--mw-tick:#fff;--mw-track:#d8e3ec;
   --ow-soft:#e0f3ef;--ow-prior:#778ea4;--ow-warm:#a4510c
 }
-[data-theme="dark"] body:has(.orbit-week) {
-  --mw-bg:#0a1020;--mw-card:#111b2c;--mw-line:#334259;--mw-ink:#f1f5ff;
+[data-theme="dark"] .mw.orbit-week {
+  --mw-bg:transparent;--mw-card:#111b2c;--mw-line:#334259;--mw-ink:#f1f5ff;
   --mw-dim:#afc0d6;--mw-mark:#62efc6;--mw-tick:#062b27;--mw-track:#2a3549;
   --ow-soft:#17383d;--ow-prior:#8c9fb9;--ow-warm:#ffb264
 }
