@@ -1,0 +1,67 @@
+:root {
+  --habit-blue-light: #1461ac;
+  --habit-blue-dark: #86bbff;
+  --habit-teal-light: #006e71;
+  --habit-teal-dark: #61dad1;
+  --habit-green-light: #327038;
+  --habit-green-dark: #93db90;
+  --habit-amber-light: #815b00;
+  --habit-amber-dark: #f4cd6f;
+  --habit-orange-light: #9c4c17;
+  --habit-orange-dark: #ffae78;
+  --habit-rose-light: #a53466;
+  --habit-rose-dark: #ff9fc3;
+  --habit-violet-light: #6d48a7;
+  --habit-violet-dark: #c6a7ff;
+  --habit-slate-light: #52647a;
+  --habit-slate-dark: #b2c4dc;
+}
+[data-habit-color="blue"] {--habit-light:var(--habit-blue-light);--habit-dark:var(--habit-blue-dark)}
+[data-habit-color="teal"] {--habit-light:var(--habit-teal-light);--habit-dark:var(--habit-teal-dark)}
+[data-habit-color="green"] {--habit-light:var(--habit-green-light);--habit-dark:var(--habit-green-dark)}
+[data-habit-color="amber"] {--habit-light:var(--habit-amber-light);--habit-dark:var(--habit-amber-dark)}
+[data-habit-color="orange"] {--habit-light:var(--habit-orange-light);--habit-dark:var(--habit-orange-dark)}
+[data-habit-color="rose"] {--habit-light:var(--habit-rose-light);--habit-dark:var(--habit-rose-dark)}
+[data-habit-color="violet"] {--habit-light:var(--habit-violet-light);--habit-dark:var(--habit-violet-dark)}
+[data-habit-color="slate"] {--habit-light:var(--habit-slate-light);--habit-dark:var(--habit-slate-dark)}
+
+[data-habit-color] {--habit-accent:var(--habit-light)}
+[data-theme="dark"] [data-habit-color] {--habit-accent:var(--habit-dark)}
+:root[data-style][data-theme] [data-habit-color] {
+  --card-tone:var(--habit-accent);
+  --gl-tone:var(--habit-accent);
+  --pr-color:var(--habit-accent);
+  --mw-mark:var(--habit-accent);
+  --ow-glyph:var(--habit-accent);
+  --mark:var(--habit-accent);
+}
+:root[data-style][data-theme] [data-habit-color] :is(.symbol,.option-symbol,.stats-symbol,.mw-icon) {
+  color:var(--habit-accent);
+  background:color-mix(in srgb,var(--habit-accent) 12%,var(--surface));
+}
+.habit-appearance fieldset {min-width:0;margin:12px 0 0;padding:0;border:0}
+.habit-appearance legend {padding:0;font-weight:600;font-size:.88rem}
+.habit-appearance output {font-weight:400;color:var(--muted)}
+.habit-choices {
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px;
+  margin:6px 0 12px;
+}
+.habit-choices label.habit-choice {
+  display:grid;place-items:center;position:relative;margin:0;padding:0;min-height:44px;cursor:pointer;
+}
+.habit-choice input {position:absolute;opacity:0;inset:0;cursor:pointer}
+.habit-choice span {
+  display:grid;place-items:center;min-width:38px;height:38px;border:1px solid var(--rule);
+  border-radius:12px;color:var(--ink);background:var(--surface);
+}
+.habit-choice svg {width:20px;height:20px}
+.habit-choice i {width:19px;height:19px;border-radius:50%;background:var(--habit-accent,var(--accent))}
+.habit-choice:not([data-habit-color]) i {background:linear-gradient(135deg,var(--surface) 50%,var(--ink) 50%);border:1px solid var(--muted)}
+.habit-choice input:checked + span {border:2px solid var(--ink);background:var(--selected)}
+.habit-choice input:focus-visible + span {outline:2px solid var(--accent);outline-offset:3px}
+.habit-preview {
+  display:inline-grid;place-items:center;vertical-align:middle;margin-inline-start:6px;
+  width:28px;height:28px;border-radius:8px;color:var(--habit-accent,var(--accent));
+  background:color-mix(in srgb,currentColor 10%,var(--surface));
+}
+.habit-preview svg {width:18px;height:18px}

@@ -41,3 +41,18 @@ test('order syncs without rewriting dated habits, new habits follow the chosen o
   assert.deepEqual(habits(extra,sunday).map(h=>h.id),['water','gym','aaa']);
   for(const invalid of [[],[1,1],[7],['1']]) assert.throws(()=>change(data,'mac','habit/gym/'+sunday,{...gym,weekdays:invalid}));
 });
+
+test('icon and color follow dated habits through offline sync, history and resets', () => {
+  const base = change({}, 'mac', 'habit/gym/' + monday, {...gym, icon:'fitness'});
+  const appearance = {icon:'music', color:'rose'};
+  const edited = change(base, 'phone', 'habit/gym/' + offset(monday,1), {...gym, icon:'fitness', appearance});
+  const checked = change(base, 'mac', 'log/gym/' + monday, 1);
+  const journal = merge(checked, JSON.parse(JSON.stringify(edited)));
+  assert.equal(habits(journal,monday)[0].total,1);
+  assert.equal(routine(journal,monday)[0].appearance,undefined);
+  assert.deepEqual(routine(journal,sunday)[0].appearance,appearance);
+  assert.deepEqual(weekReport(journal,{start:monday,end:sunday},sunday).rows[0].appearance,appearance);
+  const reset = change(journal,'mac','habit/gym/'+sunday,{...gym,icon:'fitness'});
+  assert.equal(routine(reset,sunday)[0].appearance,undefined);
+  assert.deepEqual(routine(reset,offset(sunday,-1))[0].appearance,appearance);
+});

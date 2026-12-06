@@ -9,6 +9,8 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
+import android.content.res.Configuration;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
@@ -41,7 +43,6 @@ public class HabitRingsWidget extends AppWidgetProvider {
             case "water": return R.drawable.ic_habit_water;
             case "fitness": return R.drawable.ic_habit_fitness;
             case "book": return R.drawable.ic_habit_book;
-            case "meditate":
             case "leaf": return R.drawable.ic_habit_leaf;
             case "sun": return R.drawable.ic_habit_sun;
             case "study": return R.drawable.ic_habit_study;
@@ -49,6 +50,19 @@ public class HabitRingsWidget extends AppWidgetProvider {
             case "journal": return R.drawable.ic_habit_journal;
             case "moon": return R.drawable.ic_habit_moon;
             case "pause": return R.drawable.ic_habit_pause;
+            case "music": return R.drawable.ic_habit_music;
+            case "heart": return R.drawable.ic_habit_heart;
+            case "coffee": return R.drawable.ic_habit_coffee;
+            case "bike": return R.drawable.ic_habit_bike;
+            case "code": return R.drawable.ic_habit_code;
+            case "wallet": return R.drawable.ic_habit_wallet;
+            case "home": return R.drawable.ic_habit_home;
+            case "pen": return R.drawable.ic_habit_pen;
+            case "mic": return R.drawable.ic_habit_mic;
+            case "compass": return R.drawable.ic_habit_compass;
+            case "shield": return R.drawable.ic_habit_shield;
+            case "calendar": return R.drawable.ic_habit_calendar;
+            case "meditate": return R.drawable.ic_habit_meditate;
             default: return R.drawable.ic_habit_spark;
         }
     }
@@ -115,7 +129,8 @@ public class HabitRingsWidget extends AppWidgetProvider {
         views.setOnClickPendingIntent(R.id.rings_root, openApp);
 
         int trackColor = c.getColor(R.color.rings_track);
-        int accentColor = c.getColor(R.color.rings_accent);
+        int defaultAccent = c.getColor(R.color.rings_accent);
+        boolean dark = (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
 
         try {
             JSONObject cfg = new JSONObject(prefs(c).getString("snapshot", "{}"));
@@ -144,6 +159,8 @@ public class HabitRingsWidget extends AppWidgetProvider {
                         String fullName = item.optString("name", label);
                         String iconKey = item.optString("icon", "spark");
 
+                        String tint = item.optString(dark ? "darkColor" : "lightColor");
+                        int accentColor = tint.matches("#[0-9a-fA-F]{6}") ? Color.parseColor(tint) : defaultAccent;
                         views.setViewVisibility(SLOT_IDS[i], View.VISIBLE);
                         views.setImageViewBitmap(IMG_IDS[i], renderRing(c, done, total, iconKey, trackColor, accentColor));
                         views.setTextViewText(LABEL_IDS[i], label);

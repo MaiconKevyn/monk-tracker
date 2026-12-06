@@ -12,7 +12,7 @@ function prismHabit(h) {
     done ? 'Concluído' : detail(h);
   const changeButton = (minus) => `<button type="button" data-act="${minus ? 'prismLess' : mode === 'dose' ? 'dose' : 'prismMore'}:${h.id}" aria-label="${minus ? 'Subtrair' : 'Adicionar'} ${esc(amount)} · ${esc(h.name)}" ${minus && !h.total ? 'disabled' : ''}>${minus ? '−' : '+'}</button>`;
   const center = done ? icon('check') : measured ? pct + '%' : '';
-  return `<article class="pr-habit" data-habit="${h.id}" data-cat="${glyph}" data-done="${done}">
+  return `<article class="pr-habit" data-habit="${h.id}" ${appearanceAttributes(h, glyph)} data-done="${done}">
     <button type="button" class="pr-main" data-act="${action}:${h.id}" ${!measured ? 'aria-pressed="' + done + '"' : ''}>
     <span class="pr-glyph symbol">${icon(glyph)}</span><span class="pr-copy"><strong>${esc(h.name)}</strong><small>${desc}</small></span>
     <span class="pr-ring${measured ? ' measured' : ''}" aria-hidden="true"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="pr-arc" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="${pct} 100"/></svg><b>${center}</b></span></button>

@@ -17,12 +17,6 @@ const presets = [
   ['escrever', 'Escrever no diário', 'check', 1, 'vez', 'journal', 'check']
 ];
 
-const iconCatalog = [
-  ['water', 'Água'], ['book', 'Leitura'], ['fitness', 'Treino'], ['sun', 'Caminhada'],
-  ['meditate', 'Meditar'], ['study', 'Estudo'], ['journal', 'Diário'], ['pause', 'Evitar'],
-  ['utensils', 'Alimentação'], ['moon', 'Sono'], ['spark', 'Foco']
-];
-
 const nav = [
   ['diary', 'Diário', 'home'],
   ['history', 'Estatísticas', 'chart'],
@@ -77,8 +71,47 @@ function inferIcon(name, type = 'check', id = '') {
 }
 
 function symbol(h) {
+  if (Object.hasOwn(Retiro.habitIcons, h.appearance?.icon)) return h.appearance.icon;
   if (h.icon && Retiro.validIcons.includes(h.icon)) return h.icon;
   return inferIcon(h.name, h.type, h.id);
+}
+
+function appearanceAttributes(h, glyph) {
+  const color = h?.appearance?.color;
+  return 'data-cat="' + glyph + '"' + (Object.hasOwn(Retiro.habitColors, color) ? ' data-habit-color="' + color + '"' : '');
+}
+
+function appearancePicker(appearance = {}, baseIcon = 'spark') {
+  const choices = (name, catalog, selected) => Object.entries(catalog).map(([key, label]) => {
+    const swatch = name === 'color';
+    const glyph = swatch ? '<i aria-hidden="true"></i>' : icon(key || 'refresh');
+    return `<label class="habit-choice" title="${label}" ${swatch && key ? 'data-habit-color="' + key + '"' : ''}>
+      <input type="radio" name="${name}" value="${key}" aria-label="${label}" ${key === selected ? 'checked' : ''}>
+      <span>${glyph}</span></label>`;
+  }).join('');
+  const group = (name, title, catalog, auto) => {
+    const selected = Object.hasOwn(catalog, appearance[name]) ? appearance[name] : '';
+    return `<fieldset><legend>${title} · <output data-choice-label="${name}">${catalog[selected] || auto}</output></legend>
+      <div class="habit-choices">${choices(name, {'':auto, ...catalog}, selected)}</div></fieldset>`;
+  };
+  const glyph = Object.hasOwn(Retiro.habitIcons, appearance.icon) ? appearance.icon : baseIcon;
+  return `<details class="habit-appearance"><summary>Ícone e cor <span class="habit-preview" ${appearanceAttributes({appearance}, glyph)}>${icon(glyph)}</span></summary>` +
+    group('icon', 'Ícone', Retiro.habitIcons, 'Automático') + group('color', 'Cor', Retiro.habitColors, 'Automática') + '</details>';
+}
+
+function readAppearance(form) {
+  const appearance = {};
+  for (const [name, catalog] of [['icon', Retiro.habitIcons], ['color', Retiro.habitColors]]) {
+    const value = form?.elements[name]?.value;
+    if (Object.hasOwn(catalog, value)) appearance[name] = value;
+  }
+  return appearance;
+}
+
+function applyAppearance(habit, form) {
+  const appearance = readAppearance(form);
+  if (Object.keys(appearance).length) habit.appearance = appearance;
+  return habit;
 }
 
 function habitEffectKind(h) {
@@ -140,6 +173,7 @@ function updateWidgets(acceptedWater = [], acceptedQuick = []) {
       ...activeIds.map(id => byId.get(id)).filter(Boolean),
       ...report.rows.filter(r => !activeIds.includes(r.id))
     ].slice(0, 4);
+    const palette = getComputedStyle(document.documentElement);
     const rings = {
       date,
       weekStart: period.start,
@@ -148,12 +182,17 @@ function updateWidgets(acceptedWater = [], acceptedQuick = []) {
       weekEligible: report.eligible,
       items: orderedRows.map(r => {
         const current = rosterById.get(r.id);
+        const color = r.appearance?.color;
         const total = current?.weekdays?.length || 7;
         return {
           id: r.id,
           name: r.name,
           label: widgetShortLabel(r.name),
           icon: symbol(r),
+          ...(Object.hasOwn(Retiro.habitColors, color) ? {
+            lightColor: palette.getPropertyValue('--habit-' + color + '-light').trim(),
+            darkColor: palette.getPropertyValue('--habit-' + color + '-dark').trim()
+          } : {}),
           done: r.done,
           total
         };
@@ -243,8 +282,8 @@ function header(title, action = '') {
   return '<div class="top"><h1 tabindex="-1">' + title + '</h1>' + action + '</div>';
 }
 
-function optionCard(action, label, glyph, description = '') {
-  return `<button type="button" class="option-card" data-act="${esc(action)}" data-cat="${glyph}">
+function optionCard(action, label, glyph, description = '', habit) {
+  return `<button type="button" class="option-card" data-act="${esc(action)}" ${appearanceAttributes(habit, glyph)}>
     <span class="option-symbol">${icon(glyph)}</span><span><strong>${esc(label)}</strong>
     ${description ? '<small>' + esc(description) + '</small>' : ''}</span>${icon('right')}</button>`;
 }
@@ -266,13 +305,13 @@ function dailyCard(h, isMonk) {
       : dose
         ? `<span class="monk-dose-pill" aria-hidden="true">${amount}</span>`
         : `<span class="monk-check-badge" aria-hidden="true"></span>`;
-    return `<button type="button" class="daily-card monk-card" data-cat="${glyph}" data-habit="${h.id}"
+    return `<button type="button" class="daily-card monk-card" ${appearanceAttributes(h, glyph)} data-habit="${h.id}"
       data-act="${dose ? 'dose' : 'toggle'}:${h.id}" ${dose ? '' : 'aria-pressed="' + done + '"'} data-done="${done}">
       <span class="monk-icon symbol" aria-hidden="true">${icon(glyph)}</span>
       <span class="monk-copy"><strong>${esc(h.name)}</strong><span class="monk-meta">${done ? '<span class="monk-done-txt"> · ✓ Feito</span>' : `<span class="monk-pending-txt"> · ${compactProgress}</span>`}</span></span>
       ${rightControl}</button>`;
   }
-  return `<button type="button" class="daily-card" data-cat="${glyph}" data-habit="${h.id}"
+  return `<button type="button" class="daily-card" ${appearanceAttributes(h, glyph)} data-habit="${h.id}"
     data-act="${dose ? 'dose' : 'toggle'}:${h.id}" ${dose ? '' : 'aria-pressed="' + done + '"'} data-done="${done}">
     <span class="daily-check" aria-hidden="true">${done ? icon('check') : ''}</span>
     <span class="daily-tile"><span class="daily-copy"><strong>${esc(h.name)}</strong>
@@ -361,7 +400,7 @@ function addHabitDialog() {
     optionCard('preset:' + id, name, glyph)).join('');
   modal('Adicionar hábito', 'quick-add-form',
     '<label>Novo hábito<input name="quick" maxlength="80" placeholder="Ex.: Ler 10 páginas" autocomplete="off"></label>' +
-    '<button class="primary" type="submit">Adicionar</button>' +
+    appearancePicker() + '<button class="primary" type="submit">Adicionar</button>' +
     (options ? '<details><summary>Escolher uma sugestão</summary><div class="phone-options">' + options + '</div></details>' : '') +
     btn('new', 'Personalizar meta', 'text-button', 'pen'));
 }
@@ -377,7 +416,7 @@ function editRoutine() {
     const move = (action, label, arrow, disabled) =>
       `<button type="button" class="iconbtn" data-act="${action}:${h.id}" aria-label="${label} · ${esc(h.name)}" ${disabled ? 'disabled' : ''}>${arrow}</button>`;
     const frequency = h.weekdays ? weekdays.filter((_, d) => h.weekdays.includes((d + 1) % 7)).join(' · ') : 'Todos os dias';
-    return `<div class="routine-row">${optionCard('edit:' + h.id, h.name, symbol(h), frequency)}
+    return `<div class="routine-row">${optionCard('edit:' + h.id, h.name, symbol(h), frequency, h)}
       ${move('moveUp','Mover para cima','↑',i === 0)}${move('moveDown','Mover para baixo','↓',i === roster.length - 1)}</div>`;
   }).join('');
   modal('Editar rotina', 'routine-editor', options || btn('pick', 'Adicionar hábito', 'secondary', 'plus'));
@@ -437,7 +476,7 @@ function todayRing(list) {
     const cat = h.id ? symbol(h) : 'spark';
     const [x, y] = point((start + end) / 2);
     const glyph = h.id && segments.length <= 10 ? `<svg x="${x-8}" y="${y-8}" width="16" height="16" viewBox="0 0 24 24" class="ring-glyph">${paths[cat]}</svg>` : '';
-    return `<g data-cat="${cat}" stroke-linecap="${segments.length <= 8 ? 'round' : 'butt'}"><path class="ring-track" d="${arc}"/>
+    return `<g ${appearanceAttributes(h, cat)} stroke-linecap="${segments.length <= 8 ? 'round' : 'butt'}"><path class="ring-track" d="${arc}"/>
       ${ratio > 0 ? `<path class="ring-fill" d="${arc}" pathLength="1" stroke-dasharray="${ratio} 1"/>` : ''}${glyph}</g>`;
   }).join('');
   return `<div class="stats-ring"><svg viewBox="0 0 240 240" aria-hidden="true">${arcs}</svg>
@@ -451,7 +490,7 @@ function todayStats() {
     const cat = symbol(h);
     const value = h.type === 'count' ? number(h.total) + ' / ' + number(h.goal) + ' ' + esc(h.unit)
       : h.total >= h.goal ? 'Feito' : 'Pendente';
-    return `<li data-cat="${cat}"><span class="stats-symbol">${icon(cat)}</span>
+    return `<li ${appearanceAttributes(h, cat)}><span class="stats-symbol">${icon(cat)}</span>
       <span class="stats-name">${esc(h.name)}</span><span class="stats-value">${value}</span>
       <progress aria-label="Progresso de ${esc(h.name)}" value="${Math.min(h.total,h.goal)}" max="${h.goal}"></progress></li>`;
   }).join('');
@@ -479,7 +518,7 @@ function historyCards(period, layout) {
     const cat = symbol(row);
     const chart = layout === 'heat' ? `<div class="stats-map"><div class="map-labels" aria-hidden="true">${labels}</div><div class="heat-grid">${cells}</div></div>`
       : (layout === 'week' ? `<div class="week-labels" aria-hidden="true">${labels}</div>` : '') + `<div class="history-strip">${cells}</div>`;
-    return `<article class="history-card stats-card stats-${layout}" data-cat="${cat}"><div class="history-card-head"><span class="stats-symbol">${icon(cat)}</span><h2>${esc(row.name)}</h2>
+    return `<article class="history-card stats-card stats-${layout}" ${appearanceAttributes(row, cat)}><div class="history-card-head"><span class="stats-symbol">${icon(cat)}</span><h2>${esc(row.name)}</h2>
       <small aria-label="${row.done} de ${row.eligible} dias com meta atingida">${row.done}/${row.eligible} dias</small></div>${chart}</article>`;
   }).join('');
   const legend = Object.entries(historyLabels).filter(([state]) => states.has(state)).map(([state, label]) =>
@@ -572,7 +611,18 @@ function fieldError(input, message) {
 }
 
 dialog.addEventListener('input', e => {
-  for (const field of e.target.form?.elements || []) field.setCustomValidity?.('');
+  const form = e.target.form;
+  for (const field of form?.elements || []) field.setCustomValidity?.('');
+  const preview = form?.querySelector('.habit-preview');
+  if (!preview) return;
+  const appearance = readAppearance(form);
+  const name = form.elements.namedItem('quick')?.value || form.elements.namedItem('name')?.value;
+  const type = form.elements.namedItem('type')?.value;
+  const base = form.id === 'habit-form' && editingBaseIcon;
+  const glyph = appearance.icon || base || (type === 'dose' ? 'water' : inferIcon(name, type));
+  preview.innerHTML = icon(glyph);
+  if (appearance.color) preview.dataset.habitColor = appearance.color;
+  else delete preview.dataset.habitColor;
 });
 
 function modal(title, form, body) {
@@ -588,12 +638,14 @@ dialog.addEventListener('close', () => {
 });
 
 const save = '<button class="primary" type="submit">Salvar</button>';
-let editingId, editingSeen;
+let editingId, editingSeen, editingBaseIcon;
 
-function edit(h) {
+function edit(h, draft) {
+  const creating = !h;
+  h ??= draft;
   editingId = h?.id || newId();
-  const currentType = h ? Retiro.entryMode(h) : 'check';
-  const currentIcon = h ? symbol(h) : 'spark';
+  const currentType = h?.type ? Retiro.entryMode(h) : 'check';
+  editingBaseIcon = h?.icon;
   const types = [['check','Check diário'], ['dose','Água / doses'], ['target','Meta diária'],
     ['count','Quantidade diária'], ['avoid','Evitar no dia']];
   const goalChips = [
@@ -604,7 +656,7 @@ function edit(h) {
     ['5', 'km', '5 km']
   ];
   modal(
-    h ? 'Editar hábito' : 'Criar hábito',
+    creating ? 'Criar hábito' : 'Editar hábito',
     'habit-form',
     '<label>Nome<input autofocus required maxlength="80" name="name" value="' + esc(h?.name || '') + '" placeholder="Ex.: Caminhar no parque"></label>' +
     '<label>Frequência<select name="frequency"><option value="daily">Todos os dias</option><option value="custom"' +
@@ -623,12 +675,8 @@ function edit(h) {
       '<button type="button" class="chip" data-goal-preset="' + g + '|' + u + '">' + txt + '</button>'
     ).join('') + '</div></div>' +
     '<label data-dose>Volume por toque (ml)<input type="number" name="doseMl" min="1" max="1000000" step="1" required value="' + (h?.doseMl ?? 500) + '"></label>' +
-    '<details><summary>Ícone e efeito visual</summary>' +
-    '<input type="hidden" name="icon" value="' + esc(currentIcon) + '">' +
-    '<div class="icon-picker">' + iconCatalog.map(([key, label]) =>
-      '<button type="button" class="icon-pick" data-pick-icon="' + key + '" aria-pressed="' + (currentIcon === key) + '" aria-label="' + label + '" title="' + label + '">' + icon(key) + '</button>'
-    ).join('') + '</div></details>' +
-    save + (h ? btn('archive:' + h.id, 'Arquivar hábito', 'text-button') : '')
+    appearancePicker(h?.appearance, h?.icon || 'spark') +
+    save + (!creating ? btn('archive:' + h.id, 'Arquivar hábito', 'text-button') : '')
   );
   typeFields(false);
 }
@@ -681,17 +729,6 @@ async function navigate(id) {
 }
 
 document.addEventListener('click', e => {
-  // Handle 1-tap pickers inside habit creation modal
-  const pickIcon = e.target.closest('[data-pick-icon]');
-  if (pickIcon) {
-    const form = $('#habit-form');
-    if (form) {
-      form.elements.icon.value = pickIcon.dataset.pickIcon;
-      form.querySelectorAll('[data-pick-icon]').forEach(b => b.setAttribute('aria-pressed', String(b === pickIcon)));
-      MonkFeedback.preview?.(pickIcon, pickIcon.dataset.pickIcon);
-    }
-    return;
-  }
   const goalPreset = e.target.closest('[data-goal-preset]');
   if (goalPreset) {
     const form = $('#habit-form');
@@ -772,7 +809,7 @@ document.addEventListener('click', e => {
   if (action === 'totals') {
     const options = habits(data, selected).filter(correctable);
     if (options.length === 1) openTotal(options[0]);
-    else modal('Corrigir total', 'choose-total', options.map(h => optionCard('log:' + h.id, h.name, symbol(h))).join(''));
+    else modal('Corrigir total', 'choose-total', options.map(h => optionCard('log:' + h.id, h.name, symbol(h), '', h)).join(''));
   }
   if (action === 'pairing') {dialog.close(); void navigate('sync');}
   if (action === 'appearance') {dialog.close(); window.openMonkAppearance();}
@@ -784,7 +821,12 @@ document.addEventListener('click', e => {
     if (dialog.open && $('#phone-calendar')) dialog.close();
     render();
   }
-  if (action === 'new') edit();
+  if (action === 'new') {
+    const quick = $('#quick-add-form');
+    const name = quick?.elements.quick.value.trim();
+    const draft = name ? parseQuickHabit(name).habit : undefined;
+    edit(null, {...draft, appearance: readAppearance(quick)});
+  }
   if (action === 'edit') edit(Retiro.routine(data, today).find(h => h.id === id));
   if (action === 'close') dialog.close();
   if (action === 'toggleCalendar') {
@@ -801,7 +843,7 @@ document.addEventListener('click', e => {
     const record = {name, type, goal, unit, icon: glyph};
     if (['target', 'dose', 'count'].includes(mode)) record.mode = mode;
     if (doseMl) record.doseMl = doseMl;
-    write('habit/' + id + '/' + today, record);
+    write('habit/' + id + '/' + today, applyAppearance(record, $('#quick-add-form')));
     const addedRow = $('[data-habit="' + id + '"] .symbol');
     if (addedRow) MonkFeedback.progress?.(addedRow, {habitKind: glyph});
     if (dialog.open) dialog.close();
@@ -822,13 +864,15 @@ document.addEventListener('click', e => {
 });
 
 document.addEventListener('change', e => {
+  if (e.target.matches('.habit-choice input')) {
+    if (e.target.name === 'icon' && e.target.value) MonkFeedback.preview?.(e.target.closest('label'), e.target.value);
+    e.target.form.querySelector('[data-choice-label="' + e.target.name + '"]').textContent = e.target.getAttribute('aria-label');
+  }
   if (e.target.matches('#habit-form select[name="frequency"]')) {
     e.target.form.querySelector('.routine-days').hidden = e.target.value !== 'custom';
   }
   if (e.target.matches('#habit-form select[name="type"]')) {
     typeFields();
-    if (e.target.value === 'dose') $('#habit-form [data-pick-icon="water"]')?.click();
-    if (e.target.value === 'avoid') $('#habit-form [data-pick-icon="pause"]')?.click();
   }
   if (e.target.id === 'history-date' && e.target.value && e.target.value <= today) { selected = e.target.value; if ($('#phone-calendar') && dialog.open) dialog.close(); render(); }
 });
@@ -844,8 +888,11 @@ document.addEventListener('submit', async e => {
     if (!raw) { f.elements.quick.focus(); return; }
     const {id, habit} = parseQuickHabit(raw);
     const existing = Retiro.routine(data, today).find(h => h.id === id);
-    if (existing) { edit(existing); return; }
-    write('habit/' + id + '/' + today, habit);
+    if (existing) {
+      edit({...existing, appearance: {...existing.appearance, ...readAppearance(f)}});
+      return;
+    }
+    write('habit/' + id + '/' + today, applyAppearance(habit, f));
     const addedRow = $('[data-habit="' + id + '"] .symbol');
     if (addedRow) MonkFeedback.progress?.(addedRow, {habitKind: habit.icon || 'spark'});
     if (dialog.open) dialog.close();
@@ -893,7 +940,7 @@ document.addEventListener('submit', async e => {
       type: measured ? 'count' : v.type,
       goal: measured ? Number(v.goal) : 1,
       unit: measured ? v.unit.trim() : v.type === 'avoid' ? 'dia' : 'vez',
-      icon: Retiro.validIcons.includes(v.icon) ? v.icon : inferIcon(v.name, v.type)
+      icon: editingBaseIcon || (v.type === 'dose' ? 'water' : inferIcon(v.name, v.type))
     };
     if (v.frequency === 'custom') {
       const days = new FormData(f).getAll('weekday').map(Number);
@@ -902,7 +949,7 @@ document.addEventListener('submit', async e => {
     }
     if (measured) habit.mode = v.type;
     if (v.type === 'dose') habit.doseMl = Number(v.doseMl);
-    write('habit/' + editingId + '/' + today, habit);
+    write('habit/' + editingId + '/' + today, applyAppearance(habit, f));
   }
   if (f.id === 'log-form') write('log/' + editingId + '/' + selected, Number(v.total));
   if (f.id === 'archive-form') write('habit/' + editingId + '/' + today, null);

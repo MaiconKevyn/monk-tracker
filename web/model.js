@@ -6,6 +6,15 @@
   const text = (v, n) => typeof v === 'string' && v.trim().length > 0 && v.length <= n;
   const amount = v => Number.isFinite(v) && v >= 0 && v <= 1000000;
   const validIcons = ['water','book','fitness','sun','meditate','journal','pause','study','moon','spark','leaf','utensils'];
+  const habitIcons = {
+    water:'Água', book:'Leitura', fitness:'Treino', sun:'Sol', utensils:'Alimentação', meditate:'Meditação',
+    study:'Estudo', journal:'Diário', pause:'Pausa', moon:'Sono', leaf:'Natureza', spark:'Foco',
+    music:'Música', heart:'Saúde', coffee:'Café', bike:'Bicicleta', code:'Programação', wallet:'Finanças',
+    home:'Casa', pen:'Escrita', mic:'Voz', compass:'Exploração', shield:'Proteção', calendar:'Planejamento'
+  };
+  const habitColors = {blue:'Azul', teal:'Turquesa', green:'Verde', amber:'Âmbar', orange:'Laranja',
+    rose:'Rosa', violet:'Violeta', slate:'Ardósia'};
+
   function valid(key, record) {
     if (!record || !Number.isSafeInteger(record.n) || record.n < 1 || !idPattern.test(record.device)) return false;
     const parts = key.split('/');
@@ -24,6 +33,8 @@
         new Set(v.weekdays).size === v.weekdays.length && v.weekdays.every(d => Number.isInteger(d) && d >= 0 && d < 7))) &&
       (v.mode===undefined || ['target','dose','count'].includes(v.mode)) &&
       (v.icon===undefined || validIcons.includes(v.icon)) &&
+      (v.appearance===undefined || (v.appearance && typeof v.appearance==='object' && !Array.isArray(v.appearance) &&
+        [v.appearance.icon, v.appearance.color].every(id => id===undefined || (typeof id==='string' && idPattern.test(id))))) &&
       (v.mode!=='dose' || (volumeScale(v.unit)>0 && amount(v.doseMl) && v.doseMl>0))));
   }
   function merge(...maps) {
@@ -153,6 +164,7 @@
         row.name = habit.name;
         row.type = habit.type;
         row.icon = habit.icon;
+        row.appearance = habit.appearance;
         if (withDetails) row.details ??= Array(dates.length).fill(null);
         if (!scheduled(habit, weekday)) {
           row.days[index] = 'rest';
@@ -238,7 +250,7 @@
   function streak(map, date) {
     return overallStats(map, date).current;
   }
-  const api = {merge, change, day, offset, routine, habits, streak, contributions, entryMode, doseAmount, volumeScale, weekStart, historyPeriod, habitHistory, weekReport, overallStats, validIcons};
+  const api = {merge, change, day, offset, routine, habits, streak, contributions, entryMode, doseAmount, volumeScale, weekStart, historyPeriod, habitHistory, weekReport, overallStats, validIcons, habitIcons, habitColors};
   root.Retiro = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);

@@ -1,4 +1,10 @@
 const paths = {
+  music:'<path d="M9 18V6l11-3v12m-11-5 11-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/>',
+  heart:'<path d="M12 20 4.5 13C-2 6.5 6 0 12 7c6-7 14-.5 7.5 6Z"/>',
+  coffee:'<path d="M3 9h13v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6Zm13 1h2a3 3 0 0 1 0 6h-2M6 3v3m4-3v3m4-3v3"/>',
+  bike:'<circle cx="5" cy="16" r="4"/><circle cx="19" cy="16" r="4"/><path d="m5 16 5-8 4 8H5m3-9h4m7 9-4-12h3"/>',
+  code:'<path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-14-4 18"/>',
+  wallet:'<path d="M20 8V5a1 1 0 0 0-1-1L5 6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16V8H5m16 4h-5v4h5"/>',
   home:'<path d="m3 10 9-7 9 7v10H3z"/><path class="home-door" d="M12 20v-5"/>',
   chart:'<path d="M4 4v16h16M8 16v-4m5 4V7m5 9v-6"/>',
   settings:'<path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>',

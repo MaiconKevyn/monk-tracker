@@ -44,7 +44,7 @@ function glassHabit(h) {
     : done ? 'Concluído' : detail(h);
   const changeButton = (minus) => `<button type="button" data-act="${minus ? 'prismLess' : mode === 'dose' ? 'dose' : 'prismMore'}:${h.id}" aria-label="${minus ? 'Subtrair' : 'Adicionar'} ${esc(amount)} · ${esc(h.name)}" ${minus && !h.total ? 'disabled' : ''}>${minus ? '−' : '+'}</button>`;
   const center = done ? icon('check') : measured ? `${pct}%` : '';
-  return `<article class="gl-habit gl-panel" data-habit="${h.id}" data-cat="${glyph}" data-done="${done}">
+  return `<article class="gl-habit gl-panel" data-habit="${h.id}" ${appearanceAttributes(h, glyph)} data-done="${done}">
     <button type="button" class="gl-main" data-act="${action}:${h.id}" ${!measured ? 'aria-pressed="' + done + '"' : ''}>
       <span class="gl-glyph symbol" aria-hidden="true">${icon(glyph)}</span>
       <span class="gl-copy">
