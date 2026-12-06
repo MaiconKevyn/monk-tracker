@@ -39,9 +39,12 @@ final class WidgetTheme {
         return c.getSharedPreferences("widget-theme", 0);
     }
 
-    static synchronized void save(Context c, String style, String mode, boolean dark,
+    static synchronized boolean save(Context c, String style, String mode, boolean dark,
                                   String surface, String accent, String ink) {
-        prefs(c).edit()
+        SharedPreferences saved = prefs(c);
+        if (style != null && mode != null && accent != null && style.equals(saved.getString("style", "")) && mode.equals(saved.getString("mode", ""))
+                && dark == saved.getBoolean("dark", !dark) && accent.equals(saved.getString("accent", ""))) return false;
+        saved.edit()
                 .putString("style", style != null ? style : "pixel")
                 .putString("mode", mode != null ? mode : "system")
                 .putBoolean("dark", dark)
@@ -49,6 +52,7 @@ final class WidgetTheme {
                 .putString("accent", accent != null ? accent : "")
                 .putString("ink", ink != null ? ink : "")
                 .apply();
+        return true;
     }
 
     static boolean isSystemDark(Context c) {
@@ -63,7 +67,7 @@ final class WidgetTheme {
 
     static WidgetTheme current(Context c) {
         SharedPreferences p = prefs(c);
-        String style = p.getString("style", "glass");
+        String style = p.getString("style", "pixel");
         String mode = p.getString("mode", "system");
         boolean dark;
         if ("monk".equals(style)) {

@@ -6,7 +6,9 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
+import java.time.temporal.TemporalAdjusters;
+import java.util.HashMap;
+import java.util.Map;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -26,16 +28,6 @@ public class HabitRingsWidget extends AppWidgetProvider {
     private static final int[] IMG_IDS = {R.id.ring_img_0, R.id.ring_img_1, R.id.ring_img_2, R.id.ring_img_3};
     private static final int[] LABEL_IDS = {R.id.ring_label_0, R.id.ring_label_1, R.id.ring_label_2, R.id.ring_label_3};
     private static final int[] COUNT_IDS = {R.id.ring_count_0, R.id.ring_count_1, R.id.ring_count_2, R.id.ring_count_3};
-
-    private static SharedPreferences prefs(Context c) {
-        return c.getSharedPreferences("rings-widget", 0);
-    }
-
-    static synchronized void publish(Context c, String snapshot) {
-        SharedPreferences p = prefs(c);
-        if (snapshot.equals(p.getString("snapshot", "{}"))) return;
-        if (p.edit().putString("snapshot", snapshot).commit()) refresh(c);
-    }
 
     private static Bitmap renderRing(Context c, int done, int total, String iconKey, String badge, int trackColor, int accentColor) {
         final int size = 192;
@@ -86,12 +78,43 @@ public class HabitRingsWidget extends AppWidgetProvider {
         return bmp;
     }
 
-    private static boolean isSameWeek(JSONObject cfg) {
-        String start = cfg.optString("weekStart", "");
-        String end = cfg.optString("weekEnd", "");
-        if (start.isEmpty() || end.isEmpty()) return true;
-        String now = LocalDate.now().toString();
-        return now.compareTo(start) >= 0 && now.compareTo(end) <= 0;
+    /** Project the saved report through today, including taps made while the app is closed. */
+    private static final class WeekProgress {
+        final boolean sameWeek;
+        final Map<String, Integer> deltas = new HashMap<>();
+        int done, eligible;
+
+        WeekProgress(Context c, JSONObject report, LocalDate today) throws JSONException {
+            LocalDate saved = LocalDate.parse(report.optString("date", today.toString()));
+            LocalDate savedStart = LocalDate.parse(report.optString("weekStart", saved.toString()));
+            LocalDate start = today.with(TemporalAdjusters.previousOrSame(savedStart.getDayOfWeek()));
+            sameWeek = start.equals(savedStart);
+            done = sameWeek ? report.optInt("weekDone") : 0;
+            eligible = sameWeek ? report.optInt("weekEligible") : 0;
+            JSONArray taps = new JSONArray(WidgetStore.pending(c));
+            if (sameWeek && today.equals(saved) && taps.length() == 0) return;
+            JSONObject diary = new JSONObject(WidgetStore.snapshot(c, "diary"));
+            for (LocalDate date = start; !date.isAfter(today); date = date.plusDays(1)) {
+                JSONObject cfg = WidgetSchedule.forDate(diary, date);
+                JSONArray items = cfg.optJSONArray("items");
+                if (items == null) continue;
+                if (!sameWeek || date.isAfter(saved)) eligible += items.length();
+                if (taps.length() == 0) continue;
+                String day = date.toString();
+                boolean hasBase = day.equals(cfg.optString("date"));
+                for (int i = 0; i < items.length(); i++) {
+                    JSONObject item = items.getJSONObject(i);
+                    double goal = item.getDouble("goal");
+                    int before = hasBase && item.optDouble("total", 0) >= goal ? 1 : 0;
+                    int after = WidgetStore.total(item, taps, day, hasBase) >= goal ? 1 : 0;
+                    int delta = after - before;
+                    if (delta != 0) {
+                        deltas.merge(item.getString("id"), delta, Integer::sum);
+                        done += delta;
+                    }
+                }
+            }
+        }
     }
 
     @Override
@@ -123,9 +146,16 @@ public class HabitRingsWidget extends AppWidgetProvider {
         views.setTextColor(R.id.rings_empty, theme.muted);
 
         try {
-            JSONObject cfg = new JSONObject(prefs(c).getString("snapshot", "{}"));
+            JSONObject cfg = new JSONObject(WidgetStore.snapshot(c, "rings"));
             JSONArray items = cfg.optJSONArray("items");
-            boolean sameWeek = isSameWeek(cfg);
+            WeekProgress week = new WeekProgress(c, cfg, LocalDate.now());
+            if (!week.sameWeek && items != null) {
+                JSONArray active = new JSONArray();
+                for (int i = 0; i < items.length(); i++) {
+                    if (items.getJSONObject(i).optBoolean("active", true)) active.put(items.getJSONObject(i));
+                }
+                items = active;
+            }
 
             if (items == null || items.length() == 0) {
                 views.setViewVisibility(R.id.rings_empty, View.VISIBLE);
@@ -136,19 +166,12 @@ public class HabitRingsWidget extends AppWidgetProvider {
                 views.setViewVisibility(R.id.rings_grid, View.VISIBLE);
 
                 int shownCount = Math.min(SLOT_IDS.length, items.length());
-                int sumDone = 0;
-                int sumTotal = 0;
-                int totalDelta = 0;
-                String todayStr = LocalDate.now().toString();
                 for (int i = 0; i < SLOT_IDS.length; i++) {
                     if (i < shownCount) {
                         JSONObject item = items.getJSONObject(i);
-                        int total = Math.max(1, item.optInt("total", 7));
-                        int delta = sameWeek ? DiaryWidget.todayDoneDelta(c, item.optString("id", ""), todayStr) : 0;
-                        int done = sameWeek ? Math.max(0, Math.min(total, item.optInt("done", 0) + delta)) : 0;
-                        totalDelta += delta;
-                        sumDone += done;
-                        sumTotal += total;
+                        int total = week.sameWeek ? item.optInt("total", 7) : item.optInt("scheduled", item.optInt("total", 7));
+                        int delta = week.deltas.getOrDefault(item.getString("id"), 0);
+                        int done = Math.max(0, Math.min(total, (week.sameWeek ? item.optInt("done") : 0) + delta));
                         String label = item.optString("label", item.optString("name", ""));
                         String fullName = item.optString("name", label);
                         String iconKey = item.optString("icon", "spark");
@@ -167,9 +190,7 @@ public class HabitRingsWidget extends AppWidgetProvider {
                         views.setViewVisibility(SLOT_IDS[i], View.GONE);
                     }
                 }
-                int weekDone = sameWeek ? Math.max(0, cfg.optInt("weekDone", sumDone) + totalDelta) : 0;
-                int weekEligible = sameWeek ? cfg.optInt("weekEligible", sumTotal) : sumTotal;
-                views.setTextViewText(R.id.rings_sub, weekDone + "/" + Math.max(1, weekEligible) + " METAS");
+                views.setTextViewText(R.id.rings_sub, week.done + "/" + week.eligible + " METAS");
             }
             manager.updateAppWidget(component, views);
         } catch (JSONException e) {

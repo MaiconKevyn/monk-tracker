@@ -9,9 +9,12 @@ final class WidgetSchedule {
     private WidgetSchedule() {}
 
     static JSONObject forToday(String json) throws JSONException {
-        JSONObject snapshot = new JSONObject(json);
+        return forDate(new JSONObject(json), LocalDate.now());
+    }
+
+    static JSONObject forDate(JSONObject snapshot, LocalDate date) throws JSONException {
         JSONArray week = snapshot.optJSONArray("week");
         if (week == null) return snapshot;
-        return week.getJSONObject(LocalDate.now().getDayOfWeek().getValue() % 7);
+        return week.getJSONObject(date.getDayOfWeek().getValue() % 7);
     }
 }

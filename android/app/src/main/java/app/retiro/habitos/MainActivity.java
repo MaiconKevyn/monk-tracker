@@ -89,7 +89,7 @@ public class MainActivity extends Activity {
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
-        quickRequested = VoiceWidget.isVoiceIntent(this, getIntent());
+        quickRequested = state == null ? VoiceWidget.isVoiceIntent(this, getIntent()) : state.getBoolean("quickRequested");
         frame = new FrameLayout(this);
         web = new WebView(this);
         if (isEmulator()) {
@@ -176,6 +176,12 @@ public class MainActivity extends Activity {
             if (granted) startNativeSpeech(id);
             else deliverNativeSpeech(id, "{\"error\":\"Permita o microfone em Configurações → Aplicativos → Monk Habit Tracker → Permissões.\"}");
         }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putBoolean("quickRequested", quickRequested);
     }
 
     @Override
@@ -430,20 +436,13 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
-        @JavascriptInterface public String waterTaps() { return WaterWidget.pending(MainActivity.this); }
-        @JavascriptInterface public void waterSnapshot(String snapshot, String accepted) {
-            WaterWidget.publish(MainActivity.this, snapshot, accepted);
+        @JavascriptInterface public String widgetTaps() { return WidgetStore.pending(MainActivity.this); }
+        @JavascriptInterface public String widgetRecovery() { return WidgetStore.recovery(MainActivity.this); }
+        @JavascriptInterface public void confirmWidgetRecovery(String observed) {
+            WidgetStore.confirmRecovery(MainActivity.this, observed);
         }
-        @JavascriptInterface public String quickTaps() { return QuickHabitWidget.pending(MainActivity.this); }
-        @JavascriptInterface public void quickSnapshot(String snapshot, String accepted) {
-            QuickHabitWidget.publish(MainActivity.this, snapshot, accepted);
-        }
-        @JavascriptInterface public void ringsSnapshot(String snapshot) {
-            HabitRingsWidget.publish(MainActivity.this, snapshot);
-        }
-        @JavascriptInterface public String diaryTaps() { return DiaryWidget.pending(MainActivity.this); }
-        @JavascriptInterface public void diarySnapshot(String snapshot, String accepted) {
-            DiaryWidget.publish(MainActivity.this, snapshot, accepted);
+        @JavascriptInterface public void widgetSnapshots(String diary, String water, String rings, String accepted, String records) {
+            WidgetStore.publish(MainActivity.this, diary, water, rings, accepted, records);
         }
         @JavascriptInterface public boolean canPinWidget() {
             AppWidgetManager awm = getSystemService(AppWidgetManager.class);
@@ -461,7 +460,7 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void widgetTheme(String style, String mode, boolean dark, String surface, String accent, String ink) {
-            WidgetTheme.save(MainActivity.this, style, mode, dark, surface, accent, ink);
+            if (!WidgetTheme.save(MainActivity.this, style, mode, dark, surface, accent, ink)) return;
             WaterWidget.refresh(MainActivity.this);
             QuickHabitWidget.refresh(MainActivity.this);
             HabitRingsWidget.refresh(MainActivity.this);

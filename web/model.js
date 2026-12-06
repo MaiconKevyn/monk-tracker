@@ -122,6 +122,27 @@
     }
     return Math.min(h.type==='count'?1000000:1,Math.max(floor,0,Math.round(total*1000)/1000));
   }
+  function applyWidgetTaps(map, device, taps) {
+    let next = map;
+    // If the app exited after saving but before acknowledging, later events from
+    // the same batch may already exist. A preceding uncheck must not cancel them.
+    const remaining = new Set(taps.map(t => t.key.split('/')[1]));
+    for (const tap of taps) {
+      remaining.delete(tap.key.split('/')[1]);
+      if (tap.uncheck) {
+        const seen = contributions(next, tap.id, tap.day, tap.unit);
+        for (const session of Object.keys(seen)) if (remaining.has(session)) delete seen[session];
+        const key = 'log/' + tap.id + '/' + tap.day;
+        const value = Object.keys(seen).length ? {total: 0, seen} : 0;
+        if (JSON.stringify(next[key]?.value) !== JSON.stringify(value)) next = change(next, device, key, value);
+      } else if (!next[tap.key]) {
+        const entry = {id: tap.id, unit: tap.unit, amount: tap.amount, cancelled: false};
+        if (tap.floor) entry.floor = true;
+        next = change(next, device, tap.key, entry);
+      }
+    }
+    return next;
+  }
   function volumeScale(unit) {
     const name=String(unit).trim().toLowerCase();
     if(['l','litro','litros'].includes(name)) return 1000;
@@ -301,7 +322,7 @@
   function streak(map, date) {
     return overallStats(map, date).current;
   }
-  const api = {merge, change, day, offset, routine, habits, streak, contributions, entryMode, doseAmount, volumeScale, weekStart, historyPeriod, habitHistory, weekReport, overallStats, spaceProfile, validIcons, habitIcons, habitColors, habitPeriods, perfectIcons, validBadge};
+  const api = {merge, change, applyWidgetTaps, day, offset, routine, habits, streak, contributions, entryMode, doseAmount, volumeScale, weekStart, historyPeriod, habitHistory, weekReport, overallStats, spaceProfile, validIcons, habitIcons, habitColors, habitPeriods, perfectIcons, validBadge};
   root.Retiro = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);

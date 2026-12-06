@@ -6,7 +6,6 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -19,10 +18,9 @@ import android.view.View;
 import android.widget.RemoteViews;
 import java.text.NumberFormat;
 import java.time.LocalDate;
-import java.util.HashSet;
 import java.util.Locale;
-import java.util.Set;
-import java.util.UUID;
+import java.util.HashMap;
+import java.util.Map;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -30,134 +28,6 @@ import org.json.JSONObject;
 public class DiaryWidget extends AppWidgetProvider {
     private static final String TAP = "app.retiro.habitos.DIARY_WIDGET_TAP";
     private static final String EXTRA_ID = "habit_id";
-
-    private static SharedPreferences prefs(Context c) {
-        return c.getSharedPreferences("diary-widget", 0);
-    }
-
-    static synchronized String pending(Context c) {
-        return prefs(c).getString("pending", "[]");
-    }
-
-    static synchronized void publish(Context c, String snapshot, String imported) {
-        SharedPreferences p = prefs(c);
-        if (snapshot.equals(p.getString("snapshot", "{}")) && "[]".equals(imported)) return;
-        try {
-            Set<String> known = new HashSet<>();
-            JSONArray accepted = new JSONArray(imported);
-            for (int i = 0; i < accepted.length(); i++) known.add(accepted.getString(i));
-            JSONArray taps = new JSONArray(pending(c)), remaining = new JSONArray();
-            for (int i = 0; i < taps.length(); i++) {
-                JSONObject tap = taps.getJSONObject(i);
-                if (!known.contains(tap.getString("key"))) remaining.put(tap);
-            }
-            if (p.edit().putString("snapshot", snapshot).putString("pending", remaining.toString()).commit()) {
-                refresh(c);
-            }
-        } catch (JSONException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private static double itemTotal(JSONObject item, JSONArray taps, String day, boolean sameDay) throws JSONException {
-        String id = item.getString("id");
-        String unit = item.getString("unit");
-        double total = sameDay ? item.optDouble("total", 0) : 0;
-        for (int i = 0; i < taps.length(); i++) {
-            JSONObject tap = taps.getJSONObject(i);
-            if (!day.equals(tap.optString("day")) || !id.equals(tap.optString("id")) || !unit.equals(tap.optString("unit"))) {
-                continue;
-            }
-            if (tap.optBoolean("uncheck", false)) {
-                total = 0;
-            } else if (tap.optBoolean("floor", false)) {
-                total = Math.max(total, tap.optDouble("amount", 0));
-            } else {
-                total += tap.optDouble("amount", 0);
-            }
-        }
-        return Math.max(0, Math.round(total * 1000) / 1000.0);
-    }
-
-    /** Returns +1 if pending widget taps completed this habit today, -1 if unchecked, else 0. */
-    static synchronized int todayDoneDelta(Context c, String habitId, String day) {
-        try {
-            JSONObject cfg = WidgetSchedule.forToday(prefs(c).getString("snapshot", "{}"));
-            JSONArray items = cfg.optJSONArray("items");
-            if (items == null) return 0;
-            boolean sameDay = day.equals(cfg.optString("date"));
-            JSONArray taps = new JSONArray(pending(c));
-            if (taps.length() == 0) return 0;
-            for (int i = 0; i < items.length(); i++) {
-                JSONObject item = items.getJSONObject(i);
-                if (!habitId.equals(item.optString("id"))) continue;
-                double goal = item.optDouble("goal", 1);
-                boolean baseDone = sameDay && item.optDouble("total", 0) >= goal;
-                boolean nowDone = itemTotal(item, taps, day, sameDay) >= goal;
-                if (nowDone && !baseDone) return 1;
-                if (!nowDone && baseDone) return -1;
-                return 0;
-            }
-        } catch (JSONException ignored) { }
-        return 0;
-    }
-
-    private static synchronized void handleTap(Context c, String expectedId) {
-        if (expectedId == null || expectedId.isEmpty()) return;
-        try {
-            JSONObject cfg = WidgetSchedule.forToday(prefs(c).getString("snapshot", "{}"));
-            JSONArray items = cfg.optJSONArray("items");
-            if (items == null) return;
-            JSONObject item = null;
-            for (int i = 0; i < items.length(); i++) {
-                JSONObject candidate = items.getJSONObject(i);
-                if (expectedId.equals(candidate.optString("id"))) {
-                    item = candidate;
-                    break;
-                }
-            }
-            if (item == null) {
-                refresh(c);
-                return;
-            }
-            String day = LocalDate.now().toString();
-            boolean sameDay = day.equals(cfg.optString("date"));
-            JSONArray taps = new JSONArray(pending(c));
-            String mode = item.optString("mode", "check");
-            double current = itemTotal(item, taps, day, sameDay);
-            double goal = item.optDouble("goal", 1);
-            String unit = item.optString("unit", "vez");
-
-            JSONObject entry = new JSONObject()
-                    .put("day", day)
-                    .put("id", expectedId)
-                    .put("unit", unit);
-
-            if ("dose".equals(mode)) {
-                double amount = item.optDouble("amount", 0.5);
-                if (current + amount > 1000000) return;
-                entry.put("key", "voice/" + UUID.randomUUID() + "/" + day)
-                        .put("amount", amount)
-                        .put("floor", false);
-            } else if (current >= goal) {
-                entry.put("key", "uncheck/" + UUID.randomUUID() + "/" + day)
-                        .put("amount", 0)
-                        .put("uncheck", true);
-            } else {
-                entry.put("key", "voice/" + UUID.randomUUID() + "/" + day)
-                        .put("amount", goal)
-                        .put("floor", true);
-            }
-
-            taps.put(entry);
-            if (prefs(c).edit().putString("pending", taps.toString()).commit()) {
-                refresh(c);
-                HabitRingsWidget.refresh(c);
-            }
-        } catch (JSONException e) {
-            throw new IllegalStateException(e);
-        }
-    }
 
     private static int resolveTone(JSONObject item, String iconKey, boolean dark) {
         String custom = item.optString(dark ? "darkColor" : "lightColor", "");
@@ -313,7 +183,10 @@ public class DiaryWidget extends AppWidgetProvider {
     @Override
     public void onReceive(Context c, Intent intent) {
         if (TAP.equals(intent.getAction())) {
-            handleTap(c, intent.getStringExtra(EXTRA_ID));
+            WidgetStore.tap(c, "diary", -1, intent.getStringExtra(EXTRA_ID));
+        } else if (Intent.ACTION_DATE_CHANGED.equals(intent.getAction()) || Intent.ACTION_TIME_CHANGED.equals(intent.getAction())
+                || Intent.ACTION_TIMEZONE_CHANGED.equals(intent.getAction())) {
+            WidgetStore.refreshProgress(c);
         } else {
             super.onReceive(c, intent);
         }
@@ -355,11 +228,11 @@ public class DiaryWidget extends AppWidgetProvider {
         views.setTextColor(R.id.diary_empty, theme.muted);
 
         try {
-            JSONObject cfg = WidgetSchedule.forToday(prefs(c).getString("snapshot", "{}"));
+            JSONObject cfg = WidgetStore.today(c, "diary");
             JSONArray items = cfg.optJSONArray("items");
             String day = LocalDate.now().toString();
             boolean sameDay = day.equals(cfg.optString("date"));
-            JSONArray taps = new JSONArray(pending(c));
+            JSONArray taps = new JSONArray(WidgetStore.pending(c));
             NumberFormat fmt = NumberFormat.getInstance(Locale.forLanguageTag("pt-BR"));
 
             if (items == null || items.length() == 0) {
@@ -372,6 +245,8 @@ public class DiaryWidget extends AppWidgetProvider {
                 views.setViewVisibility(R.id.diary_empty, View.GONE);
 
                 int doneCount = 0;
+                Map<String, Bitmap> jewels = new HashMap<>();
+                Map<String, Bitmap> marks = new HashMap<>();
                 RemoteViews.RemoteCollectionItems.Builder listBuilder = new RemoteViews.RemoteCollectionItems.Builder();
                 for (int i = 0; i < items.length(); i++) {
                     JSONObject item = items.getJSONObject(i);
@@ -382,7 +257,7 @@ public class DiaryWidget extends AppWidgetProvider {
                     String badge = item.optString("badge", "");
                     String unit = item.optString("unit", "vez");
                     double goal = item.optDouble("goal", 1);
-                    double total = itemTotal(item, taps, day, sameDay);
+                    double total = WidgetStore.total(item, taps, day, sameDay);
                     boolean isDose = "dose".equals(mode);
                     boolean isDone = total >= goal;
                     if (isDone) doneCount++;
@@ -408,13 +283,16 @@ public class DiaryWidget extends AppWidgetProvider {
                     RemoteViews row = new RemoteViews(c.getPackageName(), R.layout.diary_widget_row);
                     row.setInt(R.id.diary_row_root, "setBackgroundResource", R.drawable.widget_diary_card);
                     WidgetTheme.tintBg(row, R.id.diary_row_root, isDone ? theme.cardDone : theme.card);
-                    row.setImageViewBitmap(R.id.diary_row_icon, renderIconJewel(c, iconKey, badge, tone, dark));
+                    String jewelKey = iconKey + "/" + tone + "/" + badge;
+                    row.setImageViewBitmap(R.id.diary_row_icon, jewels.computeIfAbsent(jewelKey,
+                            k -> renderIconJewel(c, iconKey, badge, tone, dark)));
                     row.setTextViewText(R.id.diary_row_name, name);
                     row.setTextColor(R.id.diary_row_name, theme.ink);
                     row.setTextViewText(R.id.diary_row_sub, subtitle);
                     row.setTextColor(R.id.diary_row_sub, isDone ? tone : theme.muted);
-                    row.setImageViewBitmap(R.id.diary_row_check,
-                            renderCheckCircle(isDone, isDose, ratio, tone, trackColor, onToneColor));
+                    String markKey = isDone ? "done/" + tone : isDose ? "dose/" + tone + "/" + ratio : "empty";
+                    row.setImageViewBitmap(R.id.diary_row_check, marks.computeIfAbsent(markKey,
+                            k -> renderCheckCircle(isDone, isDose, ratio, tone, trackColor, onToneColor)));
 
                     Intent fillIn = new Intent().putExtra(EXTRA_ID, id);
                     row.setOnClickFillInIntent(R.id.diary_row_check, fillIn);

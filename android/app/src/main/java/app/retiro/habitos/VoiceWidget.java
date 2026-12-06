@@ -16,7 +16,7 @@ public class VoiceWidget extends AppWidgetProvider {
         return saved != null && intent != null && saved.equals(intent.getStringExtra("ticket"));
     }
 
-    static PendingIntent createVoicePendingIntent(Context ctx, int requestCode) {
+    static synchronized PendingIntent createVoicePendingIntent(Context ctx, int requestCode) {
         SharedPreferences prefs = ctx.getSharedPreferences("widget", 0);
         String ticket = prefs.getString("ticket", null);
         if (ticket == null) {

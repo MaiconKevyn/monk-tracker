@@ -28,8 +28,13 @@ const newId = () => crypto.randomUUID();
 const device = localStorage.retiroDevice || (localStorage.retiroDevice = newId());
 function readDiary() {
   const saved = JSON.parse(localStorage.retiroData || '{}');
-  const diary = merge(saved);
-  if (Object.hasOwn(saved, 'focus')) localStorage.setItem('retiroData', JSON.stringify(diary));
+  const recovery = window.AndroidRetiro?.widgetRecovery?.() || '{}';
+  const diary = merge(saved, JSON.parse(recovery));
+  if (Object.hasOwn(saved, 'focus') || (recovery !== '{}' && JSON.stringify(diary) !== JSON.stringify(saved))) {
+    localStorage.setItem('retiroData', JSON.stringify(diary));
+  } else if (recovery !== '{}') {
+    AndroidRetiro.confirmWidgetRecovery(recovery);
+  }
   return diary;
 }
 let data = readDiary();
@@ -258,124 +263,94 @@ function widgetShortLabel(name) {
   return text.length > 12 ? text.slice(0, 12).trim() : text;
 }
 
-function updateWidgets(acceptedWater = [], acceptedQuick = [], acceptedDiary = []) {
+function updateWidgets(accepted = []) {
   const date = day();
-  if (!window.AndroidRetiro) return;
+  if (!window.AndroidRetiro?.widgetSnapshots) return;
   const roster = Retiro.routine(data, date);
   const palette = getComputedStyle(document.documentElement);
-  const quickWeek = [], waterWeek = [], diaryWeek = [];
+  const items = sortDiaryItems(roster).map(h => {
+    const mode = Retiro.entryMode(h);
+    const color = h.appearance?.color;
+    const badge = habitBadge(h);
+    return {
+      id: h.id, name: h.name, mode, icon: symbol(h), unit: h.unit, total: h.total, goal: h.goal,
+      done: h.total >= h.goal, doseMl: mode === 'dose' ? (h.doseMl ?? 500) : 0,
+      amount: mode === 'dose' ? Retiro.doseAmount(h) : h.goal,
+      ...(badge ? {badge} : {}),
+      ...(Object.hasOwn(Retiro.habitColors, color) ? {
+        lightColor: palette.getPropertyValue('--habit-' + color + '-light').trim(),
+        darkColor: palette.getPropertyValue('--habit-' + color + '-dark').trim()
+      } : {})
+    };
+  });
+  const waterWeek = [], diaryWeek = [];
   for (let weekday = 0; weekday < 7; weekday++) {
-    const list = roster.filter(h => !h.weekdays || h.weekdays.includes(weekday));
-    const mapItem = h => {
-      const mode = Retiro.entryMode(h);
-      const color = h.appearance?.color;
-      const badge = habitBadge(h);
+    const due = roster.filter(h => !h.weekdays || h.weekdays.includes(weekday));
+    const ids = new Set(due.map(h => h.id));
+    const list = items.filter(item => ids.has(item.id));
+    diaryWeek.push({date, items: list, completed: list.filter(h => h.done).length, totalCount: list.length});
+    const water = due.find(h => h.id === 'agua' && Retiro.entryMode(h) === 'dose')
+      || due.find(h => Retiro.entryMode(h) === 'dose');
+    waterWeek.push(water ? {date, id:water.id, name:water.name, unit:water.unit, total:water.total,
+      goal:water.goal, doseMl:water.doseMl ?? 500, amount:Retiro.doseAmount(water)} : {});
+  }
+  const period = Retiro.historyPeriod(date, 'week', weekStartDay());
+  const report = Retiro.weekReport(data, period, date, false);
+  const byId = new Map(report.rows.map(r => [r.id, r]));
+  const rosterById = new Map(roster.map(h => [h.id, h]));
+  const activeIds = roster.map(h => h.id);
+  const orderedRows = [
+    ...activeIds.map(id => byId.get(id)).filter(Boolean),
+    ...report.rows.filter(r => !activeIds.includes(r.id))
+  ].slice(0, 4);
+  const rings = {
+    date,
+    weekStart: period.start,
+    weekEnd: period.end,
+    weekDone: report.done,
+    weekEligible: report.eligible,
+    items: orderedRows.map(r => {
+      const current = rosterById.get(r.id);
+      const color = r.appearance?.color;
+      const badge = habitBadge(r);
+      const total = r.eligible + (current ? r.days.filter(state => state === 'future').length : 0);
       return {
-        id: h.id, name: h.name, mode, icon: symbol(h), unit: h.unit, total: h.total, goal: h.goal,
-        done: h.total >= h.goal, doseMl: mode === 'dose' ? (h.doseMl ?? 500) : 0,
-        amount: mode === 'dose' ? Retiro.doseAmount(h) : h.goal,
+        id: r.id,
+        name: r.name,
+        label: widgetShortLabel(r.name),
+        icon: symbol(r),
         ...(badge ? {badge} : {}),
         ...(Object.hasOwn(Retiro.habitColors, color) ? {
           lightColor: palette.getPropertyValue('--habit-' + color + '-light').trim(),
           darkColor: palette.getPropertyValue('--habit-' + color + '-dark').trim()
-        } : {})
+        } : {}),
+        done: r.done,
+        active: Boolean(current),
+        scheduled: current ? (current.weekdays?.length || 7) : 0,
+        total
       };
-    };
-    const allItems = sortDiaryItems(list).map(mapItem);
-    const completed = list.filter(h => h.total >= h.goal).length;
-    quickWeek.push({date, items: allItems.slice(0, 3), completed, totalCount: list.length});
-    diaryWeek.push({date, items: allItems, completed, totalCount: list.length});
-    const water = list.find(h => Retiro.entryMode(h) === 'dose');
-    waterWeek.push(water ? {
-      date, id:water.id, name:water.name, unit:water.unit, total:water.total, goal:water.goal,
-      doseMl:water.doseMl ?? 500, amount:Retiro.doseAmount(water)
-    } : {});
+    })
+  };
+  const records = {};
+  for (const tap of accepted) {
+    const key = tap.uncheck ? 'log/' + tap.id + '/' + tap.day : tap.key;
+    records[key] = data[key];
   }
-  AndroidRetiro.quickSnapshot?.(JSON.stringify({week:quickWeek}), JSON.stringify(acceptedQuick));
-  AndroidRetiro.waterSnapshot?.(JSON.stringify({week:waterWeek}), JSON.stringify(acceptedWater));
-  AndroidRetiro.diarySnapshot?.(JSON.stringify({week:diaryWeek}), JSON.stringify(acceptedDiary));
-  if (AndroidRetiro.ringsSnapshot) {
-    const period = Retiro.historyPeriod(date, 'week', weekStartDay());
-    const report = Retiro.weekReport(data, period, date, false);
-    const byId = new Map(report.rows.map(r => [r.id, r]));
-    const rosterById = new Map(roster.map(h => [h.id, h]));
-    const activeIds = roster.map(h => h.id);
-    const orderedRows = [
-      ...activeIds.map(id => byId.get(id)).filter(Boolean),
-      ...report.rows.filter(r => !activeIds.includes(r.id))
-    ].slice(0, 4);
-    const rings = {
-      date,
-      weekStart: period.start,
-      weekEnd: period.end,
-      weekDone: report.done,
-      weekEligible: report.eligible,
-      items: orderedRows.map(r => {
-        const current = rosterById.get(r.id);
-        const color = r.appearance?.color;
-        const badge = habitBadge(r);
-        const total = current?.weekdays?.length || 7;
-        return {
-          id: r.id,
-          name: r.name,
-          label: widgetShortLabel(r.name),
-          icon: symbol(r),
-          ...(badge ? {badge} : {}),
-          ...(Object.hasOwn(Retiro.habitColors, color) ? {
-            lightColor: palette.getPropertyValue('--habit-' + color + '-light').trim(),
-            darkColor: palette.getPropertyValue('--habit-' + color + '-dark').trim()
-          } : {}),
-          done: r.done,
-          total
-        };
-      })
-    };
-    AndroidRetiro.ringsSnapshot(JSON.stringify(rings));
-  }
+  AndroidRetiro.widgetSnapshots(JSON.stringify({week: diaryWeek}), JSON.stringify({week: waterWeek}),
+    JSON.stringify(rings), JSON.stringify(accepted.map(t => t.key)), JSON.stringify(records));
 }
 
 function importWidgetTaps(refreshSnapshot) {
-  let acceptedWater = [], acceptedQuick = [], acceptedDiary = [];
-  let next = data;
-  if (window.AndroidRetiro?.waterTaps) {
-    const taps = JSON.parse(AndroidRetiro.waterTaps());
-    for (const {key, id, amount, unit} of taps) {
-      if (!next[key]) next = change(next, device, key, {id, unit, amount, cancelled: false});
-    }
-    acceptedWater = taps.map(t => t.key);
-  }
-  if (window.AndroidRetiro?.quickTaps) {
-    const taps = JSON.parse(AndroidRetiro.quickTaps());
-    for (const {key, id, amount, unit, floor} of taps) {
-      if (!next[key]) {
-        const entry = {id, unit, amount, cancelled: false};
-        if (floor) entry.floor = true;
-        next = change(next, device, key, entry);
-      }
-    }
-    acceptedQuick = taps.map(t => t.key);
-  }
-  if (window.AndroidRetiro?.diaryTaps) {
-    const taps = JSON.parse(AndroidRetiro.diaryTaps());
-    for (const tap of taps) {
-      if (tap.uncheck) {
-        const seen = Retiro.contributions(next, tap.id, tap.day, tap.unit);
-        next = change(next, device, 'log/' + tap.id + '/' + tap.day, Object.keys(seen).length ? {total: 0, seen} : 0);
-      } else if (!next[tap.key]) {
-        const entry = {id: tap.id, unit: tap.unit, amount: tap.amount, cancelled: false};
-        if (tap.floor) entry.floor = true;
-        next = change(next, device, tap.key, entry);
-      }
-    }
-    acceptedDiary = taps.map(t => t.key);
-  }
-  if (!acceptedWater.length && !acceptedQuick.length && !acceptedDiary.length && !refreshSnapshot) return;
+  if (!window.AndroidRetiro?.widgetTaps) return;
+  const taps = JSON.parse(AndroidRetiro.widgetTaps());
+  if (!taps.length && !refreshSnapshot) return;
+  const next = Retiro.applyWidgetTaps(data, device, taps);
   if (next !== data) {
     localStorage.setItem('retiroData', JSON.stringify(next));
     data = next;
     render();
   }
-  updateWidgets(acceptedWater, acceptedQuick, acceptedDiary);
+  updateWidgets(taps);
 }
 
 function habitColorHex(h) {
