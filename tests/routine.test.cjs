@@ -84,3 +84,19 @@ test('emoji/monogram badges, day periods, space profile and Sunday week start sy
   assert.throws(() => change({}, 'mac', 'space', {weekStart: 2}));
   assert.throws(() => change({}, 'mac', 'space', {unknown: true}));
 });
+
+test('reordering visible habits preserves hidden slots and archived history across sync', () => {
+  const {reorderedRoutine, habitHistory} = require('../web/model');
+  let base = example();
+  base = change(base, 'mac', 'habit/archived/' + monday, {...gym, name:'Alongar'});
+  base = change(base, 'mac', 'habit/archived/' + sunday, null);
+  base = change(base, 'mac', 'routineOrder', ['gym', 'archived', 'water']);
+  const ids = reorderedRoutine(base, ['water', 'gym']);
+  assert.deepEqual(ids, ['water', 'archived', 'gym']);
+  const synced = merge(base, change(base, 'phone', 'routineOrder', ids));
+  const period = {start:monday, end:sunday};
+  assert.deepEqual(habitHistory(synced, period, sunday).rows.map(h => h.id), ids);
+  assert.deepEqual(weekReport(synced, period, sunday).rows.map(h => h.id), ids);
+  assert.deepEqual(routine(synced, sunday).map(h => h.id), ['water','gym']);
+  assert.deepEqual(overallStats(synced, sunday), overallStats(base, sunday));
+});

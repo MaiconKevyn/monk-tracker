@@ -656,3 +656,13 @@ dialog summary {cursor:pointer;min-height:44px;align-content:center;font-weight:
 /* Keep the native scroll gesture while a finger rests on an editable habit. */
 #main [data-habit] { user-select: none; -webkit-touch-callout: none; }
 #main .habit-holding { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+#main [data-reorder-handle] {cursor:grab;touch-action:none}
+#main .habit-moving {opacity:.55;cursor:grabbing}
+#main .habit-drop-before {box-shadow:inset 0 3px var(--accent)}
+#main .habit-drop-after {box-shadow:inset 0 -3px var(--accent)}
+.habit-drag-label {
+  position:fixed;top:0;left:0;z-index:5;pointer-events:none;
+  max-width:65vw;padding:6px 12px;border-radius:8px;background:var(--ink);color:var(--paper);
+  font-weight:650;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;
+}

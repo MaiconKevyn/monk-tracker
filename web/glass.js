@@ -47,7 +47,7 @@ function glassHabit(h) {
   const center = done ? icon('check') : measured ? `${pct}%` : '';
   return `<article class="gl-habit gl-panel" data-habit="${h.id}" ${appearanceAttributes(h, glyph)} data-done="${done}">
     <button type="button" class="gl-main" data-act="${action}:${h.id}" ${!measured ? 'aria-pressed="' + done + '"' : ''}>
-      <span class="gl-glyph symbol" aria-hidden="true">${typeof habitGlyph === 'function' ? habitGlyph(h) : icon(glyph)}</span>
+      <span class="gl-glyph symbol" data-reorder-handle title="Arraste para reordenar" aria-hidden="true">${typeof habitGlyph === 'function' ? habitGlyph(h) : icon(glyph)}</span>
       <span class="gl-copy">
         <strong>${esc(h.name)}</strong>
         <small>${desc}</small>

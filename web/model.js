@@ -173,6 +173,27 @@
   function scheduled(habit, weekday) {
     return !habit.weekdays || habit.weekdays.includes(weekday);
   }
+  function inRoutineOrder(map, rows) {
+    const ranks = new Map((map.routineOrder?.value || []).map((id, i) => [id, i]));
+    return rows.sort((a,b) => (ranks.get(a.id) ?? Infinity) - (ranks.get(b.id) ?? Infinity)
+      || a.name.localeCompare(b.name, 'pt-BR') || a.id.localeCompare(b.id));
+  }
+
+  // Only replace slots belonging to this view. Other days, periods and archived
+  // habits keep their positions even on the first drag of an alphabetical list.
+  function reorderedRoutine(map, visibleIds) {
+    const names = new Map();
+    for (const [key, record] of Object.entries(map)) {
+      if (!key.startsWith('habit/') || !record.value) continue;
+      const [, id, date] = key.split('/');
+      if (!names.has(id) || names.get(id).date < date) names.set(id, {id, date, name:record.value.name});
+    }
+    const saved = map.routineOrder?.value || [];
+    const order = new Set([...saved, ...inRoutineOrder(map, [...names.values()]).map(h => h.id)]);
+    const visible = new Set(visibleIds);
+    let next = 0;
+    return [...order].map(id => visible.has(id) ? visibleIds[next++] : id);
+  }
   function routine(map, date) {
     return cached(map, 'routine:' + date, () => {
       const definitions = new Map();
@@ -188,10 +209,9 @@
         const [,id,start] = key.split('/');
         if (start <= date) definitions.set(id, map[key].value);
       }
-      const ranks = new Map((map.routineOrder?.value || []).map((id, i) => [id, i]));
-      return [...definitions].filter(([,h]) => h).map(([id,h]) => ({
+      return inRoutineOrder(map, [...definitions].filter(([,h]) => h).map(([id,h]) => ({
         ...h, id, total: dailyTotal(map,id,date,h,voices)
-      })).sort((a,b) => (ranks.get(a.id) ?? Infinity) - (ranks.get(b.id) ?? Infinity) || a.name.localeCompare(b.name,'pt-BR'));
+      })));
     });
   }
   function habits(map, date) {
@@ -277,7 +297,7 @@
           if (date > today && !scheduled(h, dayOfWeek(date))) row.days[i] = 'rest';
         });
       }
-      return {dates, rows:[...rows.values()].sort((a,b) => a.name.localeCompare(b.name,'pt-BR'))};
+      return {dates, rows:inRoutineOrder(map, [...rows.values()])};
     });
   }
   function weekReport(map, period, today, withDetails = false) {
@@ -346,7 +366,7 @@
   function streak(map, date) {
     return overallStats(map, date).current;
   }
-  const api = {merge, change, applyWidgetTaps, day, offset, routine, habits, streak, contributions, entryMode, doseAmount, volumeScale, weekStart, historyPeriod, habitHistory, weekReport, overallStats, spaceProfile, validIcons, habitIcons, habitColors, habitPeriods, perfectIcons, validBadge};
+  const api = {merge, change, applyWidgetTaps, day, offset, routine, reorderedRoutine, inRoutineOrder, habits, streak, contributions, entryMode, doseAmount, volumeScale, weekStart, historyPeriod, habitHistory, weekReport, overallStats, spaceProfile, validIcons, habitIcons, habitColors, habitPeriods, perfectIcons, validBadge};
   root.Retiro = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);

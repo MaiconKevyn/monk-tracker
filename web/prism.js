@@ -14,7 +14,7 @@ function prismHabit(h) {
   const center = done ? icon('check') : measured ? pct + '%' : '';
   return `<article class="pr-habit" data-habit="${h.id}" ${appearanceAttributes(h, glyph)} data-done="${done}">
     <button type="button" class="pr-main" data-act="${action}:${h.id}" ${!measured ? 'aria-pressed="' + done + '"' : ''}>
-    <span class="pr-glyph symbol">${typeof habitGlyph === 'function' ? habitGlyph(h) : icon(glyph)}</span><span class="pr-copy"><strong>${esc(h.name)}</strong><small>${desc}</small></span>
+    <span class="pr-glyph symbol" data-reorder-handle title="Arraste para reordenar">${typeof habitGlyph === 'function' ? habitGlyph(h) : icon(glyph)}</span><span class="pr-copy"><strong>${esc(h.name)}</strong><small>${desc}</small></span>
     <span class="pr-ring${measured ? ' measured' : ''}" aria-hidden="true"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="pr-arc" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="${pct} 100"/></svg><b>${center}</b></span></button>
     ${measured ? '<div class="pr-step">' + changeButton(true) + changeButton(false) + '</div>' : ''}</article>`;
 }
