@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {change, merge, offset, routine, habits, overallStats, weekReport, challengeProgress} = require('../web/model');
+const {change, merge, offset, routine, habits, overallStats, weekReport} = require('../web/model');
 const monday = '2026-11-23', sunday = offset(monday, 6);
 const gym = {name:'Academia', type:'check', unit:'vez', goal:1, weekdays:[1,3,5]};
 const water = {name:'Água', type:'count', unit:'L', goal:3};
@@ -22,36 +22,12 @@ test('daily and scheduled habits produce ten goals and seven perfect days', () =
   assert.equal(report.perfect.filter(Boolean).length,7);
   assert.deepEqual(report.rows.find(r=>r.id==='gym').days,['done','rest','done','rest','done','rest','rest']);
 });
-test('strict and traverse challenges skip rest even when other habits are active', () => {
-  for (const rule of ['strict','traverse']) {
-    const data = change(example(),'mac','focus',{name:'Treino',start:monday,end:sunday,habits:['gym'],rule});
-    const resting = challengeProgress(data,offset(monday,1));
-    assert.equal(resting.todayTotalCount,0);
-    assert.equal(resting.frozen,false);
-    assert.equal(resting.days[1].status,'rest');
-    const end = challengeProgress(data,sunday);
-    assert.equal(end.phase,'conquered');
-    assert.equal(end.plannedDays,3);
-    assert.equal(end.conqueredDays,3);
-    assert.equal(end.percent,100);
-    const missed = change(data,'phone','log/gym/' + offset(monday,2),0);
-    const failed = challengeProgress(missed,sunday);
-    assert.equal(failed.broken,rule==='strict');
-    assert.equal(failed.percent,rule==='strict'?0:67);
-  }
-});
 test('full rest preserves a streak, missed scheduled day only breaks after it ends', () => {
   let data = change({},'mac','habit/gym/'+monday,gym);
   for(const i of [0,2,4]) data=change(data,'mac','log/gym/'+offset(monday,i),1);
   assert.deepEqual(overallStats(data,sunday),{done:3,eligible:3,best:3,current:3});
   assert.equal(overallStats(data,offset(sunday,1)).current,3);
   assert.equal(overallStats(data,offset(sunday,2)).current,0);
-  data=change(data,'mac','focus',{name:'Descanso',start:offset(monday,5),end:sunday,rule:'strict'});
-  const ch=challengeProgress(data,offset(sunday,1));
-  assert.equal(ch.plannedDays,0);
-  assert.equal(ch.broken,false);
-  assert.equal(ch.percent,0);
-  assert.equal(ch.phase,'finished');
 });
 test('order syncs without rewriting dated habits, new habits follow the chosen order', () => {
   const base=example();

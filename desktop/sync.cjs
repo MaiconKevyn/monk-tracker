@@ -16,7 +16,9 @@ function createStore(dir) {
   const secretFile = path.join(dir,'pareamento');
   if (!fs.existsSync(secretFile)) atomic(secretFile,randomBytes(12).toString('hex'));
   const secret = fs.readFileSync(secretFile,'utf8');
-  let data = fs.existsSync(file) ? merge(JSON.parse(fs.readFileSync(file,'utf8'))) : {};
+  const saved = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file,'utf8')) : {};
+  let data = merge(saved);
+  if (Object.hasOwn(saved, 'focus')) atomic(file, JSON.stringify(data));
   return { secret, read: () => data, update(input) {
     const next = merge(data,input);
     if (JSON.stringify(data) !== JSON.stringify(next)) {

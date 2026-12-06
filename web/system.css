@@ -547,3 +547,85 @@ dialog summary {cursor:pointer;min-height:44px;align-content:center;font-weight:
 .routine-days label:has(:checked) {color:var(--accent)}
 .routine-days input {width:16px;height:16px;accent-color:var(--accent)}
 .history-cell.rest,.mw-check.is-rest {border-style:dotted;opacity:.65}
+
+/* Modo Monge diary and navigation. */
+:root[data-style="monk"] body {
+  background:radial-gradient(ellipse 95% 48% at 50% 0%, #121d36 0%, #080d18 66%);
+}
+:root[data-platform="android"][data-style="monk"] main {padding-top:8px}
+
+.is-monk-ui .daily-agenda {margin-top:8px}
+.monk-agenda-head {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  min-height:34px; margin-bottom:7px; flex-wrap:nowrap;
+}
+.monk-agenda-head h2 {
+  font-size:1.02rem; font-weight:700; color:#f3f7ff; letter-spacing:-.02em; white-space:nowrap;
+}
+.monk-count {color:#d8e4f5; font-weight:600; font-variant-numeric:tabular-nums}
+:root .monk-voice-pill {
+  min-height:32px; padding:5px 12px; border-radius:999px;
+  border:1.4px solid #4ef2c5; background:rgba(78,242,197,.11); color:#c2fff0;
+  font-size:12.2px; font-weight:650; line-height:1;
+  display:inline-flex; align-items:center; justify-content:center; gap:5px; white-space:nowrap;
+  box-shadow:0 0 12px rgba(78,242,197,.22), inset 0 0 6px rgba(78,242,197,.1);
+}
+:root .monk-voice-pill svg {width:14px; height:14px; color:#56f0c8}
+.is-monk-ui .daily-cards {gap:7px}
+:root .daily-card.monk-card {
+  display:grid; grid-template-columns:38px minmax(0,1fr) auto; align-items:center; gap:10px;
+  width:100%; min-height:54px; padding:8px 12px; border-radius:14px;
+  border:1px solid rgba(136,164,206,.24);
+  background:linear-gradient(180deg, rgba(21,31,51,.9), rgba(14,22,39,.94));
+  color:#f2f7ff; text-align:left;
+  box-shadow:0 4px 14px rgba(2,6,16,.34);
+  transition:border-color .2s ease, box-shadow .2s ease, background .2s ease;
+}
+:root .daily-card.monk-card[data-done="true"] {
+  border:1.5px solid #4ef2c5;
+  background:linear-gradient(90deg, rgba(16,53,54,.92) 0%, rgba(13,34,46,.95) 100%);
+  box-shadow:0 0 16px rgba(78,242,197,.24), inset 0 0 14px rgba(78,242,197,.1);
+}
+:root .monk-icon {
+  width:38px; height:38px; min-width:38px; min-height:38px; border-radius:50%;
+  display:grid; place-items:center; border:0;
+  background:rgba(148,174,214,.14); color:#dde8f9;
+}
+:root .daily-card.monk-card[data-done="true"] .monk-icon {
+  background:rgba(78,242,197,.16); color:#5ef4cb;
+  box-shadow:0 0 10px rgba(78,242,197,.18);
+}
+.monk-icon svg {width:19px; height:19px}
+.monk-copy {min-width:0; font-size:.92rem; line-height:1.25; overflow-wrap:anywhere}
+.monk-copy strong {font-weight:650; color:#f4f8ff}
+.monk-pending-txt {color:#8ea0bc; font-weight:450}
+.monk-done-txt {color:#5ef4cb; font-weight:600}
+.monk-dose-pill {
+  display:inline-flex; align-items:center; justify-content:center;
+  padding:4px 11px; border-radius:999px;
+  border:1px solid rgba(158,182,218,.34); background:rgba(255,255,255,.04);
+  color:#e6effc; font-size:12px; font-weight:550; white-space:nowrap;
+}
+.monk-check-badge {
+  width:24px; height:24px; border-radius:50%;
+  border:1.6px solid rgba(148,174,214,.38);
+  display:grid; place-items:center; flex:none;
+}
+.monk-check-badge.is-done {
+  border-color:transparent; background:#56f0c8; color:#07191f;
+  box-shadow:0 0 10px rgba(86,240,200,.5);
+}
+.monk-check-badge svg {width:14px; height:14px; stroke-width:2.8}
+.is-monk-ui .daily-footer {margin-top:8px; gap:6px}
+.is-monk-ui .daily-footer .text-button {color:#899db8}
+
+/* Obsidian frosted bottom navigation bar for Modo Monge on Android */
+:root[data-platform="android"][data-style="monk"] nav {
+  background:rgba(11,18,32,.96); border-top:1px solid rgba(136,164,206,.16);
+}
+:root[data-platform="android"][data-style="monk"] nav button {color:#7a8da8}
+:root[data-platform="android"][data-style="monk"] nav [aria-current="page"] {color:#56f0c8}
+:root[data-platform="android"][data-style="monk"] nav [aria-current="page"] svg {
+  color:#56f0c8; filter:drop-shadow(0 0 8px rgba(86,240,200,.48));
+}
+:root[data-platform="android"][data-style="monk"] nav [aria-current="page"] .home-door {stroke:#0b1220}

@@ -491,39 +491,6 @@
     preview(element, habitKind = 'spark') {
       spawnHabitBurst(element, habitKind, 'complete');
       playSample(habitKind, false);
-    },
-    ignite(element, opts = {}) {
-      if (document.hidden) return;
-      const level = canAudio();
-      if (level && opts.conquered) playHabitAccent('spark', level, 'allDone');
-      if (!canAnimate()) return;
-      const anchor = element?.isConnected ? element : document.querySelector('.challenge-card');
-      if (!anchor) return;
-      const rect = anchor.getBoundingClientRect();
-      const colors = opts.conquered
-        ? ['#ffd166', '#ffe89e', '#ff8c2b', '#ffffff']
-        : ['#ff5722', '#ff8c2b', '#ffd166', '#fff2b2'];
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const halo = spawnNode('fx-ring fx-ring-bold', cx, cy, colors[0]);
-      runAnim(halo, [
-        {transform: 'translate(-50%,-50%) scale(.35)', opacity: 0.9},
-        {transform: 'translate(-50%,-50%) scale(' + (opts.conquered ? '3.4' : '2.3') + ')', opacity: 0}
-      ], {duration: opts.conquered ? 680 : 480, easing: 'cubic-bezier(.16,.84,.3,1)'});
-      const emberCount = opts.conquered ? 28 : 18;
-      for (let i = 0; i < emberCount; i++) {
-        const x = rect.left + rect.width * (0.1 + 0.8 * Math.random());
-        const y = rect.bottom - 14 - Math.random() * (rect.height * 0.4);
-        const dx = (Math.random() - 0.5) * (opts.conquered ? 120 : 74);
-        const dy = -(52 + Math.random() * (opts.conquered ? 125 : 85));
-        const ember = spawnNode(root.dataset.style === 'pixel' ? 'fx-pixel' : 'fx-dot', x, y, colors[i % colors.length]);
-        runAnim(ember, [
-          {transform: 'translate(-50%,-50%) scale(.45)', opacity: 0},
-          {opacity: 1, offset: 0.2},
-          {transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.25)`, opacity: 0}
-        ], {duration: 620 + Math.random() * 380, delay: i * 22, easing: 'cubic-bezier(.18,.84,.3,1)'});
-      }
-      animate(anchor.closest?.('.challenge-card') || anchor, 'complete');
     }
   };
 })();

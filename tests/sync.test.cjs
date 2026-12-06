@@ -61,3 +61,22 @@ test('a sequência conta dias completos e deixa o dia em aberto até a virada',(
   assert.equal(streak(data,'2026-12-04'),2);
   assert.equal(streak(data,'2026-12-06'),0);
 });
+
+test('atualização e sincronização removem o desafio legado e preservam os registros', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'monk-upgrade-'));
+  t.after(() => fs.rmSync(dir, {recursive:true}));
+  const file = path.join(dir, 'diario.json');
+  let diary = change({}, 'mac', def, {...h, weekdays:[4]});
+  diary = change(diary, 'mac', log, 10);
+  diary = change(diary, 'mac', 'routineOrder', ['leitura']);
+  diary = change(diary, 'phone', 'voice/entry/2026-12-03', {id:'leitura', unit:'páginas', amount:2, cancelled:false});
+  const legacy = {...diary, focus:{device:'mac', n:5, value:{name:'Pacto', start:'2026-12-01', end:'2026-12-10', rule:'strict', habits:['leitura']}}};
+  fs.writeFileSync(file, JSON.stringify(legacy));
+  const store = createStore(dir);
+  assert.deepEqual(store.read(), diary);
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), {...diary});
+  const newer = change(diary, 'phone', 'log/leitura/2026-12-10', 8);
+  assert.deepEqual(store.update({...legacy, ...newer}), newer);
+  assert.deepEqual(createStore(dir).read(), newer);
+  assert.deepEqual(merge(newer, {...legacy, focus:{device:'phone', n:6, value:null}}), newer);
+});

@@ -19,7 +19,7 @@ function prismHabit(h) {
     ${measured ? '<div class="pr-step">' + changeButton(true) + changeButton(false) + '</div>' : ''}</article>`;
 }
 
-function prismDiary(list, ch) {
+function prismDiary(list) {
   const grid = localStorage.getItem('monk.prismLayout') === 'grid';
   const current = selected === today;
   const hour = new Date().getHours();
@@ -28,9 +28,8 @@ function prismDiary(list, ch) {
   return `<section class="pr-diary">
     <header class="pr-head"><div><small>${current ? greeting : shortDate(selected)}</small><h1 tabindex="-1">Meu diário</h1></div>
     <div class="pr-views">${viewButton('list','Lista','habits',!grid)}${viewButton('grid','Grade','widget',grid)}<button type="button" data-act="toggleCalendar" aria-label="Calendário" title="Calendário" aria-expanded="${calendarOpen}">${icon('calendar')}</button></div></header>
-    <div class="pr-chips">${btn('focus','Desafio','secondary','crown')}${Retiro.routine(data,today).length ? btn('routine','Rotina','secondary','journal') : ''}${current && list.length ? btn('voice','Falar','secondary','mic') : ''}${!current ? btn('day:'+today,'Hoje','secondary','calendar') : ''}</div>
+    <div class="pr-chips">${Retiro.routine(data,today).length ? btn('routine','Rotina','secondary','journal') : ''}${current && list.length ? btn('voice','Falar','secondary','mic') : ''}${!current ? btn('day:'+today,'Hoje','secondary','calendar') : ''}</div>
     ${calendarOpen ? week() : ''}
-    ${ch.active && current ? MonkChallenge.render(data,today,{style:'prism',calendarOpen}) : ''}
     <div class="pr-agenda"><h2>${current ? 'Hábitos de hoje' : fmt(selected,{weekday:'long',day:'numeric',month:'short'})}</h2>
     <span>${list.filter(h=>h.total>=h.goal).length}/${list.length}</span>${current ? iconBtn('pick','Adicionar hábito','plus') : ''}</div>
     ${list.length ? '<div class="pr-list' + (grid ? ' is-grid' : '') + '">' + list.map(prismHabit).join('') + '</div>' : '<p class="empty">' + (Retiro.routine(data,selected).length ? 'Dia de descanso programado.' : 'Nenhum hábito para este dia.') + '</p>'}

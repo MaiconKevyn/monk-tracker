@@ -31,7 +31,13 @@ const nav = [
 
 const newId = () => crypto.randomUUID();
 const device = localStorage.retiroDevice || (localStorage.retiroDevice = newId());
-let data = merge(JSON.parse(localStorage.retiroData || '{}'));
+function readDiary() {
+  const saved = JSON.parse(localStorage.retiroData || '{}');
+  const diary = merge(saved);
+  if (Object.hasOwn(saved, 'focus')) localStorage.setItem('retiroData', JSON.stringify(diary));
+  return diary;
+}
+let data = readDiary();
 let pair = JSON.parse(localStorage.retiroPair || 'null');
 let today = day(), selected = today, tab = 'diary', timer, syncJob, androidCallback;
 const savedStatsTab = localStorage.getItem('monk.statsTab');
@@ -154,8 +160,6 @@ function write(key, value) {
   const beforeList = ['log', 'voice'].includes(kind) ? habits(data, date) : [];
   const habit = beforeList.find(h => h.id === habitId) || null;
   const wasAllDone = beforeList.length > 0 && beforeList.every(h => h.total >= h.goal);
-  const beforeChallenge = ['log', 'voice'].includes(kind) && date === today ? Retiro.challengeProgress(data, today) : null;
-
   let storedValue = value;
   if (habit && kind === 'log') {
     const seen = editingSeen ?? Retiro.contributions(data, id, date, habit.unit);
@@ -170,29 +174,13 @@ function write(key, value) {
     const afterList = habits(data, date);
     const updated = afterList.find(h => h.id === habitId);
     const nowAllDone = afterList.length > 0 && afterList.every(h => h.total >= h.goal);
-    const afterChallenge = beforeChallenge?.active ? Retiro.challengeProgress(data, today) : null;
-    const ignitedToday = Boolean(beforeChallenge?.active && !beforeChallenge.todayDone && afterChallenge?.todayDone && !afterChallenge.broken);
     const target = $('#voice-dialog').open ? $('#voice-status') : $('[data-habit="' + habitId + '"] .symbol');
     const effectKind = habitEffectKind(habit);
 
     if (habit.total < habit.goal && updated && updated.total >= habit.goal) {
-      const completedAll = (nowAllDone && !wasAllDone) || ignitedToday;
+      const completedAll = nowAllDone && !wasAllDone;
       MonkFeedback.complete(target, {habitKind: effectKind, allDone: completedAll});
-      if (ignitedToday) {
-        MonkFeedback.ignite?.($('.ch-flame-head') || $('.challenge-card'), {
-          conquered: afterChallenge.phase === 'conquered',
-          level: afterChallenge.flameLevel
-        });
-      }
-      if (kind === 'log') {
-        if (ignitedToday && afterChallenge.phase === 'conquered') {
-          toast('🏆 Fronteira Conquistada! Todos os ' + afterChallenge.totalDays + ' dias concluídos!');
-        } else if (ignitedToday) {
-          toast('🔥 Dia ' + afterChallenge.currentDay + ' aceso! Chama: ' + afterChallenge.flameLabel);
-        } else {
-          toast(completedAll ? 'Rotina do dia 100% concluída!' : 'Meta atingida · ' + habit.name);
-        }
-      }
+      if (kind === 'log') toast(completedAll ? 'Rotina do dia 100% concluída!' : 'Meta atingida · ' + habit.name);
     } else if (updated && updated.total > habit.total) {
       MonkFeedback.progress?.(target, {habitKind: effectKind});
     }
@@ -222,7 +210,7 @@ function optionCard(action, label, glyph, description = '') {
     ${description ? '<small>' + esc(description) + '</small>' : ''}</span>${icon('right')}</button>`;
 }
 
-function dailyCard(h, pactMeta = null, isMonk = false) {
+function dailyCard(h, isMonk) {
   const mode = Retiro.entryMode(h);
   const dose = mode === 'dose';
   const done = h.total >= h.goal;
@@ -230,9 +218,6 @@ function dailyCard(h, pactMeta = null, isMonk = false) {
   const total = number(h.total) + ' de ' + number(h.goal) + ' ' + esc(h.unit);
   const target = mode === 'dose' || mode === 'count' ? total : detail(h);
   const amount = '+' + number(h.doseMl ?? 500) + ' ml';
-  const inPact = !pactMeta || !pactMeta.pactSet || pactMeta.pactSet.has(h.id);
-  const isSpotlight = Boolean(pactMeta?.spotlightLast && inPact && !done);
-  const cue = isSpotlight ? `<em class="daily-flame-cue"> · Falta este para acender o Dia ${pactMeta.currentDay}!</em>` : '';
   if (isMonk) {
     const compactProgress = (mode === 'dose' || mode === 'count')
       ? `${number(h.total)} / ${number(h.goal)} ${esc(h.unit)}`
@@ -249,11 +234,11 @@ function dailyCard(h, pactMeta = null, isMonk = false) {
       ${rightControl}</button>`;
   }
   return `<button type="button" class="daily-card" data-cat="${glyph}" data-habit="${h.id}"
-    data-act="${dose ? 'dose' : 'toggle'}:${h.id}" ${dose ? '' : 'aria-pressed="' + done + '"'} data-done="${done}"${isSpotlight ? ' data-spotlight="last"' : ''}>
+    data-act="${dose ? 'dose' : 'toggle'}:${h.id}" ${dose ? '' : 'aria-pressed="' + done + '"'} data-done="${done}">
     <span class="daily-check" aria-hidden="true">${done ? icon('check') : ''}</span>
     <span class="daily-tile"><span class="daily-copy"><strong>${esc(h.name)}</strong>
-      <small>${target}${dose ? ' · ' + amount : ''}${cue}</small></span>
-      <span class="daily-symbol symbol" aria-hidden="true">${isSpotlight ? icon('flame') : icon(glyph)}</span></span></button>`;
+      <small>${target}${dose ? ' · ' + amount : ''}</small></span>
+      <span class="daily-symbol symbol" aria-hidden="true">${icon(glyph)}</span></span></button>`;
 }
 
 // Parse smart 1-line quick-add input like "Ler 15 páginas", "Beber água", "Caminhar 30 min", "Meditar"
@@ -343,12 +328,7 @@ function addHabitDialog() {
 }
 
 function settingsScreen() {
-  const ch = Retiro.challengeProgress(data, today);
-  const focusDesc = ch.active
-    ? `${ch.name} · ${ch.phase === 'conquered' ? 'Conquistado!' : ch.broken ? 'Chama apagada' : `Dia ${ch.currentDay}/${ch.totalDays} (${ch.percent}%)`}`
-    : 'Definir linha do tempo e pacto de foco';
   return header('Ajustes') + '<div class="diary-settings">' + optionCard('appearance', 'Aparência', 'sun') +
-    optionCard('focus', 'Desafio Modo Monge', 'flame', focusDesc) +
     optionCard('pairing', isMac ? 'Sincronizar com o Android' : 'Sincronizar com o Mac', 'sync') + '</div>';
 }
 
@@ -371,20 +351,11 @@ function correctable(h) {
 function diary() {
   const list = habits(data, selected);
   const current = selected === today;
-  const ch = Retiro.challengeProgress(data, today);
-  if (document.documentElement.dataset.style === 'prism') return prismDiary(list, ch);
-  if (document.documentElement.dataset.style === 'glass') return glassDiary(list, ch);
-  const hasChallenge = ch.active;
-  const pactSet = hasChallenge && ch.pactIds?.length ? new Set(ch.pactIds) : null;
-  const pactActiveOnSelected = pactSet ? list.some(h => pactSet.has(h.id)) : false;
-  const pactMeta = hasChallenge && current && !ch.broken ? {
-    pactSet: pactActiveOnSelected ? pactSet : null,
-    spotlightLast: ch.todayRemainingHabits === 1,
-    currentDay: ch.currentDay || 1
-  } : null;
+  if (document.documentElement.dataset.style === 'prism') return prismDiary(list);
+  if (document.documentElement.dataset.style === 'glass') return glassDiary(list);
   const isMonk = document.documentElement.dataset.style === 'monk';
   const finished = list.filter(h => h.total >= h.goal).length;
-  const heading = current ? (hasChallenge ? 'Missões de hoje' : 'Hábitos de hoje') : 'Hábitos de ' + fmt(selected, {day:'numeric', month:'short'});
+  const heading = current ? 'Hábitos de hoje' : 'Hábitos de ' + fmt(selected, {day:'numeric', month:'short'});
   const shortcut = current
     ? (list.length ? (isMonk ? `<button type="button" class="monk-voice-pill" data-act="voice" aria-label="Falar hábito">${icon('mic')}<span>Falar hábito</span></button>` : iconBtn('voice', 'Registrar por voz', 'mic')) : '')
     : btn('day:' + today, 'Voltar para hoje', 'secondary diary-today-btn');
@@ -392,22 +363,15 @@ function diary() {
   const monkFooterAdd = isMonk && current && list.length ? btn('pick', 'Adicionar hábito', 'text-button', 'plus') : '';
   const editRoutineButton = current && Retiro.routine(data, today).length ? btn('routine', 'Editar rotina', 'text-button', 'pen') : '';
   const totals = list.some(correctable) ? btn('totals', 'Corrigir total', 'text-button', 'pen') : '';
-  const cards = list.length ? '<div class="daily-cards">' + list.map(h => dailyCard(h, pactMeta, isMonk)).join('') + '</div>'
-    : '<div class="stats-empty"><p>' + (current ? (Retiro.routine(data, today).length ? 'Dia de descanso programado.' : 'Qual missão você quer colocar no seu pacto?') : 'Nenhum hábito neste dia.') + '</p>' +
+  const cards = list.length ? '<div class="daily-cards">' + list.map(h => dailyCard(h, isMonk)).join('') + '</div>'
+    : '<div class="stats-empty"><p>' + (current ? (Retiro.routine(data, today).length ? 'Dia de descanso programado.' : 'Qual hábito você quer acompanhar?') : 'Nenhum hábito neste dia.') + '</p>' +
       (current ? btn('pick', 'Adicionar hábito', 'primary', 'plus') : '') + '</div>';
-  const showCalendar = !hasChallenge || calendarOpen || !current;
-  const challengeSection = window.MonkChallenge
-    ? MonkChallenge.render(data, today, {selected, calendarOpen: showCalendar})
-    : '';
-  const topBlock = hasChallenge
-    ? `${challengeSection}${showCalendar ? '<div class="calendar-drawer">' + week() + '</div>' : ''}`
-    : `${week()}${challengeSection}`;
-  const countPair = hasChallenge && current ? `${ch.todayDoneCount}/${ch.todayTotalCount}` : `${finished}/${list.length}`;
+  const countPair = `${finished}/${list.length}`;
   const countLabel = `(${countPair})`;
   const agendaHead = isMonk
     ? `<div class="agenda-head monk-agenda-head"><h2>${heading}${list.length ? ` <span class="monk-count">(${countPair})</span>` : ''}</h2><div class="agenda-actions">${shortcut}</div></div>`
     : `<div class="agenda-head"><h2>${heading}</h2>${list.length ? '<small aria-label="Hábitos concluídos">' + countLabel + '</small>' : ''}<div class="agenda-actions">${shortcut}${current && list.length ? add : ''}</div></div>`;
-  return `<div class="daily-view${hasChallenge ? ' has-challenge' : ''}${isMonk ? ' is-monk-ui' : ''}">${topBlock}<section class="daily-agenda">${agendaHead}${cards}
+  return `<div class="daily-view${isMonk ? ' is-monk-ui' : ''}">${week()}<section class="daily-agenda">${agendaHead}${cards}
     <div class="daily-footer">${monkFooterAdd}${editRoutineButton}${totals}</div></section></div>`;
 }
 
@@ -651,98 +615,6 @@ function typeFields(suggestDefaults = true) {
   });
 }
 
-function spanBetween(start, end) {
-  if (!start || !end || end < start) return 0;
-  return Math.round((Date.parse(end + 'T12:00:00') - Date.parse(start + 'T12:00:00')) / 86400000) + 1;
-}
-
-function updateFocusPreview(form) {
-  if (!form) return;
-  const s = form.elements.start.value;
-  const e = form.elements.end.value;
-  const span = spanBetween(s, e);
-  const preview = form.querySelector('#pact-timeline-preview');
-  if (preview) {
-    preview.innerHTML = span > 0
-      ? `${icon('calendar')}<span>Linha do tempo: <strong>${esc(shortDate(s))} → ${esc(shortDate(e))}</strong> (${span} ${span === 1 ? 'dia' : 'dias seguidos'})</span>`
-      : '<span>Escolha uma data final igual ou posterior ao início.</span>';
-  }
-  form.querySelectorAll('[data-challenge-days]').forEach(btnEl => {
-    btnEl.setAttribute('aria-pressed', String(Number(btnEl.dataset.challengeDays) === span));
-  });
-  const submitBtn = form.querySelector('#pact-submit');
-  if (submitBtn && !submitBtn.dataset.editing && span > 0) {
-    submitBtn.innerHTML = `${icon('flame')} Iniciar Desafio de ${span} ${span === 1 ? 'Dia' : 'Dias'}`;
-  }
-}
-
-function focusModal(initialDays = null) {
-  const f = data.focus?.value;
-  const defaultSpan = initialDays || (f ? spanBetween(f.start, f.end) : 10) || 10;
-  const startVal = initialDays ? today : (f?.start || today);
-  const endVal = initialDays ? offset(today, Math.max(0, initialDays - 1)) : (f?.end || offset(startVal, Math.max(0, defaultSpan - 1)));
-  const currentRule = f?.rule === 'strict' ? 'strict' : (f ? 'traverse' : 'strict');
-  const defaultName = initialDays ? `${initialDays} Dias Modo Monge` : (f?.name || '10 Dias Modo Monge');
-
-  const durationChips = (window.MonkChallenge?.PRESETS || [
-    {days: 7, name: '7 Dias Modo Monge', tag: 'Semana'},
-    {days: 10, name: '10 Dias Modo Monge', tag: 'Fronteira'},
-    {days: 14, name: '14 Dias Modo Monge', tag: 'Quinzena'},
-    {days: 21, name: '21 Dias Modo Monge', tag: 'Hábito'},
-    {days: 30, name: '30 Dias Modo Monge', tag: 'Imersão'}
-  ]).map(p => `<button type="button" class="chip pact-dur-chip" data-challenge-days="${p.days}" data-challenge-name="${esc(p.name)}" aria-pressed="${p.days === defaultSpan}">${p.days} dias</button>`).join('');
-
-  const activeHabits = Retiro.routine(data, today);
-  const selectedHabitSet = f?.habits?.length ? new Set(f.habits) : null;
-  let pactListHtml;
-  if (activeHabits.length) {
-    pactListHtml = '<div class="pact-habits">' + activeHabits.map(h => {
-      const checked = !selectedHabitSet || selectedHabitSet.has(h.id);
-      return `<label class="pact-habit-item"><input type="checkbox" name="pactHabit" value="${esc(h.id)}"${checked ? ' checked' : ''}>
-        <span class="pact-habit-glyph">${icon(symbol(h))}</span>
-        <span class="pact-habit-copy"><strong>${esc(h.name)}</strong><small>${detail(h)}</small></span></label>`;
-    }).join('') + '</div>';
-  } else {
-    const starterIds = ['agua', 'leitura', 'meditar', 'academia', 'dieta'];
-    const defaultChecked = new Set(['agua', 'leitura', 'meditar']);
-    pactListHtml = '<p class="sub pact-starter-hint">Escolha as missões diárias para iniciar seu pacto:</p><div class="pact-habits">' +
-      presets.filter(p => starterIds.includes(p[0])).map(([id, pName, type, goal, unit, glyph]) => {
-        const desc = type === 'avoid' ? 'Evitar durante o dia' : type === 'check' ? 'Uma vez ao dia' : `${goal} ${unit} por dia`;
-        return `<label class="pact-habit-item"><input type="checkbox" name="starterHabit" value="${esc(id)}"${defaultChecked.has(id) ? ' checked' : ''}>
-          <span class="pact-habit-glyph">${icon(glyph)}</span>
-          <span class="pact-habit-copy"><strong>${esc(pName)}</strong><small>${esc(desc)}</small></span></label>`;
-      }).join('') + '</div>';
-  }
-
-  const ruleCards = `<div class="pact-rules" role="group" aria-label="Regra de falha do desafio">
-    <input type="hidden" name="rule" value="${currentRule}">
-    <button type="button" class="type-card pact-rule-card" data-pick-rule="strict" aria-pressed="${currentRule === 'strict'}">
-      ${icon('shield')}<span><strong>Modo Raiz</strong><small>Falhou 1 dia, a chama apaga e recomeça do Dia 1</small></span>
-    </button>
-    <button type="button" class="type-card pact-rule-card" data-pick-rule="traverse" aria-pressed="${currentRule === 'traverse'}">
-      ${icon('compass')}<span><strong>Modo Travessia</strong><small>Se falhar, a chama pausa e avança nos dias 100%</small></span>
-    </button>
-  </div>`;
-
-  const secondaryActions = f && !initialDays
-    ? `<div class="pact-secondary-actions">${btn('restartChallenge', 'Recomeçar do Dia 1', 'secondary', 'refresh')}${btn('endChallenge', 'Encerrar desafio', 'text-button')}</div>`
-    : '';
-
-  modal(f && !initialDays ? 'Configurar Desafio Monge' : 'Novo Desafio Monge', 'focus-form',
-    '<p class="sub pact-lead">Defina sua fronteira e mantenha foco total todos os dias até o marco final.</p>' +
-    '<label>Missão<input name="name" maxlength="80" required autofocus value="' + esc(defaultName) + '" placeholder="Ex.: 10 Dias Modo Monge"></label>' +
-    '<div><span class="field-label">Linha do tempo</span><div class="challenge-presets">' + durationChips + '</div></div>' +
-    '<div id="pact-timeline-preview" class="pact-timeline-preview"></div>' +
-    '<details class="pact-custom-dates"><summary>Ajustar datas manualmente</summary><div class="goal-row"><label>Início<input type="date" name="start" required value="' + startVal + '"></label>' +
-    '<label>Fronteira final<input type="date" name="end" required value="' + endVal + '"></label></div></details>' +
-    '<div><span class="field-label">Regra do desafio</span>' + ruleCards + '</div>' +
-    '<div><span class="field-label">Hábitos do Pacto (todos obrigatórios por dia)</span>' + pactListHtml + '</div>' +
-    `<button id="pact-submit" class="primary pact-submit-btn" type="submit"${f && !initialDays ? ' data-editing="1"' : ''}>${icon('flame')} ${f && !initialDays ? 'Salvar Desafio' : `Iniciar Desafio de ${defaultSpan} Dias`}</button>` +
-    secondaryActions
-  );
-  updateFocusPreview($('#focus-form'));
-}
-
 function openTotal(current) {
   const id = current.id;
   editingId = id;
@@ -788,31 +660,6 @@ document.addEventListener('click', e => {
       const [g, u] = goalPreset.dataset.goalPreset.split('|');
       form.elements.goal.value = g;
       form.elements.unit.value = u;
-    }
-    return;
-  }
-
-  const pickRule = e.target.closest('[data-pick-rule]');
-  if (pickRule) {
-    const form = $('#focus-form');
-    if (form) {
-      form.elements.rule.value = pickRule.dataset.pickRule;
-      form.querySelectorAll('[data-pick-rule]').forEach(b => b.setAttribute('aria-pressed', String(b === pickRule)));
-    }
-    return;
-  }
-
-  const challengePreset = e.target.closest('[data-challenge-days]');
-  if (challengePreset) {
-    const form = $('#focus-form');
-    if (form) {
-      const daysCount = Number(challengePreset.dataset.challengeDays);
-      const startDate = form.elements.start.value || today;
-      form.elements.end.value = offset(startDate, Math.max(0, daysCount - 1));
-      if (!form.elements.name.value || /modo monge/i.test(form.elements.name.value)) {
-        form.elements.name.value = challengePreset.dataset.challengeName || (daysCount + ' Dias Modo Monge');
-      }
-      updateFocusPreview(form);
     }
     return;
   }
@@ -901,7 +748,6 @@ document.addEventListener('click', e => {
   if (action === 'new') edit();
   if (action === 'edit') edit(Retiro.routine(data, today).find(h => h.id === id));
   if (action === 'close') dialog.close();
-  if (action === 'focus') focusModal();
   if (action === 'toggleCalendar') {
     if (selected !== today) {
       selected = today;
@@ -910,32 +756,6 @@ document.addEventListener('click', e => {
       calendarOpen = !calendarOpen;
     }
     render();
-  }
-  if (action === 'startChallenge') {
-    const daysCount = Math.max(1, Number(id) || 10);
-    focusModal(daysCount);
-  }
-  if (action === 'restartChallenge') {
-    const prev = data.focus?.value;
-    const span = prev ? Math.max(1, spanBetween(prev.start, prev.end)) : 10;
-    const nextFocus = {
-      name: prev?.name || (span + ' Dias Modo Monge'),
-      start: today,
-      end: offset(today, span - 1),
-      rule: prev?.rule === 'strict' ? 'strict' : 'traverse'
-    };
-    if (Array.isArray(prev?.habits) && prev.habits.length) nextFocus.habits = prev.habits;
-    selected = today;
-    calendarOpen = false;
-    if (dialog.open) dialog.close();
-    write('focus', nextFocus);
-    MonkFeedback.ignite?.($('.challenge-card'));
-    toast('🔥 Desafio reacendido do Dia 1!');
-  }
-  if (action === 'endChallenge') {
-    if (dialog.open) dialog.close();
-    write('focus', null);
-    toast('Desafio encerrado. Seus registros continuam no diário.');
   }
   if (action === 'preset') {
     const [, name, type, goal, unit, glyph, mode, doseMl] = presets.find(p => p[0] === id);
@@ -970,9 +790,6 @@ document.addEventListener('change', e => {
     typeFields();
     if (e.target.value === 'dose') $('#habit-form [data-pick-icon="water"]')?.click();
     if (e.target.value === 'avoid') $('#habit-form [data-pick-icon="pause"]')?.click();
-  }
-  if (e.target.matches('#focus-form input[name="start"], #focus-form input[name="end"]')) {
-    updateFocusPreview($('#focus-form'));
   }
   if (e.target.id === 'history-date' && e.target.value && e.target.value <= today) { selected = e.target.value; if ($('#phone-calendar') && dialog.open) dialog.close(); render(); }
 });
@@ -1028,56 +845,6 @@ document.addEventListener('submit', async e => {
   }
 
   if (v.name !== undefined && !v.name.trim()) { fieldError(f.elements.name, 'Escreva um nome.'); return; }
-  if (f.id === 'focus-form') {
-    if (v.end < v.start) { fieldError(f.elements.end, 'Escolha um fim igual ou posterior ao início.'); return; }
-    const span = spanBetween(v.start, v.end);
-    if (span < 1 || span > 366) { fieldError(f.elements.end, 'Escolha uma duração de até 366 dias.'); return; }
-
-    const formData = new FormData(f);
-    const starterChecked = formData.getAll('starterHabit').map(String);
-    const pactChecked = formData.getAll('pactHabit').map(String);
-    const activeHabits = Retiro.routine(data, today);
-
-    if (activeHabits.length > 0 && pactChecked.length === 0) {
-      const firstBox = f.querySelector('input[name="pactHabit"]');
-      if (firstBox) fieldError(firstBox, 'Selecione ao menos 1 hábito para o pacto.');
-      return;
-    }
-
-    let nextData = data;
-    if (!activeHabits.length && starterChecked.length) {
-      for (const sid of starterChecked) {
-        const found = presets.find(p => p[0] === sid);
-        if (!found) continue;
-        const [, pName, type, goal, unit, glyph, mode, doseMl] = found;
-        const record = {name: pName, type, goal, unit, icon: glyph};
-        if (['target', 'dose', 'count'].includes(mode)) record.mode = mode;
-        if (doseMl) record.doseMl = doseMl;
-        nextData = change(nextData, device, 'habit/' + sid + '/' + today, record);
-      }
-    }
-
-    const focusRecord = {
-      name: v.name.trim(),
-      start: v.start,
-      end: v.end,
-      rule: v.rule === 'strict' ? 'strict' : 'traverse'
-    };
-    if (activeHabits.length > 0 && pactChecked.length < activeHabits.length) {
-      focusRecord.habits = pactChecked;
-    }
-    nextData = change(nextData, device, 'focus', focusRecord);
-    selected = today;
-    calendarOpen = false;
-    store(nextData);
-    dialog.close();
-    if (tab !== 'diary') tab = 'diary';
-    render();
-    void sync();
-    MonkFeedback.ignite?.($('.challenge-card'));
-    toast('🔥 Desafio em andamento · ' + focusRecord.name);
-    return;
-  }
   if (f.id === 'habit-form') {
     const measured = ['target', 'count', 'dose'].includes(v.type);
     if (measured && !v.unit.trim()) { fieldError(f.elements.unit, 'Informe a unidade da meta.'); return; }
