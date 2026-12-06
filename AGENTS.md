@@ -1,4 +1,12 @@
-# Releasing Monk Habit Tracker
+# Monk Habit Tracker
+
+## Features across themes
+
+Every new feature must be available in every theme on both Android and macOS. Themes control visual presentation only. Keep feature logic, data, settings, and actions in shared code so switching themes preserves access, behavior, and user choices.
+
+Before releasing a feature, verify that users can reach and complete its main workflow in every theme, in both light and dark modes, on Android and macOS.
+
+## Releases
 
 Whenever you finish a change in this repository, publish an update for every supported platform. Android and macOS (Apple Silicon) currently ship together, even when a change affects only one of them.
 
