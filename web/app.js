@@ -186,11 +186,6 @@ function spaceGreeting() {
   const {name, mantra} = currentSpace();
   return {greeting, fullGreeting: name ? `${greeting}, ${name}` : greeting, name, mantra};
 }
-function spaceBanner() {
-  const {fullGreeting, name, mantra} = spaceGreeting();
-  if (!name && !mantra) return '';
-  return `<div class="space-banner"><strong>${esc(fullGreeting)}</strong>${mantra ? `<p>${esc(mantra)}</p>` : ''}</div>`;
-}
 function diaryLayout() {
   return window.getMonkLayout ? window.getMonkLayout() : (localStorage.getItem('monk.layout') || 'list');
 }
@@ -374,7 +369,7 @@ function importWidgetTaps(refreshSnapshot) {
 function habitColorHex(h) {
   const color = h?.appearance?.color;
   if (!Object.hasOwn(Retiro.habitColors, color)) return '';
-  const dark = document.documentElement.dataset.theme === 'dark' || document.documentElement.dataset.style === 'monk';
+  const dark = document.documentElement.dataset.theme === 'dark';
   return getComputedStyle(document.documentElement).getPropertyValue('--habit-' + color + (dark ? '-dark' : '-light')).trim();
 }
 
@@ -435,38 +430,6 @@ function optionCard(action, label, glyph, description = '', habit) {
   return `<button type="button" class="option-card" data-act="${esc(action)}" ${appearanceAttributes(habit, glyph)}>
     <span class="option-symbol">${habit ? habitGlyph(habit) : icon(glyph)}</span><span><strong>${esc(label)}</strong>
     ${description ? '<small>' + esc(description) + '</small>' : ''}</span>${icon('right')}</button>`;
-}
-
-function dailyCard(h, isMonk) {
-  const mode = Retiro.entryMode(h);
-  const dose = mode === 'dose';
-  const done = h.total >= h.goal;
-  const glyph = symbol(h);
-  const markHtml = habitGlyph(h);
-  const total = number(h.total) + ' de ' + number(h.goal) + ' ' + esc(h.unit);
-  const target = mode === 'dose' || mode === 'count' ? total : detail(h);
-  const amount = '+' + number(h.doseMl ?? 500) + ' ml';
-  if (isMonk) {
-    const compactProgress = h.trackingOnly ? detail(h) : (mode === 'dose' || mode === 'count')
-      ? `${number(h.total)} / ${number(h.goal)} ${esc(h.unit)}`
-      : (mode === 'target' ? `${number(h.goal)} ${esc(h.unit)}` : (h.type === 'avoid' ? 'Evitar hoje' : 'Hoje'));
-    const rightControl = done
-      ? `<span class="monk-check-badge is-done" aria-hidden="true">${icon('check')}</span>`
-      : dose
-        ? `<span class="monk-dose-pill" aria-hidden="true">${amount}</span>`
-        : `<span class="monk-check-badge" aria-hidden="true"></span>`;
-    return `<button type="button" class="daily-card monk-card" ${appearanceAttributes(h, glyph)} data-habit="${h.id}"
-      data-act="${dose ? 'dose' : 'toggle'}:${h.id}" ${dose ? '' : 'aria-pressed="' + done + '"'} data-done="${done}">
-      <span class="monk-icon symbol" data-reorder-handle title="Arraste para reordenar ou segure e arraste à direita para editar" aria-hidden="true">${markHtml}</span>
-      <span class="monk-copy"><strong>${esc(h.name)}</strong><span class="monk-meta">${done && !h.trackingOnly ? '<span class="monk-done-txt"> · ✓ Feito</span>' : `<span class="monk-pending-txt"> · ${compactProgress}</span>`}</span></span>
-      ${rightControl}</button>`;
-  }
-  return `<button type="button" class="daily-card" ${appearanceAttributes(h, glyph)} data-habit="${h.id}"
-    data-act="${dose ? 'dose' : 'toggle'}:${h.id}" ${dose ? '' : 'aria-pressed="' + done + '"'} data-done="${done}">
-    <span class="daily-check" aria-hidden="true">${done ? icon('check') : ''}</span>
-    <span class="daily-tile"><span class="daily-copy"><strong>${esc(h.name)}</strong>
-      <small>${target}${dose ? ' · ' + amount : ''}</small></span>
-      <span class="daily-symbol symbol" data-reorder-handle title="Arraste para reordenar ou segure e arraste à direita para editar" aria-hidden="true">${markHtml}</span></span></button>`;
 }
 
 // Parse smart 1-line quick-add input like "Ler 15 páginas", "Beber água", "Caminhar 30 min", "Meditar"
@@ -655,32 +618,9 @@ function correctable(h) {
 
 function diary() {
   const list = habits(data, selected);
-  const current = selected === today;
-  if (document.documentElement.dataset.style === 'prism') return prismDiary(list);
   if (document.documentElement.dataset.style === 'glass') return glassDiary(list);
   if (document.documentElement.dataset.style === 'studio') return studioDiary(list);
-  const isMonk = document.documentElement.dataset.style === 'monk';
-  const layout = diaryLayout();
-  const goals = Retiro.goalProgress(list);
-  const heading = current ? 'Hábitos de hoje' : 'Hábitos de ' + fmt(selected, {day:'numeric', month:'short'});
-  const shortcut = current && list.length
-    ? (isMonk ? `<button type="button" class="monk-voice-pill" data-act="voice" aria-label="Falar hábito">${icon('mic')}<span>Falar hábito</span></button>` : iconBtn('voice', 'Registrar por voz', 'mic'))
-    : '';
-  const add = btn('pick', 'Adicionar', 'secondary diary-add', 'plus', 'Adicionar hábito');
-  const monkFooterAdd = isMonk && current && list.length ? btn('pick', 'Adicionar hábito', 'text-button', 'plus') : '';
-  const editRoutineButton = current && Retiro.routine(data, today).length ? btn('routine', 'Editar rotina', 'text-button', 'pen') : '';
-  const totals = list.some(correctable) ? btn('totals', 'Corrigir total', 'text-button', 'pen') : '';
-  const viewSwitch = list.length ? `<div class="diary-views" role="group" aria-label="Modo de visualização">${layoutButtons('diaryLayout', layout)}</div>` : '';
-  const cards = list.length ? renderHabitCollection(list, h => dailyCard(h, isMonk), 'daily-cards', layout)
-    : '<div class="stats-empty"><p>' + (current ? (Retiro.routine(data, today).length ? 'Dia de descanso programado.' : 'Qual hábito você quer acompanhar?') : 'Nenhum hábito neste dia.') + '</p>' +
-      (current ? btn('pick', 'Adicionar hábito', 'primary', 'plus') : '') + '</div>';
-  const countPair = `${goals.done}/${goals.total}`;
-  const countLabel = `(${countPair})`;
-  const agendaHead = isMonk
-    ? `<div class="agenda-head monk-agenda-head"><h2>${heading}${goals.total ? ` <span class="monk-count">(${countPair})</span>` : ''}</h2><div class="agenda-actions">${viewSwitch}${shortcut}</div></div>`
-    : `<div class="agenda-head"><h2>${heading}</h2>${goals.total ? '<small aria-label="Hábitos concluídos">' + countLabel + '</small>' : ''}<div class="agenda-actions">${viewSwitch}${shortcut}${current && list.length ? add : ''}</div></div>`;
-  return `<div class="daily-view${isMonk ? ' is-monk-ui' : ''}">${week()}${current ? spaceBanner() : ''}<section class="daily-agenda">${agendaHead}${periodFilterBar(list)}${cards}
-    <div class="daily-footer">${monkFooterAdd}${editRoutineButton}${totals}</div></section></div>`;
+  return prismDiary(list);
 }
 
 const historyLabels = {
@@ -827,12 +767,9 @@ function historyScreen() {
   else {
     const period = Retiro.historyPeriod(historyDate, 'week', weekStartDay());
     const style = document.documentElement.dataset.style;
-    if (style === 'prism') content = prismWeek(period, switcher, expandedWeekHabit);
-    else if (style === 'glass') content = glassWeek(period, switcher, expandedWeekHabit, comparingWeeks);
+    if (style === 'glass') content = glassWeek(period, switcher, expandedWeekHabit, comparingWeeks);
     else if (style === 'studio') content = studioWeek(period, switcher, expandedWeekHabit, comparingWeeks);
-    else if (style === 'orbit') content = orbitWeekScreen(period, switcher, expandedWeekHabit, comparingWeeks);
-    else if (['pixel', 'monk'].includes(style)) content = monkWeekScreen(period, switcher, expandedWeekHabit);
-    else content = periodControl(period, shortDate(period.start) + ' – ' + shortDate(period.end) + ' · ' + period.end.slice(0,4)) + historyCards(period,'week');
+    else content = prismWeek(period, switcher, expandedWeekHabit);
   }
   return header('Estatísticas') + `<section class="history-view stats-view"><div class="history-mode" role="group" aria-label="Período das estatísticas">${switcher}</div>${content}</section>`;
 }

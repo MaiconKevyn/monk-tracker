@@ -154,8 +154,7 @@
   --gl-glow: color-mix(in srgb, var(--custom-accent-l) 26%, transparent);
   --st-primary-bg: linear-gradient(135deg, var(--custom-accent-l) 0%, color-mix(in srgb, var(--custom-accent-l) 72%, #8b6ef6) 100%);
 }
-:root[data-style][data-theme="dark"][data-accent],
-:root[data-style="monk"][data-accent] {
+:root[data-style][data-theme="dark"][data-accent] {
   --accent: var(--custom-accent-d);
   --gold: var(--custom-accent-d);
   --ring: var(--custom-accent-d);
@@ -168,31 +167,7 @@
   --gl-glow: color-mix(in srgb, var(--custom-accent-d) 28%, transparent);
   --st-primary-bg: linear-gradient(135deg, var(--custom-accent-d) 0%, color-mix(in srgb, var(--custom-accent-d) 70%, #a27cf9) 100%);
 }
-:root[data-style="monk"][data-accent] .monk-voice-pill {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  color: var(--accent);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 24%, transparent);
-}
-:root[data-style="monk"][data-accent] .monk-voice-pill svg,
-:root[data-style="monk"][data-accent] .monk-done-txt {color: var(--accent)}
-:root[data-style="monk"][data-accent] .daily-card.monk-card[data-done="true"] {
-  border-color: var(--accent);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 22%, transparent);
-}
-:root[data-style="monk"][data-accent] .monk-check-badge.is-done {
-  background: var(--accent);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 42%, transparent);
-}
-:root[data-style="pixel"][data-accent] .primary,
-:root[data-style="orbit"][data-accent] .primary,
-:root[data-style="brisa"][data-accent] .primary,
-:root[data-style="kintsugi"][data-accent] .primary {
-  background: var(--accent);
-  color: #fff;
-}
-:root[data-theme="dark"][data-accent] .primary,
-:root[data-style="monk"][data-accent] .primary {
+:root[data-theme="dark"][data-accent] .primary {
   background: var(--accent);
   color: #0b111b;
 }
@@ -275,76 +250,13 @@
 .diary-views button[aria-pressed="true"] {
   background: var(--accent); color: var(--paper);
 }
-:root[data-style="monk"] .diary-views {
-  background: rgba(255,255,255,.06); border-color: rgba(136,164,206,.24);
-}
-:root[data-style="monk"] .diary-views button {color: #9cb0ce}
-:root[data-style="monk"] .diary-views button[aria-pressed="true"] {background: var(--accent); color: #07191f}
-
-/* Grid layout in standard themes (Pixel, Órbita, Brisa, Kintsugi, Modo Monge) */
-.daily-cards.is-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
 @media(min-width:680px) {
-  .daily-cards.is-grid,
   .pr-list.is-grid,
   .gl-list.is-grid,
   .st-list.is-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-.daily-cards.is-grid .daily-card:not(.monk-card) {
-  display: block; position: relative;
-}
-.daily-cards.is-grid .daily-card:not(.monk-card) .daily-check {
-  position: absolute; top: 10px; right: 10px; z-index: 1;
-}
-.daily-cards.is-grid .daily-card:not(.monk-card) .daily-tile {
-  flex-direction: column-reverse; align-items: flex-start; justify-content: space-between;
-  min-height: 104px; padding: 11px 12px; gap: 10px;
-}
-.daily-cards.is-grid .daily-card.monk-card {
-  grid-template-columns: 34px minmax(0, 1fr);
-  grid-template-rows: auto auto;
-  align-items: start;
-  min-height: 104px; padding: 11px 12px; gap: 8px;
-}
-.daily-cards.is-grid .daily-card.monk-card .monk-icon {
-  grid-column: 1; grid-row: 1; width: 34px; height: 34px; min-width: 34px; min-height: 34px;
-}
-.daily-cards.is-grid .daily-card.monk-card .monk-check-badge,
-.daily-cards.is-grid .daily-card.monk-card .monk-dose-pill {
-  grid-column: 2; grid-row: 1; justify-self: end; align-self: center;
-}
-.daily-cards.is-grid .daily-card.monk-card .monk-copy {
-  grid-column: 1 / -1; grid-row: 2; display: grid; gap: 2px;
-}
-
-/* Compact layout across ALL 8 themes */
-.daily-cards.is-compact {gap: 4px}
-.daily-cards.is-compact .daily-card:not(.monk-card) {gap: 6px}
-.daily-cards.is-compact .daily-tile {
-  min-height: 40px; padding: 5px 10px; border-radius: 10px;
-}
-.daily-cards.is-compact .daily-copy {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 8px; width: 100%;
-}
-.daily-cards.is-compact .daily-copy strong {font-size: .88rem}
-.daily-cards.is-compact .daily-copy small {font-size: .74rem; white-space: nowrap}
-.daily-cards.is-compact .daily-symbol {width: 26px; height: 26px; min-width: 26px}
-.daily-cards.is-compact .daily-symbol svg {width: 15px; height: 15px}
-.daily-cards.is-compact .daily-symbol .habit-badge {font-size: .88rem}
-.daily-cards.is-compact .daily-card.monk-card {
-  min-height: 42px; padding: 5px 10px; gap: 8px; border-radius: 11px;
-  grid-template-columns: 28px minmax(0, 1fr) auto;
-}
-.daily-cards.is-compact .monk-icon {width: 28px; height: 28px; min-width: 28px; min-height: 28px}
-.daily-cards.is-compact .monk-icon svg {width: 15px; height: 15px}
-.daily-cards.is-compact .monk-icon .habit-badge {font-size: .88rem}
-.daily-cards.is-compact .monk-copy {font-size: .86rem}
-.daily-cards.is-compact .monk-check-badge {width: 20px; height: 20px}
-
 /* Compact mode in Prisma */
 .pr-list.is-compact {gap: 5px}
 .pr-list.is-compact .pr-habit {border-radius: 12px}

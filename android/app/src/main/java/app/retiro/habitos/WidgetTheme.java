@@ -39,13 +39,18 @@ final class WidgetTheme {
         return c.getSharedPreferences("widget-theme", 0);
     }
 
+    private static String supportedStyle(String style) {
+        return "studio".equals(style) || "glass".equals(style) ? style : "prism";
+    }
+
     static synchronized boolean save(Context c, String style, String mode, boolean dark,
                                   String surface, String accent, String ink) {
+        style = supportedStyle(style);
         SharedPreferences saved = prefs(c);
-        if (style != null && mode != null && accent != null && style.equals(saved.getString("style", "")) && mode.equals(saved.getString("mode", ""))
+        if (mode != null && accent != null && style.equals(saved.getString("style", "")) && mode.equals(saved.getString("mode", ""))
                 && dark == saved.getBoolean("dark", !dark) && accent.equals(saved.getString("accent", ""))) return false;
         saved.edit()
-                .putString("style", style != null ? style : "pixel")
+                .putString("style", style)
                 .putString("mode", mode != null ? mode : "system")
                 .putBoolean("dark", dark)
                 .putString("surface", surface != null ? surface : "")
@@ -67,12 +72,11 @@ final class WidgetTheme {
 
     static WidgetTheme current(Context c) {
         SharedPreferences p = prefs(c);
-        String style = p.getString("style", "pixel");
+        String savedStyle = p.getString("style", "prism");
+        String style = supportedStyle(savedStyle);
         String mode = p.getString("mode", "system");
         boolean dark;
-        if ("monk".equals(style)) {
-            dark = true;
-        } else if ("dark".equals(mode)) {
+        if ("dark".equals(mode)) {
             dark = true;
         } else if ("light".equals(mode)) {
             dark = false;
@@ -82,7 +86,7 @@ final class WidgetTheme {
         WidgetTheme base = palette(style, dark);
         String savedAccent = p.getString("accent", "");
         boolean savedDark = p.getBoolean("dark", dark);
-        if (savedDark == dark && savedAccent.matches("#[0-9a-fA-F]{6}")) {
+        if (style.equals(savedStyle) && savedDark == dark && savedAccent.matches("#[0-9a-fA-F]{6}")) {
             int customAccent = Color.parseColor(savedAccent);
             if (customAccent != base.accent) {
                 return new WidgetTheme(base.style, base.dark, base.bg, base.card, base.cardDone,
@@ -112,7 +116,7 @@ final class WidgetTheme {
                             0xEBEDF4FC, 0xEBFFFFFF, 0xEBE1F0FC, 0xFFDCE8F5,
                             0xFFD3E1EE, 0xFF1D74D8, 0xFFFFFFFF, 0xFF132033, 0xFF4B5F7A);
 
-            case "prism":
+            default:
                 return dark
                         ? new WidgetTheme(style, true,
                             0xFF111116, 0xFF1B1B22, 0xFF28223A, 0xFF292831,
@@ -120,48 +124,6 @@ final class WidgetTheme {
                         : new WidgetTheme(style, false,
                             0xFFF6F5F8, 0xFFFFFFFF, 0xFFEAE3FA, 0xFFEEECF3,
                             0xFFDBD8E1, 0xFF6444BD, 0xFFFFFFFF, 0xFF24222A, 0xFF625F6C);
-
-            case "monk":
-                return new WidgetTheme(style, true,
-                        0xFF080D18, 0xFF111A2C, 0xFF123034, 0xFF17253A,
-                        0xFF21324B, 0xFF56F0C8, 0xFF07191F, 0xFFF2F7FF, 0xFF8D9FB8);
-
-            case "kintsugi":
-                return dark
-                        ? new WidgetTheme(style, true,
-                            0xFF141210, 0xFF1E1B17, 0xFF33291A, 0xFF2A241D,
-                            0xFF3A3229, 0xFFEAB958, 0xFF1C150C, 0xFFF3ECE0, 0xFFB0A595)
-                        : new WidgetTheme(style, false,
-                            0xFFF7F2E8, 0xFFFFFDF8, 0xFFEEE2C8, 0xFFF1E8D6,
-                            0xFFDDD2BF, 0xFF9C6A15, 0xFFFFFBF2, 0xFF231E1A, 0xFF6C6257);
-
-            case "brisa":
-                return dark
-                        ? new WidgetTheme(style, true,
-                            0xFF17211C, 0xFF1F2B24, 0xFF2A3E2F, 0xFF2C3E30,
-                            0xFF37483C, 0xFFB6D5B5, 0xFF1B2E20, 0xFFE8EFE4, 0xFFAFBDAF)
-                        : new WidgetTheme(style, false,
-                            0xFFF7F8F2, 0xFFFFFFFA, 0xFFDFEBDC, 0xFFE9EFE3,
-                            0xFFD7DED1, 0xFF3B664C, 0xFFFCFFF8, 0xFF26392E, 0xFF59665C);
-
-            case "orbit":
-                return dark
-                        ? new WidgetTheme(style, true,
-                            0xFF101B24, 0xFF192B37, 0xFF223C4B, 0xFF23383E,
-                            0xFF304450, 0xFFADDDF4, 0xFF112634, 0xFFE4EEEF, 0xFFA9BCBE)
-                        : new WidgetTheme(style, false,
-                            0xFFF2F5F5, 0xFFFBFCFC, 0xFFDBE9EB, 0xFFE4EEEF,
-                            0xFFCED9DA, 0xFF265E69, 0xFFF1F8F8, 0xFF1E3037, 0xFF51666E);
-
-            case "pixel":
-            default:
-                return dark
-                        ? new WidgetTheme("pixel", true,
-                            0xFF191B2C, 0xFF242639, 0xFF38324C, 0xFF353249,
-                            0xFF454357, 0xFFFFC397, 0xFF241D2E, 0xFFF5ECDC, 0xFFBCB3C5)
-                        : new WidgetTheme("pixel", false,
-                            0xFFF6F1E4, 0xFFFFFCF3, 0xFFFAE8CC, 0xFFE9E3EB,
-                            0xFFCEC3AE, 0xFF8E432A, 0xFFFFFCF3, 0xFF292438, 0xFF675D63);
         }
     }
 

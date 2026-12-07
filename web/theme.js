@@ -5,7 +5,7 @@
   const accentKey = 'monk.accent';
   const layoutKey = 'monk.layout';
   const completedBottomKey = 'monk.completedBottom';
-  const styles = ['pixel', 'orbit', 'brisa', 'kintsugi', 'monk', 'prism', 'glass', 'studio'];
+  const styles = ['prism', 'glass', 'studio'];
   const modes = ['light', 'dark'];
   const accents = ['blue', 'teal', 'green', 'amber', 'orange', 'rose', 'violet', 'red', 'coral', 'gold', 'mint', 'indigo'];
   const layouts = ['list', 'grid', 'compact'];
@@ -66,15 +66,15 @@
 
   function apply() {
     let style = localStorage.getItem(styleKey);
-    if (style === 'aurora') {
-      style = 'monk';
+    if (!styles.includes(style)) {
+      style = 'prism';
       localStorage.setItem(styleKey, style);
     }
     const mode = localStorage.getItem(modeKey);
     const explicit = modes.includes(mode);
     const systemDark = window.AndroidRetiro?.systemDark?.() ?? system.matches;
     const root = document.documentElement;
-    root.dataset.style = styles.includes(style) ? style : 'pixel';
+    root.dataset.style = style;
     root.dataset.theme = explicit ? mode : (systemDark ? 'dark' : 'light');
     root.dataset.effects = localStorage.getItem('monk.effects') === 'off' ? 'off' : 'on';
     root.dataset.layout = getLayout();
@@ -91,11 +91,11 @@
     const ink = computed.getPropertyValue('--ink').trim();
     document.querySelector('meta[name="theme-color"]').content = paper;
     syncAppearanceInputs();
-    const isDarkSurface = root.dataset.theme === 'dark' || root.dataset.style === 'monk';
+    const isDarkSurface = root.dataset.theme === 'dark';
     const selectedMode = explicit ? mode : 'system';
     window.AndroidRetiro?.appearance?.(isDarkSurface, paper);
     window.AndroidRetiro?.widgetTheme?.(root.dataset.style, selectedMode, isDarkSurface, surface, accent, ink);
-    window.MacRetiro?.appearance?.(root.dataset.style === 'monk' ? 'dark' : selectedMode);
+    window.MacRetiro?.appearance?.(selectedMode);
   }
 
   apply();

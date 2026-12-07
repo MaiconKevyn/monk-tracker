@@ -63,39 +63,6 @@ function weekRows(week, expanded, title = 'Hábitos', compact = false) {
     '<p class="mw-empty">Nenhum hábito ativo nesta semana.</p>';
 }
 
-function monkWeekScreen(period, switcher, expanded) {
-  const startDay = typeof weekStartDay === 'function' ? weekStartDay() : 1;
-  const dayNames = typeof orderedWeekdays === 'function' ? orderedWeekdays() : weekdays;
-  const week = Retiro.weekReport(data, period, today, true);
-  const previous = Retiro.weekReport(data, Retiro.historyPeriod(period.previous, 'week', startDay), today);
-  const count = week.perfect.filter(Boolean).length;
-  const perfectText = count === 1 ? '1 dia perfeito' : count + ' dias perfeitos';
-  const pGlyph = typeof perfectDayIcon === 'function' ? perfectDayIcon() : 'flame';
-  const pBadge = `<span class="mw-perfect-icon" data-perfect="${pGlyph}" aria-hidden="true">${icon(pGlyph)}</span>`;
-  const stones = dayNames.map((name, i) => {
-    const lit = week.perfect[i];
-    const label = shortDate(week.dates[i]) + (lit ? ' · Dia perfeito' : '');
-    return `<span class="mw-stone${lit ? ' is-lit' : ''}" aria-label="${label}" title="${label}">${lit ? pBadge : ''}${name}</span>`;
-  }).join('');
-  const priorText = previous.eligible ? previous.done + ' de ' + previous.eligible + ' (' + previous.percent + '%)' : 'Sem registros';
-  return `<section class="mw">
-    ${weekHeader(period)}
-    <div class="mw-hero"><div class="mw-brand"><img src="assets/monkey.png" alt="">Monk <small>Habit Tracker</small></div>
-    <div class="mw-title"><b>Modo Monge</b><span>${pBadge} ${perfectText}</span></div><div class="mw-trail">${stones}</div></div>
-    <div class="mw-body">
-    <div class="mw-summary">${weekRing(week)}
-    <div><b>Nesta semana</b><span>${week.done} de ${week.eligible} metas</span><small>${pBadge} ${perfectText}</small></div>
-    <div><b>Semana anterior</b><span>${priorText}</span></div></div>
-    ${weekRows(week, expanded)}</div></section>`;
-}
-
-function orbitProgressBar(label, report) {
-  const value = report.percent;
-  return `<div class="ow-bar"><span>${label}</span>
-    <progress aria-label="${label}" max="100" value="${value ?? 0}"></progress>
-    <strong>${value === null ? '—' : value + '%'}</strong></div>`;
-}
-
 function orbitComparison(week, previous) {
   const prior = new Map(previous.rows.map(row => [row.id, row]));
   const current = new Map(week.rows.map(row => [row.id, row]));
@@ -105,23 +72,4 @@ function orbitComparison(week, previous) {
     <thead><tr><th>Hábito</th><th>Anterior</th><th>Esta semana</th></tr></thead>
     <tbody>${Retiro.inRoutineOrder(data, [...habits.values()])
       .map(row => `<tr data-habit="${row.id}"><th scope="row" data-reorder-handle title="Arraste para reordenar ou segure e arraste à direita para editar">${esc(row.name)}</th><td>${score(prior.get(row.id))}</td><td>${score(current.get(row.id))}</td></tr>`).join('')}</tbody></table>`;
-}
-
-function orbitWeekScreen(period, switcher, expanded, comparing) {
-  const startDay = typeof weekStartDay === 'function' ? weekStartDay() : 1;
-  const week = Retiro.weekReport(data, period, today, true);
-  const previous = Retiro.weekReport(data, Retiro.historyPeriod(period.previous, 'week', startDay), today);
-  const perfect = week.perfect.filter(Boolean).length;
-  const delta = week.percent === null || previous.percent === null ? null : week.percent - previous.percent;
-  const difference = delta === null ? '' : `<span class="ow-delta" data-down="${delta < 0}" aria-label="Diferença de ${delta} pontos percentuais">${delta > 0 ? '+' : ''}${delta} p.p.</span>`;
-  const canCompare = week.eligible + previous.eligible > 0;
-  return `<section class="mw orbit-week">
-    ${weekHeader(period)}
-    <div class="ow-summary"><div class="ow-intro">${weekRing(week)}
-      <div class="ow-copy"><h2>Resumo da semana</h2><p>${week.done} de ${week.eligible} metas concluídas</p>
-      <p>${perfect} ${perfect === 1 ? 'dia' : 'dias'} com todos os hábitos</p></div>${difference}</div>
-      ${orbitProgressBar('Esta semana', week)}${orbitProgressBar('Anterior', previous)}
-      <button class="ow-compare" type="button" data-act="compareWeeks" aria-expanded="${comparing && canCompare}" ${canCompare ? '' : 'disabled'}>${icon('chart')}${comparing ? 'Fechar comparação' : 'Comparar'}</button>
-      ${comparing && canCompare ? orbitComparison(week, previous) : ''}</div>
-    ${weekRows(week, expanded, 'Hábitos da semana', true)}</section>`;
 }

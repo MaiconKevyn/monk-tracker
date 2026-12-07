@@ -94,10 +94,8 @@
         return;
       }
 
-      const style = root.dataset.style || 'pixel';
-      const wave = style === 'pixel' ? 'square' : style === 'monk' ? 'triangle' : 'sine';
       if (habitKind === 'water') tone(580, 0.04, 0.14, 'sine', 960, 0.6);
-      else if (habitKind === 'fitness') tone(330, 0.02, 0.14, wave, 660, 0.55);
+      else if (habitKind === 'fitness') tone(330, 0.02, 0.14, 'sine', 660, 0.55);
       else if (habitKind === 'meditate' || habitKind === 'leaf') tone(432, 0.05, 0.34, 'sine', null, 0.5);
       else if (habitKind === 'book' || habitKind === 'study') tone(698.46, 0.05, 0.18, 'triangle', 880, 0.5);
       else if (habitKind === 'sun') tone(587.33, 0.04, 0.22, 'sine', 880, 0.55);
@@ -122,7 +120,7 @@
     const pack = activeSoundPack();
     if (pack !== 'synth') {
       const key = pack === 'auto' ? root.dataset.style : pack;
-      const sample = samples[key] || samples.pixel;
+      const sample = samples[key] || samples.prism;
       audio = new Audio('assets/feedback/' + sample);
       audio.volume = level;
       // Native media output supplies the device's routing, mute and master volume.
@@ -193,13 +191,8 @@
       prism: ['#a991ff', '#34c6d0', '#ed77a1', '#b69aff'],
       glass: ['#6ec4ff', '#5eead4', '#a5b4fc', '#e0f2fe'],
       studio: ['#3b82f6', '#8b6ef6', '#f4b4c4', '#f5f1e8'],
-      pixel: ['#ffbd73', '#ff8c42', '#dedaf5', '#ffd89b'],
-      orbit: ['#7dd3fc', '#38bdf8', '#adddf4', '#a5f3fc'],
-      brisa: ['#6ea87d', '#a5c89e', '#d6e5c5', '#4c805c'],
-      kintsugi: ['#e8b954', '#f7da88', '#c48b28', '#fff2c2'],
-      monk: ['#56f0c8', '#ff8c2b', '#ffd166', '#4ef2c5']
     };
-    const base = styleTints[style] || styleTints.pixel;
+    const base = styleTints[style] || styleTints.prism;
     if (customColor) {
       return [
         customColor,
@@ -213,14 +206,10 @@
     return [habit[0], base[0], habit[1], base[1]];
   }
 
-  function themeParticleClass(style, habitKind) {
+  function themeParticleClass(habitKind) {
     if (habitKind === 'water') return 'fx-drop';
-    if (habitKind === 'meditate' || habitKind === 'leaf') return style === 'pixel' ? 'fx-pixel' : 'fx-leaf';
+    if (habitKind === 'meditate' || habitKind === 'leaf') return 'fx-leaf';
     if (habitKind === 'moon') return 'fx-star';
-    if (style === 'pixel') return 'fx-pixel';
-    if (style === 'brisa') return 'fx-leaf';
-    if (style === 'kintsugi') return 'fx-flake';
-    if (style === 'monk') return 'fx-spark';
     return 'fx-dot';
   }
 
@@ -259,14 +248,14 @@
       {opacity: 0.55, offset: 0.35},
       {opacity: 0, transform: 'translateX(45%) skewX(-12deg)'}
     ], {
-      duration: style === 'pixel' ? 320 : style === 'kintsugi' ? 560 : 480,
-      easing: style === 'pixel' ? 'steps(5,end)' : 'cubic-bezier(.2,.8,.2,1)'
+      duration: 480,
+      easing: 'cubic-bezier(.2,.8,.2,1)'
     });
   }
 
   function spawnHabitBurst(element, habitKind = 'spark', intensity = 'complete', explicitColor = '') {
     if (!canAnimate()) return;
-    const style = root.dataset.style || 'pixel';
+    const style = root.dataset.style || 'prism';
     const anchor = element?.isConnected ? element : document.querySelector('main');
     if (!anchor) return;
     const rect = anchor.getBoundingClientRect();
@@ -274,10 +263,9 @@
     const cy = rect.top + rect.height / 2;
     const customColor = resolveHabitColor(anchor, explicitColor);
     const palette = themePalette(style, habitKind, customColor);
-    const pClass = themeParticleClass(style, habitKind);
+    const pClass = themeParticleClass(habitKind);
     const row = anchor.closest?.('.daily-card, .daily-tile, .row, .gl-habit, .pr-habit, .st-habit');
-    const isStepped = style === 'pixel';
-    const easing = isStepped ? 'steps(6,end)' : 'cubic-bezier(.16,.84,.3,1)';
+    const easing = 'cubic-bezier(.16,.84,.3,1)';
 
     if (intensity === 'complete' && row) {
       spawnRowSweep(row, style, habitKind, customColor);
@@ -359,7 +347,7 @@
       for (let i = 0; i < 10; i++) {
         const angle = (Math.PI * 2 / 10) * i + (Math.random() - 0.5) * 0.25;
         const dist = 36 + Math.random() * 26;
-        const spark = spawnNode(style === 'pixel' ? 'fx-pixel' : 'fx-spark', cx, cy, palette[i % palette.length]);
+        const spark = spawnNode('fx-spark', cx, cy, palette[i % palette.length]);
         runAnim(spark, [
           {transform: `translate(-50%,-50%) rotate(${angle * 57.3}deg) scale(1.1)`, opacity: 1},
           {transform: `translate(calc(-50% + ${Math.cos(angle) * dist}px), calc(-50% + ${Math.sin(angle) * dist}px)) rotate(${angle * 57.3}deg) scale(.2)`, opacity: 0}
@@ -406,8 +394,7 @@
     }
 
     // Default / moon / theme signature burst
-    const ringClass = style === 'orbit' ? 'fx-ring fx-ring-orbit' : 'fx-ring';
-    const ring = spawnNode(ringClass, cx, cy, palette[0]);
+    const ring = spawnNode('fx-ring', cx, cy, palette[0]);
     runAnim(ring, [
       {transform: 'translate(-50%,-50%) scale(.35) rotate(-18deg)', opacity: 0.9},
       {transform: 'translate(-50%,-50%) scale(2.6) rotate(12deg)', opacity: 0}
@@ -428,16 +415,16 @@
   // Grand finale when 100% of daily habits are completed!
   function spawnDayCelebration() {
     if (!canAnimate()) return;
-    const style = root.dataset.style || 'pixel';
+    const style = root.dataset.style || 'prism';
     const palette = themePalette(style, null);
-    const pClass = themeParticleClass(style, null);
+    const pClass = themeParticleClass(null);
     const width = window.innerWidth;
-    const count = style === 'brisa' ? 18 : 24;
+    const count = 24;
     for (let i = 0; i < count; i++) {
       const startX = width * (0.1 + 0.8 * Math.random());
-      const startY = style === 'kintsugi' || style === 'monk' ? window.innerHeight * 0.22 : 16;
+      const startY = 16;
       const dx = (Math.random() - 0.5) * 140;
-      const dy = style === 'kintsugi' ? -(90 + Math.random() * 120) : (180 + Math.random() * 220);
+      const dy = 180 + Math.random() * 220;
       const item = spawnNode(pClass + ' fx-celebrate', startX, startY, palette[i % palette.length]);
       runAnim(item, [
         {transform: 'translate(-50%,-50%) scale(.4) rotate(0deg)', opacity: 0},
@@ -446,7 +433,7 @@
       ], {
         duration: 950 + Math.random() * 550,
         delay: i * 26,
-        easing: style === 'pixel' ? 'steps(10,end)' : 'cubic-bezier(.2,.7,.3,1)'
+        easing: 'cubic-bezier(.2,.7,.3,1)'
       });
     }
   }

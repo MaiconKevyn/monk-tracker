@@ -1,10 +1,3 @@
-@font-face {
-  font-family: "Instrument Serif";
-  src: url("assets/instrument-serif.ttf") format("truetype");
-  font-weight: 400;
-  font-display: swap;
-}
-
 /* Appearance is one quiet entry point on every screen. */
 #open-appearance {
   margin-top:auto; display:flex; align-items:center; justify-content:flex-start; gap:10px;
@@ -28,11 +21,6 @@
 .style-meta small {font-size:12px; color:var(--muted); line-height:1.2}
 .swatches {display:flex; gap:3px; align-items:center}
 .swatches i {display:block; width:10px; height:10px; border-radius:50%; border:1px solid rgb(0 0 0 / .16)}
-.sw-pixel-1 {background:#302943} .sw-pixel-2 {background:#ffbd73} .sw-pixel-3 {background:#f6f1e4}
-.sw-orbit-1 {background:#192b37} .sw-orbit-2 {background:#265e69} .sw-orbit-3 {background:#adddf4}
-.sw-brisa-1 {background:#355a43} .sw-brisa-2 {background:#a5c89e} .sw-brisa-3 {background:#f7f8f2}
-.sw-kintsugi-1 {background:#1f1c19} .sw-kintsugi-2 {background:#e8b954} .sw-kintsugi-3 {background:#f7f2e8}
-.sw-monk-1 {background:#080d18} .sw-monk-2 {background:#ff7a24} .sw-monk-3 {background:#56f0c8}
 .sw-prism-1 {background:#a68aff} .sw-prism-2 {background:#24b4de} .sw-prism-3 {background:#eb5482}
 .sw-glass-1 {background:#dceaf7} .sw-glass-2 {background:#38bdf8} .sw-glass-3 {background:#162438}
 .sw-studio-1 {background:#f4f1ea} .sw-studio-2 {background:#14161c} .sw-studio-3 {background:#4e7cf6}
@@ -47,23 +35,6 @@
 #close-appearance {width:100%; margin-top:4px}
 
 .sample {display:block; width:46px; height:34px; flex:none; border-radius:5px; position:relative; overflow:hidden; border:1px solid rgb(0 0 0 / .12)}
-.sample-pixel {background:#ddcbb0 url("assets/monkey.png") center/31px auto no-repeat; image-rendering:pixelated}
-.sample-orbit {background:radial-gradient(circle at 55% 47%,#81989d 0 18%,#4e676e 21%,transparent 24%),#202f38}
-.sample-orbit::after {
-  content:""; position:absolute; inset:33% 13%; border:1px solid #a1b4b8;
-  border-radius:50%; transform:rotate(-26deg);
-}
-.sample-brisa {background:#c5cfb1 url("assets/brisa.jpg") center/cover}
-.sample-kintsugi {background:#1f1c19 url("assets/kintsugi.jpg") center/cover}
-.sample-monk {
-  background:radial-gradient(circle at 62% 38%, rgba(255,145,42,.45), transparent 48%), linear-gradient(160deg,#111a2e 0%,#080d18 100%);
-  border-color:rgba(86,240,200,.52);
-}
-.sample-monk::after {
-  content:""; position:absolute; left:6px; right:6px; bottom:7px; height:6px; border-radius:999px;
-  background:linear-gradient(90deg,#ff5e1a 0%,#ffba3c 55%,#56f0c8 100%);
-  box-shadow:0 0 8px rgba(86,240,200,.5);
-}
 .sample-prism {display:grid;place-items:center;background:#17161d;color:#ac94ff;font:600 24px system-ui}
 .sample-glass {
   background:
@@ -107,231 +78,7 @@
 
 @media(max-width:740px) {#open-appearance {margin:0; min-height:44px; padding:6px 8px}}
 
-/* Monge Pixel keeps the sprite and the display face in the focus panel. */
-:root[data-style="pixel"] {--lift:rgb(53 45 55 / .13)}
-[data-style="pixel"] .scene {
-  background:#716b80 url("assets/sanctuary.png") center 49%/cover;
-  filter:saturate(.78); image-rendering:pixelated;
-}
-[data-style="pixel"][data-theme="dark"] .scene {filter:saturate(.72) brightness(.84)}
-[data-style="pixel"] .section-head h2, [data-style="pixel"] dialog h2, [data-style="pixel"] .config h2 {
-  font:650 clamp(20px,2.4vw,26px)/1.25 Roboto,system-ui,sans-serif; letter-spacing:-.035em;
-}
-[data-style="pixel"] .hero {box-shadow:2px 2px var(--lift)}
-
-/* Órbita uses fine trajectories and a cool, low-contrast instrument panel. */
-:root[data-style="orbit"] {
-  --paper:#f2f5f5; --surface:#fbfcfc; --sidebar:#eaf0f0; --ink:#1e3037;
-  --muted:#51666e; --rule:#ced9da; --edge:#92a8ab; --soft:#e4eeef;
-  --accent:#265e69; --gold:#294e59; --actionInk:#f1f8f8;
-  --selected:#dbe9eb; --selectedInk:#244d57; --tint:#e3ecee;
-  --success:#deeeea; --successInk:#285746; --ring:#387081;
-  --hero:#e1ebed; --heroBar:#e9f0f1; --track:#c9d9dc;
-  --planetLit:#c8d8d9; --planetMid:#91abb0; --planetShade:#587681; --trajectory:#65858e;
-  --display:Roboto,system-ui,sans-serif; --radius:6px; --lift:transparent;
-}
-:root[data-style="orbit"][data-theme="dark"] {
-  --paper:#101b24; --surface:#192b37; --sidebar:#121f29; --ink:#e4eeef;
-  --muted:#a9bcbe; --rule:#304450; --edge:#526a70; --soft:#23383e;
-  --accent:#adddf4; --gold:#adddf4; --actionInk:#112634;
-  --selected:#253e4c; --selectedInk:#dcf2ff; --tint:#26363e;
-  --success:#233c33; --successInk:#b8dac9; --ring:#a8d7da;
-  --hero:#1b2d35; --heroBar:#1a282f; --track:#35494e;
-  --planetLit:#afc6c9; --planetMid:#627e88; --planetShade:#283f49; --trajectory:#819ba1;
-}
-
-/* Brisa uses editorial type, natural photography and broad soft edges. */
-:root[data-style="brisa"] {
-  --paper:#f7f8f2; --surface:#fffffa; --sidebar:#eef1e8; --ink:#26392e;
-  --muted:#59665c; --rule:#d7ded1; --edge:#a4b5a5; --soft:#e9efe3;
-  --accent:#3b664c; --gold:#355a43; --actionInk:#fcfff8;
-  --selected:#dfebdc; --selectedInk:#2e503a; --tint:#ebeee1;
-  --success:#e4eedc; --successInk:#335536; --ring:#4d7859;
-  --hero:#e8eedf; --heroBar:#f0f4e9; --track:#d1deca;
-  --display:"Instrument Serif",Georgia,serif; --radius:14px; --lift:transparent;
-}
-:root[data-style="brisa"][data-theme="dark"] {
-  --paper:#17211c; --surface:#1f2b24; --sidebar:#1a261e; --ink:#e8efe4;
-  --muted:#afbdaf; --rule:#37483c; --edge:#526954; --soft:#2c3e30;
-  --accent:#b6d5b5; --gold:#bfd7b4; --actionInk:#243a29;
-  --selected:#304535; --selectedInk:#dfedde; --tint:#313e30;
-  --success:#304633; --successInk:#c6dfbd; --ring:#add4b4;
-  --hero:#2a3a2d; --heroBar:#263529; --track:#405742;
-}
-
-/* Kintsugi: Japanese wabi-sabi stoneware ceramic & luminous molten gold. */
-:root[data-style="kintsugi"] {
-  --paper:#f7f2e8; --surface:#fffdf8; --sidebar:#efe8da; --ink:#231e1a;
-  --muted:#6c6257; --rule:#ddd2bf; --edge:#bfa982; --soft:#f1e8d6;
-  --accent:#9c6a15; --gold:#b47c1e; --actionInk:#fffbf2;
-  --selected:#eee2c8; --selectedInk:#5c3d0b; --tint:#f5ead4;
-  --success:#e3ecdb; --successInk:#2d5333; --ring:#c99029;
-  --hero:#1f1c19; --heroBar:#171512; --track:#3d352a;
-  --display:"Instrument Serif",Georgia,serif; --radius:10px; --lift:transparent;
-}
-:root[data-style="kintsugi"][data-theme="dark"] {
-  --paper:#141210; --surface:#1e1b17; --sidebar:#181512; --ink:#f3ece0;
-  --muted:#b0a595; --rule:#373028; --edge:#735e3b; --soft:#2a241d;
-  --accent:#eab958; --gold:#e5b24c; --actionInk:#1c150c;
-  --selected:#352c1d; --selectedInk:#fae0a3; --tint:#2e251b;
-  --success:#243828; --successInk:#b7dfb8; --ring:#f2c972;
-  --hero:#1c1915; --heroBar:#14120f; --track:#383024;
-}
-
-/* Modo Monge: Deep obsidian sanctuary, living fire & luminous emerald focus */
-:root[data-style="monk"],
-:root[data-style="monk"][data-theme="dark"] {
-  color-scheme:dark;
-  --paper:#080d18; --surface:#111a2c; --sidebar:#0b1222; --ink:#f2f7ff;
-  --muted:#8d9fb8; --rule:rgba(136,164,206,.22); --edge:rgba(86,240,200,.42); --soft:#17253a;
-  --accent:#56f0c8; --gold:#56f0c8; --actionInk:#07191f;
-  --selected:rgba(86,240,200,.14); --selectedInk:#76fae0; --tint:#142834;
-  --success:#113638; --successInk:#5ef4cb; --ring:#56f0c8;
-  --hero:#10192b; --heroBar:#0b1220; --track:#1d2a42;
-  --display:-apple-system,BlinkMacSystemFont,"SF Pro Display",Roboto,"Segoe UI",sans-serif;
-  --radius:16px; --lift:transparent;
-}
-
-/* Shared clean overrides for modern themes */
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) aside {border-width:1px}
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) nav [aria-current="page"],
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) .day[aria-pressed="true"] {box-shadow:none; border-color:transparent}
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) :is(nav button,.day,.brandmark,.symbol,.primary,.secondary,.iconbtn,.cycle-button,.date-control,.suggestion,.list,.config,dialog,input,select) {border-radius:var(--radius); box-shadow:none}
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) :is(.primary,.cycle-button) {color:var(--actionInk); border:1px solid transparent}
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) .primary:not(:disabled):hover,
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) .cycle-button:not(:disabled):hover {background:var(--gold); filter:brightness(1.06)}
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) .brandmark {position:relative; background:var(--soft); border:0; overflow:hidden}
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) .brandmark img {display:none}
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) .hero {border:1px solid var(--rule); border-radius:var(--radius); box-shadow:none; margin-right:0; overflow:hidden}
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) .scene {border:0}
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) .metric {border-top:1px solid var(--rule)}
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) .metric progress {height:5px; background:var(--track); border-radius:9px; overflow:hidden}
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) .metric progress::-webkit-progress-bar {background:var(--track); border-radius:9px}
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) .metric progress::-webkit-progress-value {background:var(--accent); border-radius:9px}
-:is([data-style="orbit"],[data-style="brisa"],[data-style="kintsugi"],[data-style="monk"]) #notice:not(:empty) {background:var(--ink); color:var(--paper); box-shadow:none; border:0; border-radius:var(--radius)}
-
-/* Light-hero themes (Órbita & Brisa) */
-:is([data-style="orbit"],[data-style="brisa"]) .hero {color:var(--ink)}
-:is([data-style="orbit"],[data-style="brisa"]) .cycle .eyebrow,
-:is([data-style="orbit"],[data-style="brisa"]) .metric b {color:var(--accent)}
-:is([data-style="orbit"],[data-style="brisa"]) .cycle-dates {color:var(--muted)}
-:is([data-style="orbit"],[data-style="brisa"]) .metric {color:var(--muted)}
-
-/* Órbita specific */
-[data-style="orbit"] h1, [data-style="orbit"] h2, [data-style="orbit"] .wordmark {font-weight:530; letter-spacing:-.05em}
-[data-style="orbit"] .brandmark::before, [data-style="orbit"] .brandmark::after, [data-style="orbit"] .scene::before, [data-style="orbit"] .scene::after {
-  content:""; position:absolute; top:50%; left:50%; border-radius:50%;
-}
-[data-style="orbit"] .brandmark::before {width:15px; height:15px; background:var(--accent); transform:translate(-50%,-50%)}
-[data-style="orbit"] .brandmark::after {width:65%; height:22%; border:1px solid var(--accent); transform:translate(-50%,-50%) rotate(-28deg)}
-[data-style="orbit"] .scene {background:var(--hero)}
-[data-style="orbit"] .scene::before {
-  width:clamp(85px,14vw,182px); aspect-ratio:1; transform:translate(-50%,-50%);
-  background:radial-gradient(ellipse at 22% 22%,var(--planetLit),var(--planetMid) 49%,var(--planetShade) 83%);
-}
-[data-style="orbit"] .scene::after {
-  width:78%; max-width:325px; height:29%; border:1px solid var(--trajectory);
-  transform:translate(-50%,-50%) rotate(-25deg);
-}
-[data-style="orbit"] .wordmark small, [data-style="orbit"] .eyebrow {letter-spacing:.14em}
-[data-style="orbit"] .metric label {font-weight:500}
-
-/* Brisa specific */
-[data-style="brisa"] .wordmark {font-size:38px}
-[data-style="brisa"] h1 {font-size:clamp(38px,5vw,58px); letter-spacing:-.03em}
-[data-style="brisa"] .cycle h2 {font-size:clamp(34px,4vw,50px)}
-[data-style="brisa"] .brandmark {border-radius:50%}
-[data-style="brisa"] .brandmark::before {
-  content:""; width:47%; height:31%; border-radius:100% 0 100% 0;
-  background:var(--accent); transform:rotate(-18deg);
-}
-[data-style="brisa"] .scene {background:var(--hero) url("assets/brisa.jpg") center/cover}
-[data-style="brisa"] .eyebrow, [data-style="brisa"] .metric label, [data-style="brisa"] .day small {font-family:inherit; letter-spacing:.015em; text-transform:none}
-[data-style="brisa"] .cycle .eyebrow {font-size:13px}
-[data-style="brisa"] .week {border-color:transparent; background:var(--surface); border-radius:var(--radius)}
-[data-style="brisa"][data-theme="dark"] .scene {background-blend-mode:soft-light}
-
-/* Kintsugi specific: stoneware ceramic dark hero + molten gold seams */
-[data-style="kintsugi"] .wordmark {font-size:36px}
-[data-style="kintsugi"] h1 {font-size:clamp(36px,4.8vw,54px); letter-spacing:-.025em}
-[data-style="kintsugi"] .cycle h2 {font-size:clamp(32px,3.8vw,48px)}
-[data-style="kintsugi"] .brandmark {
-  border-radius:50%; border:1.5px solid #c9922b;
-  background:#1f1c19 url("assets/kintsugi-mark.jpg") center/115% no-repeat;
-}
-[data-style="kintsugi"] .hero {
-  color:#fbf5e8; border-color:#4b3f2b;
-  box-shadow:0 8px 26px rgb(24 18 10 / .14);
-}
-[data-style="kintsugi"] .cycle .eyebrow {color:#eab958}
-[data-style="kintsugi"] .cycle-dates {color:#d8cebe}
-[data-style="kintsugi"] .cycle-button {background:#e5b24c; color:#1c150c}
-[data-style="kintsugi"] .cycle-button:not(:disabled):hover {background:#f2c66d}
-[data-style="kintsugi"] .scene {
-  background:#1f1c19 url("assets/kintsugi.jpg") center/cover;
-}
-[data-style="kintsugi"] .scene::after {
-  content:""; position:absolute; inset:0;
-  background:linear-gradient(90deg,#1f1c19 0%,transparent 28%);
-}
-[data-style="kintsugi"] .metric {color:#d8cebe; border-top-color:#352d22}
-[data-style="kintsugi"] .metric b {color:#f0c46b}
-[data-style="kintsugi"] .metric progress::-webkit-progress-value {
-  background:linear-gradient(90deg,#c99029,#f7dc92);
-}
-
-/* Modo Monge specific: Obsidian glass + living fire + neon emerald */
-[data-style="monk"] h1, [data-style="monk"] h2, [data-style="monk"] .wordmark {font-weight:700; letter-spacing:-.03em}
-[data-style="monk"] .brandmark {
-  border-radius:50%; border:1.5px solid rgb(86 240 200 / .5);
-  background:radial-gradient(circle at 50% 40%, #1a2b44, #080d18);
-  box-shadow:0 0 12px rgba(86,240,200,.24);
-}
-[data-style="monk"] .brandmark::before {
-  content:""; width:20px; height:22px; background:#eaf4ff;
-  clip-path:polygon(50% 6%, 82% 38%, 90% 76%, 50% 96%, 10% 76%, 18% 38%);
-}
-[data-style="monk"] .brandmark::after {
-  content:""; position:absolute; width:10px; height:12px; background:#0b1322;
-  clip-path:polygon(50% 10%, 86% 48%, 74% 88%, 50% 96%, 26% 88%, 14% 48%);
-}
-[data-style="monk"] .hero {
-  color:#eff6ff; border-color:rgba(136,164,206,.24);
-  box-shadow:0 12px 32px rgb(3 7 18 / .45);
-}
-[data-style="monk"] .cycle .eyebrow {color:#56f0c8}
-[data-style="monk"] .cycle-dates {color:#9cb0ce}
-[data-style="monk"] .cycle-button {
-  background:linear-gradient(135deg,#ff7a24,#56f0c8); color:#07181e; font-weight:700;
-}
-[data-style="monk"] .cycle-button:not(:disabled):hover {filter:brightness(1.07)}
-[data-style="monk"] .scene {
-  background:radial-gradient(circle at 60% 40%, rgba(255,130,36,.32), transparent 55%), linear-gradient(160deg,#121c30,#080d18);
-}
-[data-style="monk"] .metric {color:#9cb0ce; border-top-color:rgba(136,164,206,.2)}
-[data-style="monk"] .metric b {color:#56f0c8}
-[data-style="monk"] .metric progress::-webkit-progress-value {
-  background:linear-gradient(90deg,#ff5e1a,#ffba3c,#56f0c8);
-}
-[data-style="monk"] .list,
-[data-style="monk"] .history-card,
-[data-style="monk"] .quick-add {
-  box-shadow:0 6px 24px rgb(0 0 0 / .32);
-}
-
-@media(max-width:740px) {
-  [data-style="brisa"] .wordmark, [data-style="kintsugi"] .wordmark {font-size:28px}
-}
-@media(max-width:520px) {
-  [data-style="brisa"] h1, [data-style="kintsugi"] h1 {font-size:clamp(30px,8vw,38px)}
-  [data-style="brisa"] .cycle h2, [data-style="kintsugi"] .cycle h2 {font-size:30px}
-  [data-style="brisa"] .cycle .eyebrow {font-size:11px}
-  [data-style="orbit"] .scene::after {width:93%}
-}
-
 .history-view {--mark:var(--accent);--mark-ink:var(--paper);max-width:850px}
-[data-style="orbit"][data-theme="dark"] .history-view {--mark:#a6dcf5;--mark-ink:#102334}
-[data-style="monk"] .history-view {--mark:#56f0c8;--mark-ink:#07191f}
 .history-mode {display:flex;border:1px solid var(--edge);border-radius:24px;max-width:420px;padding:3px}
 .history-mode button {flex:1;border-radius:22px;font-weight:650;min-width:0}
 .history-mode [aria-pressed="true"] {background:var(--mark);color:var(--mark-ink)}
@@ -340,7 +87,6 @@
 .history-period .iconbtn {background:transparent;border:0}
 .history-cards {display:grid;gap:12px}
 .history-card {padding:clamp(14px,2vw,22px);background:var(--surface);border:1px solid var(--rule);border-radius:12px;min-width:0}
-[data-style="orbit"][data-theme="dark"] .history-card {background:#182935;border-color:#2d424f}
 .history-card-head {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin-bottom:13px}
 .history-card-head h2 {font:650 clamp(17px,2.4vw,23px)/1.25 Roboto,system-ui,sans-serif;letter-spacing:-.025em;overflow-wrap:anywhere}
 .history-card-head strong {font-size:clamp(17px,2.3vw,22px);font-variant-numeric:tabular-nums}

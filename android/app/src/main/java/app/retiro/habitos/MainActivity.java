@@ -79,16 +79,7 @@ public class MainActivity extends Activity {
         Map.entry("voice-orb.js", "application/javascript"),
         Map.entry("voice.js", "application/javascript"),
         Map.entry("theme.js", "application/javascript"),
-        Map.entry("assets/monkey.png", "image/png"),
-        Map.entry("assets/sanctuary.png", "image/png"),
-        Map.entry("assets/weekly-journey.jpg", "image/jpeg"),
-        Map.entry("assets/brisa.jpg", "image/jpeg"),
-        Map.entry("assets/kintsugi.jpg", "image/jpeg"),
-        Map.entry("assets/aurora.jpg", "image/jpeg"),
-        Map.entry("assets/kintsugi-mark.jpg", "image/jpeg"),
-        Map.entry("assets/aurora-mark.jpg", "image/jpeg"),
-        Map.entry("assets/workbench.ttf", "font/ttf"),
-        Map.entry("assets/instrument-serif.ttf", "font/ttf")
+        Map.entry("assets/monkey.png", "image/png")
     );
 
     @Override
@@ -105,7 +96,7 @@ public class MainActivity extends Activity {
         setContentView(frame);
         getWindow().setNavigationBarContrastEnforced(false);
         boolean dark = isSystemDark();
-        applyAppearance(dark, dark ? "#191b2c" : "#f6f1e4");
+        applyAppearance(dark, dark ? "#111116" : "#f6f5f8");
         frame.setOnApplyWindowInsetsListener((view, insets) -> {
             android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom);

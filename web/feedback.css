@@ -6,34 +6,6 @@
   --motion-curve:cubic-bezier(.2,.8,.2,1);
   --motion-confirm-from:scale(.93);
 }
-:root[data-style="pixel"] {
-  --motion-enter:105ms;
-  --motion-complete:170ms;
-  --motion-curve:steps(3,end);
-  --motion-confirm-from:translateY(2px) scale(.96);
-}
-:root[data-style="orbit"] {
-  --motion-curve:cubic-bezier(.19,.85,.24,1);
-  --motion-confirm-from:scale(.94);
-}
-:root[data-style="brisa"] {
-  --motion-enter:175ms;
-  --motion-complete:240ms;
-  --motion-curve:cubic-bezier(.22,.68,.28,1);
-  --motion-confirm-from:translateY(3px) scale(.97);
-}
-:root[data-style="kintsugi"] {
-  --motion-enter:185ms;
-  --motion-complete:260ms;
-  --motion-curve:cubic-bezier(.25,.75,.3,1);
-  --motion-confirm-from:scale(.95);
-}
-:root[data-style="monk"] {
-  --motion-enter:190ms;
-  --motion-complete:270ms;
-  --motion-curve:cubic-bezier(.18,.88,.32,1);
-  --motion-confirm-from:scale(.93);
-}
 :root[data-style="glass"] {
   --motion-enter:180ms;
   --motion-complete:250ms;
@@ -69,9 +41,6 @@
   background:radial-gradient(circle,color-mix(in srgb,var(--fx-color) 12%,transparent),transparent 65%);
 }
 .fx-ring-bold {border-width:3px}
-.fx-ring-orbit {
-  width:38px; height:18px; border-width:1.5px;
-}
 .fx-shield {
   width:26px; height:26px; border-radius:5px;
   border:2px solid var(--fx-color);
@@ -83,10 +52,6 @@
   border-radius:50% 50% 50% 50% / 65% 65% 35% 35%;
   box-shadow:0 0 6px color-mix(in srgb,var(--fx-color) 60%,transparent);
 }
-.fx-pixel {
-  width:7px; height:7px; border-radius:0;
-  background:var(--fx-color);
-}
 .fx-dot {
   width:7px; height:7px; border-radius:50%;
   background:var(--fx-color);
@@ -96,12 +61,6 @@
   width:10px; height:7px;
   border-radius:100% 0 100% 0;
   background:var(--fx-color);
-}
-.fx-flake {
-  width:8px; height:5px;
-  border-radius:1px 4px 1px 4px;
-  background:linear-gradient(135deg,#fff4c4,var(--fx-color));
-  box-shadow:0 0 8px color-mix(in srgb,var(--fx-color) 70%,transparent);
 }
 .fx-star {
   width:10px; height:10px;
@@ -122,12 +81,6 @@
 .fx-sweep {
   position:absolute; pointer-events:none; border-radius:var(--radius-control);
   background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--fx-color) 28%,transparent) 50%,transparent);
-}
-.fx-sweep-kintsugi {
-  background:linear-gradient(90deg,transparent,rgba(232,185,84,.18) 38%,rgba(255,244,196,.55) 50%,rgba(232,185,84,.18) 62%,transparent);
-}
-.fx-sweep-monk {
-  background:linear-gradient(90deg,transparent,rgba(255,140,43,.22) 30%,rgba(86,240,200,.34) 62%,transparent);
 }
 .fx-sweep-glass {
   background:linear-gradient(90deg,transparent,rgba(110,196,255,.22) 34%,rgba(255,255,255,.65) 50%,rgba(94,234,212,.22) 66%,transparent);

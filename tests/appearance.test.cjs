@@ -7,6 +7,27 @@ const {habitIcons, habitColors, perfectIcons} = require('../web/model');
 
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 
+test('appearance offers exactly three themes and migrates only the saved style on startup', () => {
+  const choices = [...read('web/index.html').matchAll(/name="style" value="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(choices, ['prism', 'glass', 'studio']);
+  for (const previous of [null, 'pixel', 'orbit', 'brisa', 'kintsugi', 'monk', 'aurora', 'unknown', ...choices]) {
+    const saved = new Map([['retiroData', '{"existing":true}'], ['monk.theme', 'dark'], ['monk.accent', 'teal'], ['monk.layout', 'grid']]);
+    if (previous) saved.set('monk.style', previous);
+    const expected = new Map(saved);
+    expected.set('monk.style', choices.includes(previous) ? previous : 'prism');
+    const root = {dataset:{}};
+    vm.runInNewContext(read('web/theme.js'), {
+      document: {readyState:'loading', documentElement:root, addEventListener() {}},
+      window: {addEventListener() {}},
+      matchMedia: () => ({matches:false, addEventListener() {}}),
+      localStorage: {getItem: k => saved.get(k) ?? null, setItem: (k,v) => saved.set(k,v)}
+    });
+    assert.deepEqual(saved, expected);
+    assert.equal(root.dataset.style, expected.get('monk.style'));
+    assert.equal(root.dataset.theme, 'dark');
+  }
+});
+
 test('every gallery symbol has a web glyph and an Android widget drawable', () => {
   const glyphs = vm.runInNewContext(read('web/icons.js') + '\npaths');
   const widgetIcons = read('android/app/src/main/java/app/retiro/habitos/HabitIcons.java');
@@ -68,7 +89,7 @@ test('all themes support badges, day periods, 3 layouts, completed-bottom, and s
 
   const storage = new Map([['monk.layout', 'compact'], ['monk.completedBottom', 'on']]);
   const elements = new Map();
-  const rootEl = {dataset: {style: 'pixel', theme: 'light'}};
+  const rootEl = {dataset: {style: 'prism', theme: 'light'}};
   const stubEl = () => ({
     innerHTML: '', textContent: '', value: '', open: false, hidden: false,
     children: [], childElementCount: 0, dataset: {},
@@ -120,7 +141,7 @@ test('all themes support badges, day periods, 3 layouts, completed-bottom, and s
   vm.runInContext(read('web/app.js'), win);
   vm.runInContext(`today = '${today}'; selected = '${today}'; historyDate = '${today}';`, win);
 
-  const allStyles = ['pixel', 'orbit', 'brisa', 'kintsugi', 'monk', 'prism', 'glass', 'studio'];
+  const allStyles = ['prism', 'glass', 'studio'];
   for (const style of allStyles) {
     rootEl.dataset.style = style;
     for (const layout of ['list', 'grid', 'compact']) {
@@ -140,8 +161,8 @@ test('all themes support badges, day periods, 3 layouts, completed-bottom, and s
     }
   }
   // Check custom perfect-day icon 'lotus' on completed Saturday Dec 5 (in week Nov 29..Dec 5 for weekStart=0).
-  vm.runInContext(`selected = '2026-12-05';`, win);
-  for (const style of ['pixel', 'monk', 'glass', 'studio']) {
+  vm.runInContext(`selected = '2026-12-05'; calendarOpen = true;`, win);
+  for (const style of allStyles) {
     rootEl.dataset.style = style;
     const html = vm.runInContext('diary()', win);
     assert.ok(html.includes('data-perfect="lotus"'), `${style} missing custom perfect-day icon lotus`);

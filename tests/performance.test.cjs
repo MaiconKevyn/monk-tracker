@@ -65,7 +65,7 @@ test('Priority 2 WeakMap memoization caches immutable reports and invalidates cl
   assert.equal(nextWeek.done, firstWeek.done + 1);
 });
 
-test('Priority 2 SVG 12-week heatmap, formatter cache, and Statistics parity work across all 8 themes on Android and macOS', () => {
+test('Priority 2 SVG 12-week heatmap, formatter cache, and Statistics parity work across all three themes on Android and macOS', () => {
   const Retiro = require('../web/model.js');
   const today = '2026-12-06';
   let data = Retiro.change({}, 'dev', 'space', {name: 'Maicon', perfectIcon: 'flame', weekStart: 1});
@@ -143,7 +143,7 @@ test('Priority 2 SVG 12-week heatmap, formatter cache, and Statistics parity wor
     vm.runInContext(read('web/app.js'), win);
     vm.runInContext(`today = '${today}'; selected = '${today}'; historyDate = '${today}';`, win);
 
-    const allStyles = ['pixel', 'orbit', 'brisa', 'kintsugi', 'monk', 'prism', 'glass', 'studio'];
+    const allStyles = ['prism', 'glass', 'studio'];
     const circularStyles = new Set(['prism', 'glass', 'studio']);
 
     for (const style of allStyles) {

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6f1e4"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self'; connect-src https://pmuyihfgnvgjkknbpwyy.supabase.co; form-action 'none'; base-uri 'none'">
+<meta name="theme-color" content="#f6f5f8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self'; connect-src https://pmuyihfgnvgjkknbpwyy.supabase.co; form-action 'none'; base-uri 'none'">
 <title>Monk Habit Tracker · Diário de hábitos</title><script src="theme.js"></script><link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="themes.css"><link rel="stylesheet" href="system.css"><link rel="stylesheet" href="feedback.css"><link rel="stylesheet" href="monk-week.css"><link rel="stylesheet" href="prism.css" data-theme-sheet="prism"><link rel="stylesheet" href="glass.css" data-theme-sheet="glass"><link rel="stylesheet" href="studio.css" data-theme-sheet="studio"><link rel="stylesheet" href="habit-appearance.css"><link rel="stylesheet" href="voice.css">
 <script defer src="feedback.js"></script><script defer src="model.js"></script><script defer src="icons.js"></script><script defer src="monk-week.js"></script><script defer src="prism.js"></script><script defer src="glass.js"></script><script defer src="studio.js"></script><script defer src="cloud.js"></script><script defer src="app.js"></script><script defer src="voice-model.js"></script><script defer src="voice-orb.js"></script><script defer src="voice.js"></script></head>
@@ -42,11 +42,6 @@
   <div class="modal-head"><h2 id="appearance-title">Aparência</h2><button id="close-appearance-x" type="button" class="iconbtn" aria-label="Fechar"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12m0-12L6 18"/></svg></button></div>
   <fieldset><legend>Tema</legend>
     <div class="theme-grid">
-      <label class="style-option"><span class="sample sample-pixel" aria-hidden="true"></span><span class="style-meta"><strong>Monge Pixel</strong><small>Santuário retrô · 8-bit</small></span><span class="swatches" aria-hidden="true"><i class="sw-pixel-1"></i><i class="sw-pixel-2"></i><i class="sw-pixel-3"></i></span><input type="radio" name="style" value="pixel"></label>
-      <label class="style-option"><span class="sample sample-orbit" aria-hidden="true"></span><span class="style-meta"><strong>Órbita</strong><small>Trajetórias · Instrumento</small></span><span class="swatches" aria-hidden="true"><i class="sw-orbit-1"></i><i class="sw-orbit-2"></i><i class="sw-orbit-3"></i></span><input type="radio" name="style" value="orbit"></label>
-      <label class="style-option"><span class="sample sample-brisa" aria-hidden="true"></span><span class="style-meta"><strong>Brisa</strong><small>Botânico · Editorial</small></span><span class="swatches" aria-hidden="true"><i class="sw-brisa-1"></i><i class="sw-brisa-2"></i><i class="sw-brisa-3"></i></span><input type="radio" name="style" value="brisa"></label>
-      <label class="style-option"><span class="sample sample-kintsugi" aria-hidden="true"></span><span class="style-meta"><strong>Kintsugi</strong><small>Cerâmica &amp; ouro japonês</small></span><span class="swatches" aria-hidden="true"><i class="sw-kintsugi-1"></i><i class="sw-kintsugi-2"></i><i class="sw-kintsugi-3"></i></span><input type="radio" name="style" value="kintsugi"></label>
-      <label class="style-option"><span class="sample sample-monk" aria-hidden="true"></span><span class="style-meta"><strong>Modo Monge</strong><small>Chama viva · Foco total</small></span><span class="swatches" aria-hidden="true"><i class="sw-monk-1"></i><i class="sw-monk-2"></i><i class="sw-monk-3"></i></span><input type="radio" name="style" value="monk"></label>
       <label class="style-option"><span class="sample sample-prism" aria-hidden="true">◒</span><span class="style-meta"><strong>Prisma</strong><small>Grafite · Violeta e cores por hábito</small></span><span class="swatches" aria-hidden="true"><i class="sw-prism-1"></i><i class="sw-prism-2"></i><i class="sw-prism-3"></i></span><input type="radio" name="style" value="prism"></label>
       <label class="style-option"><span class="sample sample-glass" aria-hidden="true"></span><span class="style-meta"><strong>Glass</strong><small>Vidro líquido · Claro e escuro translúcido</small></span><span class="swatches" aria-hidden="true"><i class="sw-glass-1"></i><i class="sw-glass-2"></i><i class="sw-glass-3"></i></span><input type="radio" name="style" value="glass"></label>
       <label class="style-option"><span class="sample sample-studio" aria-hidden="true"></span><span class="style-meta"><strong>Studio</strong><small>Marfim tátil · Azul-violeta e pastel</small></span><span class="swatches" aria-hidden="true"><i class="sw-studio-1"></i><i class="sw-studio-2"></i><i class="sw-studio-3"></i></span><input type="radio" name="style" value="studio"></label>
@@ -90,11 +85,11 @@
       <label class="sound-pack-label" for="feedback-sound-pack">Pacote de sons
         <select id="feedback-sound-pack">
           <option value="auto">Seguir o tema</option>
-          <option value="pixel">Monge Pixel · 8-bit</option>
-          <option value="orbit">Órbita · Cristalino</option>
-          <option value="brisa">Brisa · Natural</option>
-          <option value="kintsugi">Kintsugi · Cerâmica &amp; sino</option>
-          <option value="monk">Modo Monge · Harmônico</option>
+          <option value="pixel">8-bit</option>
+          <option value="orbit">Cristalino</option>
+          <option value="brisa">Natural</option>
+          <option value="kintsugi">Cerâmica &amp; sino</option>
+          <option value="monk">Harmônico</option>
           <option value="synth">Apenas acordes suaves</option>
         </select>
       </label>
