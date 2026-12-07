@@ -1,4 +1,4 @@
-const {app,BrowserWindow,ipcMain,Menu,nativeTheme} = require('electron');
+const {app,BrowserWindow,ipcMain,Menu,nativeTheme,dialog} = require('electron');
 const fs = require('node:fs');
 const {endpoint} = require('../web/voice-model.js');
 const os = require('node:os');
@@ -15,13 +15,13 @@ else {
   app.whenReady().then(() => {
     app.setName('Monk Habit Tracker');
     const store = createStore(app.getPath('userData'));
-    const readVoiceKey = name => {
+    const readPrivateSetting = name => {
       try {return fs.readFileSync(path.join(app.getPath('userData'),name),'utf8').trim();}
       catch {return '';}
     };
-    server = createServer(store,()=>readVoiceKey('gemini-galaxy'));
+    server = createServer(store,()=>readPrivateSetting('gemini-galaxy'));
     ipcMain.handle('voice',async (_,payload)=>{
-      const key=readVoiceKey('gemini-mac');
+      const key=readPrivateSetting('gemini-mac');
       if(!key) return {error:'A credencial de voz do Mac está ausente.'};
       if(typeof payload!=='string' || payload.length>1800000) return {error:'Gravação muito longa.'};
       try {
@@ -39,6 +39,20 @@ else {
       }
     });
     ipcMain.handle('sync',(_,data) => store.update(data));
+    ipcMain.handle('cloud-code', () => readPrivateSetting('monk-cloud-code'));
+    ipcMain.handle('export-diary', async (_, raw) => {
+      const {filePath} = await dialog.showSaveDialog(win, {defaultPath:'diario-monk-' + new Date().toISOString().slice(0,10) + '.json'});
+      if (!filePath) return false;
+      const diary = require('../web/model.js').merge(JSON.parse(raw));
+      await fs.promises.writeFile(filePath, JSON.stringify(diary), {mode:0o600});
+      return true;
+    });
+    ipcMain.handle('import-diary', async () => {
+      const {filePaths} = await dialog.showOpenDialog(win, {properties:['openFile'], filters:[{name:'Diário JSON',extensions:['json']}]});
+      if (!filePaths.length) return null;
+      if ((await fs.promises.stat(filePaths[0])).size > 8 * 1024 * 1024) throw Error('Arquivo muito grande');
+      return fs.promises.readFile(filePaths[0],'utf8');
+    });
     ipcMain.handle('pair',() => ({
       addresses: Object.values(os.networkInterfaces()).flat().filter(i=>i.family === 'IPv4' && !i.internal).map(i=>i.address),
       secret:store.secret.match(/.{4}/g).join('-'), error:networkError

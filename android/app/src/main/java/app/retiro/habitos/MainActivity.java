@@ -44,6 +44,8 @@ public class MainActivity extends Activity {
     private Runnable speechTimeout;
     private boolean requestingSpeechPermission;
     private boolean pageReady, quickRequested, resumed;
+    private static final int EXPORT_DIARY = 203, IMPORT_DIARY = 204;
+    private String backupEvent, backupValue;
     private WebView web;
     private FrameLayout frame;
     private static final String ORIGIN = "https://appassets.androidplatform.net/";
@@ -69,6 +71,7 @@ public class MainActivity extends Activity {
         Map.entry("assets/feedback/brisa.wav", "audio/wav"),
         Map.entry("assets/feedback/kintsugi.wav", "audio/wav"),
         Map.entry("assets/feedback/aurora.wav", "audio/wav"),
+        Map.entry("cloud.js", "application/javascript"),
         Map.entry("app.js", "application/javascript"),
         Map.entry("model.js", "application/javascript"),
         Map.entry("icons.js", "application/javascript"),
@@ -140,6 +143,7 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView v, String url) {
                 pageReady = (ORIGIN + "index.html").equals(url);
+                deliverBackup();
                 launchQuick();
             }
 
@@ -151,6 +155,7 @@ public class MainActivity extends Activity {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 String url = r.getUrl().toString();
+                if (!r.isForMainFrame() && url.equals("https://pmuyihfgnvgjkknbpwyy.supabase.co/rest/v1/rpc/monk_sync")) return null;
                 if (url.startsWith(ORIGIN)) {
                     String file = url.substring(ORIGIN.length());
                     if (ASSETS.containsKey(file)) try {
@@ -455,7 +460,80 @@ public class MainActivity extends Activity {
         } catch (RejectedExecutionException ignored) { }
     }
 
+    private File stagedBackup() { return new File(getCacheDir(), "monk-export.json"); }
+
+    private void deliverBackup() {
+        if (backupEvent == null || !pageReady || isDestroyed()) return;
+        web.evaluateJavascript("window.monkBackupResult(" + JSONObject.quote(backupEvent) + "," + JSONObject.quote(backupValue) + ")", null);
+        backupEvent = null;
+        backupValue = null;
+    }
+
+    private void backupResult(String event, String value) {
+        runOnUiThread(() -> {
+            backupEvent = event;
+            backupValue = value;
+            deliverBackup();
+        });
+    }
+
+    private void pickDiary(boolean exporting) {
+        runOnUiThread(() -> {
+            Intent intent = new Intent(exporting ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
+            intent.setType(exporting ? "application/json" : "*/*");
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            if (exporting) intent.putExtra(Intent.EXTRA_TITLE, "diario-monk-" + java.time.LocalDate.now() + ".json");
+            try { startActivityForResult(intent, exporting ? EXPORT_DIARY : IMPORT_DIARY); }
+            catch (android.content.ActivityNotFoundException e) { backupResult("error", ""); }
+        });
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent result) {
+        super.onActivityResult(requestCode, resultCode, result);
+        if (requestCode != EXPORT_DIARY && requestCode != IMPORT_DIARY) return;
+        if (resultCode != RESULT_OK || result == null || result.getData() == null) {
+            if (requestCode == EXPORT_DIARY) stagedBackup().delete();
+            return;
+        }
+        android.net.Uri uri = result.getData();
+        if (!"content".equals(uri.getScheme())) { backupResult("error", ""); return; }
+        worker.execute(() -> {
+            try {
+                if (requestCode == EXPORT_DIARY) {
+                    try (InputStream in = new FileInputStream(stagedBackup());
+                         OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                        if (out == null) throw new IOException();
+                        byte[] buf = new byte[8192];
+                        int count;
+                        while ((count = in.read(buf)) != -1) out.write(buf, 0, count);
+                    }
+                    backupResult("saved", "");
+                } else {
+                    try (InputStream in = getContentResolver().openInputStream(uri);
+                         ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                        if (in == null) throw new IOException();
+                        byte[] buf = new byte[8192];
+                        int count;
+                        while ((count = in.read(buf)) != -1) {
+                            if (out.size() + count > 8 * 1024 * 1024) throw new IOException();
+                            out.write(buf, 0, count);
+                        }
+                        backupResult("import", out.toString("UTF-8"));
+                    }
+                }
+            } catch (IOException | RuntimeException e) { backupResult("error", ""); }
+            finally { if (requestCode == EXPORT_DIARY) stagedBackup().delete(); }
+        });
+    }
+
     private class Bridge {
+        @JavascriptInterface public void importDiary() { pickDiary(false); }
+        @JavascriptInterface public void exportDiary(String raw) {
+            try (FileOutputStream out = new FileOutputStream(stagedBackup())) {
+                out.write(raw.getBytes(StandardCharsets.UTF_8));
+            } catch (IOException e) { backupResult("error", ""); return; }
+            pickDiary(true);
+        }
         @JavascriptInterface public String widgetTaps() { return WidgetStore.pending(MainActivity.this); }
         @JavascriptInterface public String widgetRecovery() { return WidgetStore.recovery(MainActivity.this); }
         @JavascriptInterface public void confirmWidgetRecovery(String observed) {

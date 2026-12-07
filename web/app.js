@@ -365,6 +365,7 @@ function importWidgetTaps(refreshSnapshot) {
   if (next !== data) {
     localStorage.setItem('retiroData', JSON.stringify(next));
     data = next;
+    queueCloud();
     render();
   }
   updateWidgets(taps);
@@ -390,6 +391,7 @@ function write(key, value) {
     editingSeen = undefined;
   }
   store(change(data, device, key, storedValue));
+  queueCloud();
   render();
   void sync();
 
@@ -629,7 +631,7 @@ function settingsScreen() {
   return header('Ajustes') + '<div class="diary-settings">' +
     optionCard('appearance', 'Aparência', 'sun', 'Temas, cor de destaque, layout e sons') +
     optionCard('space', 'Meu espaço', perfectDayIcon(), spaceSummary()) +
-    optionCard('pairing', isMac ? 'Sincronizar com o Android' : 'Sincronizar com o Mac', 'sync') + '</div>';
+    optionCard('pairing', 'Sincronização e backup', 'sync') + '</div>';
 }
 
 function editRoutine() {
@@ -835,19 +837,102 @@ function historyScreen() {
   return header('Estatísticas') + `<section class="history-view stats-view"><div class="history-mode" role="group" aria-label="Período das estatísticas">${switcher}</div>${content}</section>`;
 }
 
+let cloud, linkedCode, cloudJob, cloudLast = 0, cloudMessage = '', cloudChanged = false;
+let pendingRestore;
+function cloudStatus(message) {
+  cloudMessage = message;
+  const element = $('#cloud-status');
+  if (element) element.textContent = message;
+}
+function cloudControls() {
+  const form = cloud ? '<button class="secondary" data-act="cloudSync">Sincronizar agora com a nuvem</button> <button class="secondary" data-act="cloudCode">Mostrar código de recuperação</button>' :
+    '<form id="cloud-link"><label>Código de recuperação<input name="recovery" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" required></label><button class="primary">Vincular este aparelho</button></form>';
+  return '<section class="config"><h2>Diário no Supabase</h2><p>' +
+    (cloud ? 'Aparelho vinculado. Os registros também ficam salvos aqui para uso sem internet.' :
+      'Use o mesmo código no Galaxy e no Mac. Ao vincular, os históricos dos aparelhos serão reunidos.') +
+    '</p>' + form + '<p id="cloud-status" class="status" role="status">' + esc(cloudMessage) + '</p></section>' +
+    '<section class="config"><h2>Cópia do histórico</h2><p>Guarde o arquivo JSON em um lugar privado. Ele contém seus hábitos e registros e pode ser restaurado em outro aparelho.</p>' +
+    '<button class="secondary" data-act="exportDiary">Exportar cópia</button> <button class="secondary" data-act="importDiary">Restaurar arquivo</button></section>';
+}
+async function syncCloud(force = false) {
+  if (!cloud || cloudJob || (!force && Date.now() - cloudLast < 60000)) return;
+  cloudLast = Date.now();
+  cloudChanged = false;
+  const snapshot = data;
+  cloudJob = cloud.sync(snapshot);
+  let success = false;
+  try {
+    const incoming = await cloudJob;
+    const next = merge(data, incoming);
+    if (Object.keys(next).some(k => next[k] !== data[k])) {
+      store(next);
+      if (tab !== 'sync' && !dialog.open) render();
+      if (isMac) void sync();
+    }
+    const stamp = new Date().toLocaleString('pt-BR');
+    localStorage.setItem('monk.cloudConfirmed', stamp);
+    cloudStatus('Sincronizado em ' + stamp + '.');
+    success = true;
+  } catch {
+    cloudStatus('Salvo neste aparelho. Aguardando nova tentativa com o Supabase.' +
+      (localStorage.getItem('monk.cloudConfirmed') ? ' Última confirmação em ' + localStorage.getItem('monk.cloudConfirmed') + '.' : ''));
+  } finally {
+    cloudJob = null;
+    if (cloudChanged && success) void syncCloud(true);
+  }
+}
+function queueCloud() {
+  cloudChanged = true;
+  if (cloud && !cloudJob) void syncCloud(true);
+}
+async function initCloud() {
+  const saved = localStorage.getItem('monk.cloudCode') || await window.MacRetiro?.cloudCode?.();
+  if (saved) {
+    cloud = await MonkCloud.open(saved, merge);
+    linkedCode = saved.trim();
+    if (tab === 'sync') render();
+    await syncCloud(true);
+  }
+}
+function readBackup(raw) {
+  if (typeof raw !== 'string') return;
+  try {
+    const restored = merge(JSON.parse(raw));
+    if (!Object.keys(restored).length) throw Error();
+    pendingRestore = restored;
+    modal('Restaurar histórico', 'restore-diary',
+      '<p>O arquivo tem ' + Object.keys(restored).length + ' registros. Para cada alteração, será mantida a versão mais recente entre o arquivo e este aparelho.</p><button class="primary">Restaurar histórico</button>');
+  } catch { toast('Arquivo inválido ou vazio. Seu diário foi preservado.'); }
+}
+window.monkBackupResult = (kind, value) => {
+  if (kind === 'import') readBackup(value);
+  else toast(kind === 'saved' ? 'Cópia do histórico exportada.' : 'Não foi possível acessar o arquivo.');
+};
+async function backupAction(exporting) {
+  if (isMac) {
+    try {
+      if (exporting) {
+        if (await MacRetiro.exportDiary(JSON.stringify(data))) toast('Cópia do histórico exportada.');
+      } else readBackup(await MacRetiro.importDiary());
+    } catch { toast('Não foi possível acessar o arquivo.'); }
+  } else if (isAndroid) {
+    if (exporting) AndroidRetiro.exportDiary(JSON.stringify(data));
+    else AndroidRetiro.importDiary();
+  }
+}
 function connection() {
   const state = '<p id="sync-state" class="status" role="status">' + esc(syncStatus) + '</p>';
   if (isMac) {
     const info = pairingInfo;
     const ips = (info?.addresses || []).filter(ip => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip));
-    return header('Sincronizar') + `<section class="config"><h2>Conectar seu Galaxy</h2>
+    return header('Sincronizar') + cloudControls() + `<section class="config"><h2>Conectar seu Galaxy</h2>
       <p>Conecte os aparelhos ao mesmo Wi-Fi. No Galaxy, abra Sincronizar e informe os dados deste Mac.</p>
       <dl class="pair-values"><dt>Endereço do Mac</dt><dd><code>${esc(info ? ips.join(' ou ') || 'Conecte o Mac ao Wi-Fi' : 'Buscando endereço…')}</code></dd>
       <dt>Código de pareamento</dt><dd><code>${esc(info?.secret || 'Aguardando código…')}</code></dd></dl>
       <p class="sub">Mantenha o Monk aberto no Mac durante a sincronização.</p>
       ${info?.error ? '<p class="status" role="alert">' + esc(info.error) + '</p>' : ''}${state}</section>`;
   }
-  return header('Sincronizar') + '<section class="config"><h2>Conectar ao Mac</h2><p>Na mesma rede Wi-Fi, abra Sincronizar no Mac e insira os dados abaixo.</p><form id="pair-form"><label>Endereço do Mac<input name="host" placeholder="192.168.1.10" autocomplete="off" spellcheck="false" maxlength="15" required value="' + esc(pair?.host || '') + '"></label><label>Código de pareamento<input name="code" type="password" autocomplete="off" required maxlength="32" value="' + esc(pair?.code || '') + '"></label><div class="pair-actions"><button class="primary">Sincronizar agora</button></div></form>' + state + '</section>';
+  return header('Sincronizar') + cloudControls() + '<section class="config"><h2>Conectar ao Mac</h2><p>Na mesma rede Wi-Fi, abra Sincronizar no Mac e insira os dados abaixo.</p><form id="pair-form"><label>Endereço do Mac<input name="host" placeholder="192.168.1.10" autocomplete="off" spellcheck="false" maxlength="15" required value="' + esc(pair?.host || '') + '"></label><label>Código de pareamento<input name="code" type="password" autocomplete="off" required maxlength="32" value="' + esc(pair?.code || '') + '"></label><div class="pair-actions"><button class="primary">Sincronizar agora</button></div></form>' + state + '</section>';
 }
 
 function toggleWeekHabitRow(previousId, nextId) {
@@ -1319,6 +1404,15 @@ document.addEventListener('click', e => {
     if (options.length === 1) openTotal(options[0]);
     else modal('Corrigir total', 'choose-total', options.map(h => optionCard('log:' + h.id, h.name, symbol(h), '', h)).join(''));
   }
+  if (action === 'cloudCode' && linkedCode) {
+    modal('Código de recuperação', 'show-cloud-code',
+      '<label>Use este código no outro aparelho<input name="code" readonly autocomplete="off"></label>' +
+      '<p>Quem tiver este código poderá ler e alterar seu diário.</p>' + btn('close', 'Fechar'));
+    const field = $('#show-cloud-code').elements.code;
+    field.value = linkedCode; field.focus(); field.select();
+  }
+  if (action === 'cloudSync') void syncCloud(true);
+  if (action === 'exportDiary' || action === 'importDiary') void backupAction(action === 'exportDiary');
   if (action === 'pairing') {dialog.close(); void navigate('sync');}
   if (action === 'appearance') {dialog.close(); window.openMonkAppearance();}
   if (action === 'voice') void openVoice();
@@ -1421,6 +1515,31 @@ document.addEventListener('submit', async e => {
   e.preventDefault();
   const v = Object.fromEntries(new FormData(f));
 
+  if (f.id === 'cloud-link') {
+    const button = f.querySelector('button');
+    if (button.disabled) return;
+    button.disabled = true;
+    try {
+      const code = v.recovery.trim();
+      const candidate = await MonkCloud.open(code, merge);
+      await candidate.verify();
+      localStorage.setItem('monk.cloudCode', code);
+      linkedCode = code;
+      cloud = candidate;
+      if (tab === 'sync') render();
+      await syncCloud(true);
+    } catch (err) {
+      cloudStatus(err.message.includes('recuperação') ? err.message : 'Confira a conexão e tente vincular novamente.');
+    } finally { button.disabled = false; }
+    return;
+  }
+  if (f.id === 'restore-diary' && pendingRestore) {
+    store(merge(data, pendingRestore));
+    pendingRestore = null;
+    dialog.close(); render(); void sync(); queueCloud();
+    toast('Histórico restaurado.');
+    return;
+  }
   if (f.id === 'space-form') {
     const next = {
       perfectIcon: Object.hasOwn(Retiro.perfectIcons, v.perfectIcon) ? v.perfectIcon : 'flame',
@@ -1558,7 +1677,7 @@ function sync(candidate = pair) {
     try {
       const received = window.MacRetiro ? await MacRetiro.sync(data) : await runAndroid(candidate);
       const next = merge(data, received);
-      if (JSON.stringify(next) !== JSON.stringify(data)) { store(next); if (tab !== 'sync') render(); }
+      if (JSON.stringify(next) !== JSON.stringify(data)) { store(next); queueCloud(); if (tab !== 'sync') render(); }
       const time = new Date().toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'});
       status((window.MacRetiro ? 'Diário salvo no Mac às ' : 'Última sincronização às ') + time + '.');
       return true;
@@ -1582,6 +1701,7 @@ function refresh() {
     if (!dialog.open) render();
   }
   void sync();
+  void syncCloud();
 }
 
 window.MacRetiro?.onNavigate?.(destination => {
@@ -1598,3 +1718,6 @@ render();
 refresh();
 setInterval(refresh, 5000);
 document.addEventListener('visibilitychange', refresh);
+
+void initCloud().catch(() => cloudStatus('Confira o código de recuperação nos Ajustes.'));
+window.addEventListener('online', () => void syncCloud(true));

@@ -1,6 +1,6 @@
 # Monk Habit Tracker
 
-Monk is a personal habit tracker for Android and macOS. Set goals for your habits, choose the weekdays that work for you, and check in as you go. Your diary works offline. The two devices sync over your Wi-Fi, and optional voice logging lets you record several habits in one sentence.
+Monk is a personal habit tracker for Android and macOS. Set goals for your habits, choose the weekdays that work for you, and check in as you go. Your diary works offline. The two devices sync through a personal encrypted Supabase diary or over your Wi-Fi, and optional voice logging lets you record several habits in one sentence.
 
 The interface is in Brazilian Portuguese. The labels below match what you’ll see in the app.
 
@@ -48,10 +48,18 @@ On a Galaxy, open **Settings → About phone → Software information** and tap 
 
 The installer uses `android/app/build/outputs/apk/debug/app-debug.apk`. Open the app and add the water habit before placing the water widget on your home screen.
 
+## Cloud sync and backups
+
+In **Ajustes → Sincronização e backup**, enter the private recovery code for your provisioned diary on each device. A linked device syncs changes directly with Supabase while Monk is open. It retries after a connection failure and checks again when reopened. Widget taps collected while Monk is closed enter the diary when the app next opens. Concurrent updates are merged with the same per-record logical clocks as Wi-Fi sync.
+
+**Exportar cópia** saves a readable JSON file. **Restaurar arquivo** previews the number of records and merges the backup, preserving the newest revision of each record. A fresh device can restore the whole file offline. Keep the recovery code and exported files private. The Mac also keeps the previous diary on the first change each day in `~/Library/Application Support/retiro/backups/`.
+
+The Supabase project uses the migration under `supabase/migrations`. Only the administrator can provision a diary. To provision one, generate 32 random bytes and save their unpadded base64url encoding as the recovery code. Derive a 32-byte HKDF-SHA256 access token from those bytes with salt `monk-diary-v1` and info `access`. Insert only the SHA-256 hex digest of the lowercase hex token into `monk_private.diaries(vault_id)`. The app derives a separate AES-256-GCM key locally. Its public API key alone cannot read, write or create a diary.
+
 ## Pair the phone with the Mac
 
-1. Connect both devices to the same Wi-Fi network. Open **Ajustes → Sincronizar com o Android** on the Mac to see its address and pairing code.
-2. Enter those values under **Ajustes → Sincronizar com o Mac** on Android and tap **Sincronizar agora**. Allow local network access if macOS asks.
+1. Connect both devices to the same Wi-Fi network. Open **Ajustes → Sincronização e backup** on the Mac to see its address and pairing code.
+2. Enter those values under **Ajustes → Sincronização e backup** on Android and tap **Sincronizar agora**. Allow local network access if macOS asks.
 3. Keep Monk open on the Mac. When the Android app is in the foreground and the Mac is reachable, their diaries sync. You can keep logging offline between syncs.
 
 Pairing uses an encrypted connection at the application level (AES-GCM) over local TCP port 43821. Keep the pairing code private. If the Mac’s local IP address changes, update it on the phone.

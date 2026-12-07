@@ -211,7 +211,7 @@ function applyVoiceDecision(s, decision) {
     if (!next[key]) next = change(next, device, key, {...event, cancelled: false});
     s.keys.push(key);
   });
-  if (next !== data) { store(next); render(); void sync(); }
+  if (next !== data) { store(next); queueCloud(); render(); void sync(); }
   s.applied = true;
   const updated = habits(next, s.date);
   const crossedHabits = updated.filter(h => h.total >= h.goal && previous.find(p => p.id === h.id)?.total < h.goal);
@@ -530,7 +530,7 @@ undoButton.onclick = () => {
   for (const key of voiceSession?.keys || []) {
     if (next[key]) next = change(next, device, key, {...next[key].value, cancelled: true});
   }
-  if (next !== data) { store(next); render(); void sync(); }
+  if (next !== data) { store(next); queueCloud(); render(); void sync(); }
   voiceScreen('Registro desfeito.', 'Gravar outra', false, 'idle');
 };
 

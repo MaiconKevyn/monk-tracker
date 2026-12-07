@@ -22,6 +22,12 @@ function createStore(dir) {
   return { secret, read: () => data, update(input) {
     const next = merge(data,input);
     if (JSON.stringify(data) !== JSON.stringify(next)) {
+      if (Object.keys(data).length) {
+        const backups = path.join(dir, 'backups');
+        fs.mkdirSync(backups, {recursive:true, mode:0o700});
+        const previous = path.join(backups, new Date().toISOString().slice(0,10) + '.json');
+        if (!fs.existsSync(previous)) atomic(previous, JSON.stringify(data));
+      }
       atomic(file,JSON.stringify(next));
       data = next;
     }
