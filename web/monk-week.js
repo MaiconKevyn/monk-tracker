@@ -1,5 +1,12 @@
 'use strict';
 
+function historyRowSummary(row) {
+  const goals = row.done + '/' + row.eligible + ' dias';
+  if (row.recorded === undefined) return goals;
+  const occurrences = row.recorded + (row.recorded === 1 ? ' dia com registro' : ' dias com registro');
+  return row.eligible ? goals + ' com meta · ' + occurrences : occurrences;
+}
+
 function weekHabitDetail(row, dateLabels) {
   const samples = row.details.filter(Boolean);
   const quantities = samples.length > 0 && samples.every(s => s.type === 'count' && s.unit === samples[0].unit);
@@ -25,12 +32,12 @@ function weekHabitRow(row, dateLabels, expanded) {
   const cat = symbol(row);
   const marks = row.days.map((state, i) => {
     const label = dateLabels[i] + ' · ' + historyLabels[state];
-    const glyph = {done:'✓', partial:'◐', empty:'', future:'·', rest:'–', inactive:'–'}[state];
+    const glyph = {recorded:'●', optional:'', done:'✓', partial:'◐', empty:'', future:'·', rest:'–', inactive:'–'}[state];
     return `<span class="mw-day"><span class="mw-check is-${state}" role="img" title="${label}" aria-label="${label}">${glyph}</span></span>`;
   }).join('');
   return `<article class="mw-row" data-habit="${row.id}" ${appearanceAttributes(row, cat)}><button class="mw-grid" type="button" data-act="weekHabit:${row.id}"
     aria-expanded="${expanded}" ${expanded ? 'aria-controls="week-detail-' + row.id + '"' : ''}>
-    <span class="mw-name"><span class="mw-icon" data-reorder-handle title="Arraste para reordenar ou segure e arraste à direita para editar">${typeof habitGlyph === 'function' ? habitGlyph(row) : icon(cat)}</span><span><b>${esc(row.name)}</b><small>${row.done}/${row.eligible} dias</small></span></span>
+    <span class="mw-name"><span class="mw-icon" data-reorder-handle title="Arraste para reordenar ou segure e arraste à direita para editar">${typeof habitGlyph === 'function' ? habitGlyph(row) : icon(cat)}</span><span><b>${esc(row.name)}</b><small>${historyRowSummary(row)}</small></span></span>
     ${marks}<span class="mw-percent">${row.eligible ? Math.round(100 * row.done / row.eligible) + '%' : '—'}</span></button>
     ${expanded ? weekHabitDetail(row, dateLabels) : ''}</article>`;
 }
@@ -93,7 +100,7 @@ function orbitComparison(week, previous) {
   const prior = new Map(previous.rows.map(row => [row.id, row]));
   const current = new Map(week.rows.map(row => [row.id, row]));
   const habits = new Map([...prior, ...current]);
-  const score = row => row ? row.done + '/' + row.eligible : '—';
+  const score = row => row ? historyRowSummary(row) : '—';
   return `<table class="ow-table" id="orbit-comparison"><caption>Conclusões por hábito</caption>
     <thead><tr><th>Hábito</th><th>Anterior</th><th>Esta semana</th></tr></thead>
     <tbody>${Retiro.inRoutineOrder(data, [...habits.values()])

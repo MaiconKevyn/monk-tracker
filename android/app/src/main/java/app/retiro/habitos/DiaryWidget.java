@@ -176,7 +176,7 @@ public class DiaryWidget extends AppWidgetProvider {
         label.setTextSize(30f);
         Paint.FontMetrics fm = label.getFontMetrics();
         float baseline = size / 2f - (fm.ascent + fm.descent) / 2f;
-        canvas.drawText(pct + "%", size / 2f, baseline, label);
+        canvas.drawText(total > 0 ? pct + "%" : "—", size / 2f, baseline, label);
         return bmp;
     }
 
@@ -244,7 +244,7 @@ public class DiaryWidget extends AppWidgetProvider {
                 views.setViewVisibility(R.id.diary_list, View.VISIBLE);
                 views.setViewVisibility(R.id.diary_empty, View.GONE);
 
-                int doneCount = 0;
+                int doneCount = 0, goalCount = 0;
                 Map<String, Bitmap> jewels = new HashMap<>();
                 Map<String, Bitmap> marks = new HashMap<>();
                 RemoteViews.RemoteCollectionItems.Builder listBuilder = new RemoteViews.RemoteCollectionItems.Builder();
@@ -260,10 +260,16 @@ public class DiaryWidget extends AppWidgetProvider {
                     double total = WidgetStore.total(item, taps, day, sameDay);
                     boolean isDose = "dose".equals(mode);
                     boolean isDone = total >= goal;
-                    if (isDone) doneCount++;
+                    boolean tracking = item.optBoolean("trackingOnly");
+                    if (!tracking) {
+                        goalCount++;
+                        if (isDone) doneCount++;
+                    }
 
                     String subtitle;
-                    if (isDose) {
+                    if (tracking) {
+                        subtitle = isDone ? "Ocorrência registrada" : "Registrar ocorrência";
+                    } else if (isDose) {
                         double doseMl = item.optDouble("doseMl", 500);
                         subtitle = fmt.format(total) + " / " + fmt.format(goal) + " " + unit
                                 + (isDone ? " · Concluído" : " · +" + fmt.format(doseMl) + " ml");
@@ -298,7 +304,7 @@ public class DiaryWidget extends AppWidgetProvider {
                     row.setOnClickFillInIntent(R.id.diary_row_check, fillIn);
                     row.setOnClickFillInIntent(R.id.diary_row_root, fillIn);
                     row.setContentDescription(R.id.diary_row_check,
-                            isDose ? "Adicionar dose em " + name : (isDone ? "Desmarcar " : "Concluir ") + name);
+                            isDose ? "Adicionar dose em " + name : (isDone ? "Desmarcar " : tracking ? "Registrar " : "Concluir ") + name);
 
                     listBuilder.addItem(i, row);
                 }
@@ -306,11 +312,11 @@ public class DiaryWidget extends AppWidgetProvider {
                 listBuilder.setViewTypeCount(1);
                 views.setRemoteAdapter(R.id.diary_list, listBuilder.build());
                 views.setTextViewText(R.id.diary_summary,
-                        doneCount == items.length()
-                                ? "Tudo concluído hoje (" + doneCount + "/" + items.length() + ")"
-                                : doneCount + " de " + items.length() + " feitos hoje");
+                        goalCount == 0 ? "Sem metas previstas" : doneCount == goalCount
+                                ? "Tudo concluído hoje (" + doneCount + "/" + goalCount + ")"
+                                : doneCount + " de " + goalCount + " feitos hoje");
                 views.setImageViewBitmap(R.id.diary_progress_ring,
-                        renderHeaderRing(doneCount, items.length(), trackColor, accentColor, textColor));
+                        renderHeaderRing(doneCount, goalCount, trackColor, accentColor, textColor));
             }
             manager.updateAppWidget(component, views);
         } catch (JSONException e) {

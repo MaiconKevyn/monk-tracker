@@ -55,6 +55,7 @@
       Object.entries(v.seen).every(([id,n])=>idPattern.test(id) && amount(n)));
     return parts[0] === 'habit' && (v === null || (v && text(v.name, 80) && text(v.unit, 24) &&
       ['count','check','avoid'].includes(v.type) && amount(v.goal) && v.goal > 0 &&
+      (v.trackingOnly === undefined || (v.trackingOnly === true && v.type === 'check' && v.goal === 1 && !v.weekdays)) &&
       (v.weekdays === undefined || (Array.isArray(v.weekdays) && v.weekdays.length > 0 &&
         new Set(v.weekdays).size === v.weekdays.length && v.weekdays.every(d => Number.isInteger(d) && d >= 0 && d < 7))) &&
       (v.period === undefined || Object.hasOwn(habitPeriods, v.period)) &&
@@ -132,7 +133,8 @@
     for(const [session,n] of Object.entries(seen)){
       if(!map['voice/'+session+'/'+date]?.value.floor) total-=n;
     }
-    return Math.min(h.type==='count'?1000000:1,Math.max(floor,0,Math.round(total*1000)/1000));
+    const value = Math.max(floor, 0, Math.round(total * 1000) / 1000);
+    return h.trackingOnly ? Number(value > 0) : Math.min(h.type === 'count' ? 1000000 : 1, value);
   }
   function applyWidgetTaps(map, device, taps) {
     let next = map;
@@ -171,7 +173,14 @@
     return (h.doseMl ?? 500)/volumeScale(h.unit);
   }
   function scheduled(habit, weekday) {
-    return !habit.weekdays || habit.weekdays.includes(weekday);
+    return !habit.trackingOnly && (!habit.weekdays || habit.weekdays.includes(weekday));
+  }
+  function goalProgress(list) {
+    const goals = list.filter(h => !h.trackingOnly);
+    return {done: goals.filter(h => h.total >= h.goal).length, total: goals.length};
+  }
+  function isGoalDay(state) {
+    return state === 'done' || state === 'partial' || state === 'empty';
   }
   function inRoutineOrder(map, rows) {
     const ranks = new Map((map.routineOrder?.value || []).map((id, i) => [id, i]));
@@ -217,7 +226,7 @@
   function habits(map, date) {
     return cached(map, 'habits:' + date, () => {
       const weekday = dayOfWeek(date);
-      return routine(map, date).filter(h => scheduled(h, weekday));
+      return routine(map, date).filter(h => h.trackingOnly || scheduled(h, weekday));
     });
   }
   function weekStart(date, startDay = 1) {
@@ -276,6 +285,12 @@
           row.icon = habit.icon;
           row.appearance = habit.appearance;
           if (withDetails) row.details ??= Array(dates.length).fill(null);
+          if (habit.trackingOnly) {
+            const recorded = dailyTotal(map, id, date, habit, voices.get(date)) > 0;
+            row.days[index] = recorded ? 'recorded' : 'optional';
+            row.recorded = (row.recorded || 0) + Number(recorded);
+            continue;
+          }
           if (!scheduled(habit, weekday)) {
             row.days[index] = 'rest';
             continue;
@@ -307,7 +322,7 @@
       const eligible = rows.reduce((sum, row) => sum + row.eligible, 0);
       const done = rows.reduce((sum, row) => sum + row.done, 0);
       const perfect = dates.map((date, i) => {
-        const active = rows.filter(row => row.days[i] !== 'inactive' && row.days[i] !== 'future' && row.days[i] !== 'rest');
+        const active = rows.filter(row => isGoalDay(row.days[i]));
         return active.length > 0 && active.every(row => row.days[i] === 'done');
       });
       return {dates, rows, done, eligible, perfect, percent:eligible ? Math.round(100 * done / eligible) : null};
@@ -366,7 +381,7 @@
   function streak(map, date) {
     return overallStats(map, date).current;
   }
-  const api = {merge, change, applyWidgetTaps, day, offset, routine, reorderedRoutine, inRoutineOrder, habits, streak, contributions, entryMode, doseAmount, volumeScale, weekStart, historyPeriod, habitHistory, weekReport, overallStats, spaceProfile, validIcons, habitIcons, habitColors, habitPeriods, perfectIcons, validBadge};
+  const api = {goalProgress, isGoalDay, merge, change, applyWidgetTaps, day, offset, routine, reorderedRoutine, inRoutineOrder, habits, streak, contributions, entryMode, doseAmount, volumeScale, weekStart, historyPeriod, habitHistory, weekReport, overallStats, spaceProfile, validIcons, habitIcons, habitColors, habitPeriods, perfectIcons, validBadge};
   root.Retiro = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);

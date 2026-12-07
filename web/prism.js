@@ -9,7 +9,7 @@ function prismHabit(h) {
   const glyph = symbol(h);
   const amount = mode === 'dose' ? number(h.doseMl ?? 500) + ' ml' : '1 ' + h.unit;
   const desc = measured ? number(h.total) + ' / ' + number(h.goal) + ' ' + esc(h.unit) :
-    done ? 'Concluído' : detail(h);
+    done && !h.trackingOnly ? 'Concluído' : detail(h);
   const changeButton = (minus) => `<button type="button" data-act="${minus ? 'prismLess' : mode === 'dose' ? 'dose' : 'prismMore'}:${h.id}" aria-label="${minus ? 'Subtrair' : 'Adicionar'} ${esc(amount)} · ${esc(h.name)}" ${minus && !h.total ? 'disabled' : ''}>${minus ? '−' : '+'}</button>`;
   const center = done ? icon('check') : measured ? pct + '%' : '';
   return `<article class="pr-habit" data-habit="${h.id}" ${appearanceAttributes(h, glyph)} data-done="${done}">
@@ -22,6 +22,7 @@ function prismHabit(h) {
 function prismDiary(list) {
   const layout = typeof diaryLayout === 'function' ? diaryLayout() : (localStorage.getItem('monk.prismLayout') || 'list');
   const current = selected === today;
+  const goals = Retiro.goalProgress(list);
   const {fullGreeting, mantra} = typeof spaceGreeting === 'function'
     ? spaceGreeting()
     : {fullGreeting: new Date().getHours() < 12 ? 'Bom dia' : new Date().getHours() < 18 ? 'Boa tarde' : 'Boa noite', mantra: ''};
@@ -37,7 +38,7 @@ function prismDiary(list) {
     <div class="pr-chips">${Retiro.routine(data,today).length ? btn('routine','Rotina','secondary','journal') : ''}${current && list.length ? btn('voice','Falar','secondary','mic') : ''}${!current && !calendarOpen ? btn('day:'+today,'Hoje','secondary','calendar') : ''}</div>
     ${calendarOpen ? week() : ''}
     <div class="pr-agenda"><h2>${current ? 'Hábitos de hoje' : fmt(selected,{weekday:'long',day:'numeric',month:'short'})}</h2>
-    <span>${list.filter(h=>h.total>=h.goal).length}/${list.length}</span>${current ? iconBtn('pick','Adicionar hábito','plus') : ''}</div>
+    <span>${goals.total ? goals.done + '/' + goals.total : 'Sem metas'}</span>${current ? iconBtn('pick','Adicionar hábito','plus') : ''}</div>
     ${typeof periodFilterBar === 'function' ? periodFilterBar(list) : ''}
     ${body}
     ${list.some(correctable) ? btn('totals','Corrigir total','text-button','pen') : ''}</section>`;

@@ -126,3 +126,5 @@
 [data-theme="dark"] .orbit-week [data-cat="study"] {--ow-glyph:#ffb267}
 [data-theme="dark"] .orbit-week [data-cat="pause"] {--ow-glyph:#c69bf5}
 .orbit-week .mw-detail svg {fill:var(--mw-mark)}
+
+.mw-check.is-recorded {color:var(--ink);background:var(--soft)}

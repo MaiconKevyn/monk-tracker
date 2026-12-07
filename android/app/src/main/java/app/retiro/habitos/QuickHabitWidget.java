@@ -67,6 +67,7 @@ public class QuickHabitWidget extends AppWidgetProvider {
                 int extraDone = 0;
                 for (int i = 0; i < items.length(); i++) {
                     JSONObject item = items.getJSONObject(i);
+                    if (item.optBoolean("trackingOnly")) continue;
                     boolean done = WidgetStore.total(item, taps, day, sameDay) >= item.getDouble("goal");
                     extraDone += (done ? 1 : 0) - (sameDay && item.optBoolean("done") ? 1 : 0);
                 }
@@ -82,7 +83,9 @@ public class QuickHabitWidget extends AppWidgetProvider {
                         String mode = item.optString("mode", "check");
                         String name = item.getString("name");
                         String badge;
-                        if ("dose".equals(mode)) {
+                        if (item.optBoolean("trackingOnly")) {
+                            badge = isDone ? "Registrado" : "Registrar";
+                        } else if ("dose".equals(mode)) {
                             badge = (isDone ? "✓ " : "") + "+" + fmt.format(item.optDouble("doseMl", 500)) + " ml";
                             name = name + " · " + fmt.format(total) + "/" + fmt.format(goal) + " " + item.getString("unit");
                         } else {
@@ -102,7 +105,7 @@ public class QuickHabitWidget extends AppWidgetProvider {
                     }
                 }
                 int shownDone = Math.min(totalCount, baseDone + extraDone);
-                views.setTextViewText(R.id.quick_summary, shownDone + " de " + totalCount + " feitos hoje");
+                views.setTextViewText(R.id.quick_summary, totalCount == 0 ? "Sem metas previstas" : shownDone + " de " + totalCount + " feitos hoje");
             }
             manager.updateAppWidget(component, views);
         } catch (JSONException e) {

@@ -666,3 +666,7 @@ dialog summary {cursor:pointer;min-height:44px;align-content:center;font-weight:
   max-width:65vw;padding:6px 12px;border-radius:8px;background:var(--ink);color:var(--paper);
   font-weight:650;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;
 }
+
+.stats-view .history-cell.recorded {background:var(--mark);border-radius:50%}
+.heat-cell.recorded {fill:var(--mark);stroke:var(--mark)}
+.heat-cell.optional {fill:transparent;stroke:var(--rule)}

@@ -5,7 +5,7 @@ function studioWeekStrip() {
   const period = Retiro.historyPeriod(selected, 'week', startDay);
   const {dates, rows} = Retiro.habitHistory(data, period, today);
   const buttons = dates.map((d, i) => {
-    const states = rows.map(row => row.days[i]).filter(state => state !== 'inactive' && state !== 'future' && state !== 'rest');
+    const states = rows.map(row => row.days[i]).filter(Retiro.isGoalDay);
     let dot = '';
     if (states.length && states.every(state => state === 'done')) dot = 'done';
     else if (states.some(state => state === 'done' || state === 'partial')) dot = 'partial';
@@ -42,7 +42,7 @@ function studioHabit(h) {
   const amount = mode === 'dose' ? number(h.doseMl ?? 500) + ' ml' : '1 ' + h.unit;
   const desc = measured
     ? `${number(h.total)} / ${number(h.goal)} ${esc(h.unit)}`
-    : done ? 'Concluído' : detail(h);
+    : done && !h.trackingOnly ? 'Concluído' : detail(h);
   const changeButton = (minus) => `<button type="button" data-act="${minus ? 'prismLess' : mode === 'dose' ? 'dose' : 'prismMore'}:${h.id}" aria-label="${minus ? 'Subtrair' : 'Adicionar'} ${esc(amount)} · ${esc(h.name)}" ${minus && !h.total ? 'disabled' : ''}>${minus ? '−' : '+'}</button>`;
   const center = done ? icon('check') : measured ? `${pct}%` : '';
   return `<article class="st-habit st-clay" data-habit="${h.id}" ${appearanceAttributes(h, glyph)} data-done="${done}">
@@ -72,8 +72,8 @@ function studioDiary(list) {
     : {fullGreeting: new Date().getHours() < 12 ? 'Bom dia' : new Date().getHours() < 18 ? 'Boa tarde' : 'Boa noite', mantra: ''};
   const dateCaption = fmt(selected, {weekday: 'long', day: 'numeric', month: 'long'});
   const formattedDate = dateCaption[0].toUpperCase() + dateCaption.slice(1);
-  const doneCount = list.filter(h => h.total >= h.goal).length;
-  const pct = list.length ? Math.round(100 * doneCount / list.length) : 0;
+  const goals = Retiro.goalProgress(list);
+  const pct = goals.total ? Math.round(100 * goals.done / goals.total) : 0;
   const run = streak(data, today);
   const streakGlyph = typeof perfectDayIcon === 'function' ? perfectDayIcon() : 'flame';
   const heading = current ? 'Hábitos de hoje' : 'Hábitos de ' + fmt(selected, {day: 'numeric', month: 'short'});
@@ -93,11 +93,11 @@ function studioDiary(list) {
         <h1 tabindex="-1">${current ? esc(fullGreeting) : shortDate(selected)}</h1>
         ${current && mantra ? `<p class="space-mantra">${esc(mantra)}</p>` : ''}
       </div>
-      <div class="st-hero-ring" role="img" aria-label="Progresso diário: ${pct}%">
+      ${goals.total ? `<div class="st-hero-ring" role="img" aria-label="Progresso diário: ${pct}%">
         <svg viewBox="0 0 96 96" aria-hidden="true"><circle class="st-hero-track" cx="48" cy="48" r="39"/>
           ${pct > 0 ? `<circle class="st-hero-arc" cx="48" cy="48" r="39" pathLength="100" stroke-dasharray="${pct} 100"/>` : ''}</svg>
         <strong class="st-hero-ring-label">${pct}%</strong>
-      </div>
+      </div>` : ''}
     </header>
     <div class="diary-tools">
       <div class="diary-shortcuts">
@@ -113,7 +113,7 @@ function studioDiary(list) {
     ${calendarOpen ? studioWeekStrip() : ''}
     <div class="st-agenda">
       <h2>${heading}</h2>
-      <span class="st-count-pill" aria-label="Hábitos concluídos">${doneCount}/${list.length}</span>
+      <span class="st-count-pill" aria-label="Metas do dia">${goals.total ? goals.done + '/' + goals.total : 'Sem metas'}</span>
       ${current ? `<button type="button" class="st-add-badge" data-act="pick" aria-label="Adicionar hábito" title="Adicionar hábito">${icon('plus')}<span>Novo</span></button>` : ''}
     </div>
     ${typeof periodFilterBar === 'function' ? periodFilterBar(list) : ''}
@@ -129,7 +129,7 @@ function studioDailyBars(report) {
     let done = 0;
     for (const row of report.rows) {
       const state = row.days[i];
-      if (state === 'inactive' || state === 'future') continue;
+      if (!Retiro.isGoalDay(state)) continue;
       eligible++;
       if (state === 'done') done += 1;
       else if (state === 'partial') done += 0.5;

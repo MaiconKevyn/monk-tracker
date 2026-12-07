@@ -119,10 +119,14 @@
       if (ids.has(event.id)) throw Error('O mesmo hábito apareceu duas vezes. Repita com o total desejado.');
       ids.add(event.id);
       const before = original.find(h => h.id === event.id), h = current.find(h => h.id === event.id);
-      if (!h || h.unit !== before.unit || h.name !== before.name || h.goal !== before.goal || model.entryMode(h) !== model.entryMode(before) || h.doseMl !== before.doseMl)
+      if (!h || h.trackingOnly !== before.trackingOnly || h.unit !== before.unit || h.name !== before.name || h.goal !== before.goal || model.entryMode(h) !== model.entryMode(before) || h.doseMl !== before.doseMl)
         throw Error('A configuração do hábito mudou. Repita a frase.');
       const mode = model.entryMode(h);
       const mark = ['target', 'check', 'avoid'].includes(mode) || isComplete;
+      if (h.trackingOnly) {
+        if (h.total) return {habitId:h.id, message:h.name + ' · ocorrência já registrada'};
+        return {habitId:h.id, message:h.name + ' · ocorrência registrada', event:{...event, amount:1, floor:true}};
+      }
       if (mark && event.amount < h.goal) return {habitId: h.id, message: h.name + ' · abaixo da meta'};
       if (mark && h.total >= h.goal) return {habitId: h.id, message: h.name + ' · já estava feito'};
       if (mark) return {habitId: h.id, message: h.name + ' · feito ✓', event: {...event, amount: h.goal, floor: true}};

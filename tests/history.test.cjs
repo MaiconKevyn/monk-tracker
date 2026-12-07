@@ -94,3 +94,29 @@ test('today, weekly detail and lifetime totals isolate voice events by day, habi
   assert.equal(weekReport(data,period,date).done,1);
   assert.equal(overallStats(data,date).done,1);
 });
+
+test('registros sem meta preservam o histórico e ficam fora de metas e sequências', () => {
+  const {merge, habits, goalProgress, weekReport, overallStats} = require('../web/model.js');
+  const period = historyPeriod('2026-12-07', 'week');
+  const goal = {name:'Caminhar', type:'check', unit:'vez', goal:1};
+  const tracking = {...goal, trackingOnly:true};
+  let data = change({}, 'mac', 'habit/walk/2026-12-07', goal);
+  const write = (key, value) => { data = change(data, 'phone', key, value); };
+  write('log/walk/2026-12-07', 1);
+  write('habit/walk/2026-12-08', tracking);
+  write('voice/walked/2026-12-09', {id:'walk', unit:'vez', amount:1, floor:true, cancelled:false});
+  write('habit/walk/2026-12-10', goal);
+  write('log/walk/2026-12-10', 1);
+  const report = weekReport(merge({}, data), period, '2026-12-10');
+  assert.deepEqual(report.rows[0].days.slice(0,4), ['done','optional','recorded','done']);
+  assert.deepEqual(report.perfect.slice(0,4), [true,false,false,true]);
+  assert.equal(report.rows[0].recorded, 1);
+  assert.equal(report.percent, 100);
+  assert.deepEqual(overallStats(data, '2026-12-10'), {done:2, eligible:2, current:2, best:2});
+  assert.equal(habits(data, '2026-12-09')[0].total, 1);
+  assert.deepEqual(goalProgress(habits(data, '2026-12-09')), {done:0,total:0});
+  write('habit/optional/2026-12-07', tracking);
+  write('log/optional/2026-12-07', 1);
+  assert.deepEqual(goalProgress(habits(data, '2026-12-07')), {done:1,total:1});
+  assert.deepEqual(overallStats(data, '2026-12-10'), {done:2,eligible:2,current:2,best:2});
+});

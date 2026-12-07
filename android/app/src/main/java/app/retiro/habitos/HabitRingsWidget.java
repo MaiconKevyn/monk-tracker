@@ -98,12 +98,13 @@ public class HabitRingsWidget extends AppWidgetProvider {
                 JSONObject cfg = WidgetSchedule.forDate(diary, date);
                 JSONArray items = cfg.optJSONArray("items");
                 if (items == null) continue;
-                if (!sameWeek || date.isAfter(saved)) eligible += items.length();
+                if (!sameWeek || date.isAfter(saved)) eligible += cfg.optInt("totalCount", items.length());
                 if (taps.length() == 0) continue;
                 String day = date.toString();
                 boolean hasBase = day.equals(cfg.optString("date"));
                 for (int i = 0; i < items.length(); i++) {
                     JSONObject item = items.getJSONObject(i);
+                    if (item.optBoolean("trackingOnly")) continue;
                     double goal = item.getDouble("goal");
                     int before = hasBase && item.optDouble("total", 0) >= goal ? 1 : 0;
                     int after = WidgetStore.total(item, taps, day, hasBase) >= goal ? 1 : 0;
