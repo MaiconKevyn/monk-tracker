@@ -211,12 +211,13 @@ function applyVoiceDecision(s, decision) {
     if (!next[key]) next = change(next, device, key, {...event, cancelled: false});
     s.keys.push(key);
   });
-  if (next !== data) { store(next); queueCloud(); render(); void sync(); }
+  if (next !== data) { store(next); queueCloud(); render(); scheduleLocalSync(); }
   s.applied = true;
   const updated = habits(next, s.date);
   const crossedHabits = updated.filter(h => h.total >= h.goal && previous.find(p => p.id === h.id)?.total < h.goal);
-  const allDone = updated.length > 0 && updated.every(h => h.total >= h.goal);
-  const wasAllDone = previous.length > 0 && previous.every(h => h.total >= h.goal);
+  const complete = list => { const goals=Retiro.goalProgress(list); return goals.total>0 && goals.total===goals.done; };
+  const allDone = complete(updated);
+  const wasAllDone = complete(previous);
 
   if (crossedHabits.length) {
     const firstHabit = crossedHabits[0];
@@ -530,7 +531,7 @@ undoButton.onclick = () => {
   for (const key of voiceSession?.keys || []) {
     if (next[key]) next = change(next, device, key, {...next[key].value, cancelled: true});
   }
-  if (next !== data) { store(next); queueCloud(); render(); void sync(); }
+  if (next !== data) { store(next); queueCloud(); render(); scheduleLocalSync(); }
   voiceScreen('Registro desfeito.', 'Gravar outra', false, 'idle');
 };
 

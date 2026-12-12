@@ -308,3 +308,144 @@
 .st-list.is-compact .st-step {inset: 0 54px 0 auto; gap: 4px}
 :root[data-style="studio"] .st-list.is-compact .st-step button {width: 30px; height: 30px; min-width: 30px; min-height: 30px; font-size: .95rem}
 .st-list.is-compact .st-habit:has(.st-step) .st-copy {padding-right: 76px}
+
+/* Shared interactions and history states follow the theme defaults. */
+:root[data-style] .stats-view .history-cell:is(.recorded,.weekly) {background:var(--mark);border-color:var(--mark)}
+:root[data-style] .stats-view .history-cell.optional {background:transparent;border-color:var(--muted)}
+:root[data-style] .stats-view .heat-cell:is(.recorded,.weekly) {fill:var(--mark);stroke:var(--mark)}
+:root[data-style] .stats-view .heat-cell.optional {fill:transparent;stroke:var(--muted)}
+:root[data-style] .stats-view .heat-cell.weeklyPartial {fill:transparent;stroke:var(--mark);stroke-width:2}
+:root[data-style] .stats-view .history-cell.weeklyPartial {background:linear-gradient(to right,var(--mark) 50%,transparent 50%)}
+:root[data-style] .stats-view .mw-check:is(.is-weekly,.is-recorded) {background:var(--mark);color:var(--mark-ink);border-color:var(--mark)}
+:root[data-style] .stats-view .mw-check.is-optional {background:transparent;border-color:var(--muted)}
+:is(.gl-bar-col,.st-bar-col).no-data {opacity:.48}
+.no-data :is(.gl-bar-track,.st-bar-track) {fill:none;stroke:var(--muted);stroke-dasharray:3 4}
+.pr-compare-btn {display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;color:var(--ink);font-weight:600;width:100%}
+.pr-compare-btn svg,.dose-total svg {width:16px;height:16px;flex:none}
+.week-range,.weekly-summary {font-size:.9rem;line-height:1.6;text-align:center;color:var(--ink)}
+:root[data-style] .stats-view .history-mode button {padding-inline:2px;overflow-wrap:anywhere}
+.stats-month .history-strip.month-grid {grid-auto-flow:row;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;contain-intrinsic-size:auto 220px}
+.stats-month .month-day {display:grid;place-items:center;min-width:0;min-height:44px;padding:0;color:var(--ink);font-size:.8rem}
+:root[data-style] .stats-view .month-day .history-cell {display:grid;place-items:center;width:min(100%,34px);height:auto;aspect-ratio:1;border-radius:50%;line-height:1}
+:root[data-style] .stats-view .month-day :is(.done,.weekly,.recorded) {color:var(--mark-ink)}
+:root[data-style] .stats-view .month-day :is(.partial,.weeklyPartial) {background:transparent;border:2px solid var(--mark);border-right-style:dotted}
+:root .stats-month .week-labels small {margin:0}
+[hidden][data-weekly],#sync-notice[hidden],.routine-days[hidden] {display:none!important}
+.quick-suggestions {display:flex;flex-wrap:wrap;gap:8px}
+.quick-suggestions button {font-size:.88rem;min-height:44px;flex:auto}
+#quick-add-form .quick-suggestions {flex-wrap:nowrap;overflow:auto;padding:4px;scrollbar-width:thin}
+#quick-add-form .quick-suggestions button {flex:none}
+#quick-add-form {min-width:0;grid-template-columns:minmax(0,1fr)}
+#quick-add-form details > :not(summary) {margin-top:12px}
+#quick-add-form summary {cursor:pointer;min-height:44px;line-height:1.4;padding-block:10px}
+#interpretation {font-size:.9rem;color:var(--muted)}
+#interpretation:empty {display:none}
+#quick-add-form .quick-mode {display:flex;flex-wrap:wrap;gap:0 16px}
+#quick-add-form .quick-mode label {display:flex;align-items:center;min-height:44px;gap:6px;font-weight:500}
+#quick-add-form .quick-mode input {width:18px;height:18px;min-height:0;accent-color:var(--accent)}
+#sync-notice {position:fixed;z-index:6;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));background:var(--surface);border:1px solid var(--edge);color:var(--ink);border-radius:22px;padding:8px 16px;box-shadow:0 4px 18px #0002}
+:root[data-style] :is(.pr-list,.gl-list,.st-list) :is(.pr-step,.gl-step,.st-step) {
+  gap:2px;display:flex;align-items:center;justify-content:center;
+}
+:root[data-style][data-theme] :is(.pr-list,.gl-list,.st-list) :is(.pr-step,.gl-step,.st-step) button {
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:44px;min-height:44px;width:44px;height:44px;flex-shrink:0;
+  padding:0;border:none;box-shadow:none;
+  background:radial-gradient(circle at center,color-mix(in srgb,var(--ink) 7%,transparent) 0 16px,transparent 17px);
+}
+:root[data-style][data-theme] :is(.pr-list,.gl-list,.st-list) :is(.pr-step,.gl-step,.st-step) .dose-total {
+  width:auto;max-width:100%;height:auto;overflow-wrap:anywhere;gap:6px;font-size:.9rem;
+  background:none;border-radius:0;line-height:1.2;color:var(--ink);padding:0 6px;
+}
+:root[data-style] :is(.pr-list,.gl-list,.st-list):not(.is-grid) article:has(:is(.pr-step,.gl-step,.st-step)) :is(.pr-copy,.gl-copy,.st-copy) {padding-right:96px}
+:root[data-style] :is(.pr-list,.gl-list,.st-list):not(.is-grid) article:has(.dose-total) :is(.pr-copy,.gl-copy,.st-copy) {padding-right:212px}
+:root[data-style] :is(.pr-list,.gl-list,.st-list):not(.is-grid) .dose-total {max-width:116px}
+:root[data-style] :is(.pr-list,.gl-list,.st-list).is-grid :is(.pr-step,.gl-step,.st-step) {position:static;flex-wrap:wrap;justify-content:center;padding:0 4px 5px}
+:root[data-style] .is-grid .dose-total {flex-basis:100%}
+:root[data-style] .is-grid :is(.pr-copy,.gl-copy,.st-copy) {padding:0}
+:root[data-style] article .weekly-label {white-space:normal;overflow:visible;text-overflow:unset}
+@media(max-width:560px) {
+  :root[data-style] :is(.pr-list,.gl-list,.st-list):not(.is-grid) article:has(:is(.pr-step,.gl-step,.st-step)) :is(.pr-copy,.gl-copy,.st-copy) {padding-right:0}
+  :root[data-style] :is(.pr-list,.gl-list,.st-list):not(.is-grid) :is(.pr-step,.gl-step,.st-step) {position:static;justify-content:flex-end;padding:0 10px 4px}
+  :root[data-style] :is(.pr-list,.gl-list,.st-list):not(.is-grid) .dose-total {margin-right:auto}
+}
+@media(max-width:375px), (max-height:680px) {
+  :root[data-style] :is(.gl-diary,.st-diary,.pr-diary) {gap:10px}
+  :root[data-style] :is(.gl-hero,.st-hero) {min-height:0;padding:12px 14px;gap:8px}
+  :root[data-style] :is(.gl-hero-ring,.st-hero-ring) {width:62px;height:62px;flex-basis:62px}
+  :root[data-style] :is(.gl-hero-ring-label,.st-hero-ring-label) {font-size:1rem}
+  :root[data-style] :is(.gl-hero,.st-hero,.pr-head) h1 {font-size:1.4rem;margin-block:2px}
+  :root[data-style] .diary-tools {flex-direction:row;gap:4px;flex-wrap:wrap}
+  :root[data-style] :is(.gl-views,.st-views,.pr-views) button {min-width:32px;width:32px}
+  :root[data-style] :is(.diary-shortcuts,.pr-chips) button {padding-inline:8px;font-size:.8rem}
+  :root[data-style] :is(.diary-shortcuts,.pr-chips) svg {display:none}
+  :root[data-style] :is(.gl-agenda,.st-agenda,.pr-agenda) h2 {font-size:1rem}
+  :root[data-style] :is(.gl-add-btn,.st-add-btn) span {display:none}
+  :root[data-style] .period-filter {flex-wrap:nowrap;overflow-x:auto;min-width:0;max-width:100%;scrollbar-width:none}
+  :root[data-style] .period-filter button {flex:none}
+  :root[data-style] .stats-view .history-mode {font-size:.85rem}
+}
+#habit-form .reminder,#quick-add-form .quick-mode {border:1px solid var(--edge);border-radius:16px;padding:8px 12px;min-width:0}
+#habit-form .reminder label:first-child {display:flex;align-items:center;gap:10px;min-height:44px}
+#habit-form .reminder [hidden] {display:none}
+#habit-form .reminder [type=checkbox] {width:20px;height:20px;min-height:0;accent-color:var(--accent)}
+#habit-form .reminder small {display:block;font-size:.82rem;line-height:1.4;margin:6px 0;color:var(--muted)}
+/* Keep the circular treatment inside the entire rectangular hit area. */
+:root[data-style][data-theme] :is(.pr-list,.gl-list,.st-list) :is(.pr-step,.gl-step,.st-step) button {
+  border-radius:0;
+}
+:root[data-style] article:is(.pr-habit,.st-habit,.gl-habit) strong {
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;
+}
+@media (max-height:680px) {
+  :root[data-platform="mac"] body aside .brand {display:none}
+  :root[data-platform="mac"] body aside {padding-block:4px}
+  :root[data-platform="mac"] main {padding-top:8px}
+  :root[data-style] :is(.gl-diary,.st-diary,.pr-diary) {gap:6px}
+  :root[data-style] :is(.gl-hero,.st-hero) {padding:6px 12px}
+  :root[data-style] :is(.gl-hero-ring,.st-hero-ring) {width:52px;height:52px;flex-basis:52px}
+  :root[data-style] :is(.gl-hero-top,.st-hero-top) {gap:4px}
+  :root[data-style] :is(.gl-eyebrow,.st-eyebrow,.st-window-dots) {display:none}
+  :root[data-style] :is(.gl-diary,.st-diary,.pr-diary) .period-head {margin:0;padding-block:2px}
+  :root[data-style] :is(.pr-list,.gl-list,.st-list).is-grid :is(.pr-main,.gl-main,.st-main) {padding:9px;gap:6px}
+  :root[data-style] :is(.gl-agenda,.st-agenda,.pr-agenda) {margin-block:0;min-height:36px}
+  :root[data-style] :is(.gl-agenda,.st-agenda,.pr-agenda) h2 {font-size:clamp(16px,1rem,18px)}
+  :root[data-style] .period-filter {margin-block:2px}
+}
+:root[data-style] .stats-card .history-card-head small {white-space:normal;overflow-wrap:anywhere;max-width:13em;text-align:right}
+:root[data-style] .stats-card .history-card-head {grid-template-columns:auto minmax(0,1fr) minmax(0,auto)}
+:root[data-style] .stats-view .month-day :is(.done,.weekly,.recorded) {
+  background:color-mix(in srgb,var(--mark) 65%,#000);color:#fff;
+}
+@media(max-width:560px) {
+  :root[data-style] .stats-card .history-card-head {grid-template-columns:auto minmax(0,1fr)}
+  :root[data-style] .stats-card .history-card-head small {grid-column:2;text-align:left;margin-top:-8px;max-width:none}
+}
+@media(max-height:560px) and (max-width:740px) {
+  :root[data-platform="mac"][data-style] body aside .brand {display:none!important}
+  :root[data-platform="mac"][data-style] body aside {min-height:0;padding-block:0}
+  :root[data-platform="mac"][data-style] body main {padding-top:4px}
+  :root[data-style] :is(.gl-diary,.st-diary,.pr-diary) :is(.gl-hero,.st-hero) {min-height:48px;display:flex}
+  :root[data-style] .is-grid :is(.pr-glyph,.gl-glyph,.st-glyph) {height:32px;width:32px}
+  :root[data-style] .is-grid :is(.pr-ring,.gl-ring,.st-ring) {height:32px;width:32px}
+  :root[data-style] .is-grid :is(.pr-main,.gl-main,.st-main) {min-height:0}
+}
+@media(max-height:560px) and (min-width:400px) and (max-width:740px) {
+  :root[data-style] :is(.st-hero,.gl-hero) {justify-content:space-between}
+  :root[data-style] :is(.gl-diary,.st-diary,.pr-diary) {gap:4px}
+  :root[data-style] :is(.gl-diary,.st-diary,.pr-diary) .is-grid .dose-total {flex:1 1 46px;min-width:46px;padding:0;font-size:.8rem}
+  :root[data-style] .is-grid .dose-total svg {display:none}
+  :root[data-style] .is-grid :is(.gl-progress,.st-progress) {display:none}
+  :root[data-style] .is-grid :is(.pr-copy,.gl-copy,.st-copy) strong {font-size:1rem;line-height:1.15}
+  :root[data-style] :is(.gl-hero-ring,.st-hero-ring) {width:42px;height:42px;flex-basis:42px}
+  :root[data-style] :is(.gl-hero-ring-label,.st-hero-ring-label) {font-size:.75rem}
+  :root[data-style] :is(.gl-hero,.st-hero,.pr-head) h1 {font-size:1.15rem}
+}
+@media(max-height:560px) and (max-width:740px) {
+  :root[data-style] .pr-head small {display:none}
+  :root[data-style] .period-filter .period-pill {min-height:36px;height:36px;padding:0 9px;font-size:.8rem}
+  :root[data-style] .is-grid :is(.pr-ring,.gl-ring,.st-ring) b {font-size:10px}
+  :root[data-style] :is(.gl-hero-ring,.st-hero-ring) strong {font-size:11px}
+}
+
+#habit-form .reminder output:not(:empty) {display:block;font-size:.83rem;line-height:1.4;margin-block:6px;color:var(--ink)}

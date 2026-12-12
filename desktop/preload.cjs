@@ -1,11 +1,20 @@
 const {contextBridge,ipcRenderer} = require('electron');
 contextBridge.exposeInMainWorld('MacRetiro',{
+  reminderMetrics: id => ipcRenderer.invoke('reminder-metrics',id),
+  requestReminders: () => ipcRenderer.invoke('request-reminders'),
+  scheduleReminders: batch => ipcRenderer.invoke('schedule-reminders',batch),
+  onReminder: callback => ipcRenderer.on('reminder',(_,event)=>callback(event)),
+  ackReminder: session => ipcRenderer.send('ack-reminder',session),
   onNavigate: callback => { ipcRenderer.on('navigate', (_, destination) => callback(destination)); },
   voice: payload => ipcRenderer.invoke('voice',payload),
   appearance: source => ipcRenderer.send('appearance',source),
   sync: data => ipcRenderer.invoke('sync',data),
   cloudCode: () => ipcRenderer.invoke('cloud-code'),
-  exportDiary: data => ipcRenderer.invoke('export-diary',data),
+  exportDiary: (data,original) => ipcRenderer.invoke('export-diary',data,original),
+  needsRecovery: () => ipcRenderer.sendSync('needs-recovery'),
+  latestBackup: () => ipcRenderer.invoke('latest-backup'),
+  restoreDiary: data => ipcRenderer.invoke('restore-diary',data),
+  exchange: (data,revision) => ipcRenderer.invoke('exchange',data,revision),
   importDiary: () => ipcRenderer.invoke('import-diary'),
   pairing: () => ipcRenderer.invoke('pair')
 });

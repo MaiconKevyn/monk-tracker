@@ -19,17 +19,22 @@ const MonkCloud = (() => {
       salt:utf8.encode('monk-diary-v1'), info:utf8.encode(label)}, secret, 256);
     const token = Array.from(new Uint8Array(await derive('access')), n => n.toString(16).padStart(2,'0')).join('');
     const key = await crypto.subtle.importKey('raw', await derive('diary'), 'AES-GCM', false, ['encrypt','decrypt']);
-    let revision = -1, remote = {};
+    let revision = -1, remote = {}, confirmed;
+    const stats={sent:0,received:0,revision};
     async function rpc(ciphertext = null) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 15000);
       try {
+        const body=JSON.stringify({p_token:token,p_revision:revision,p_ciphertext:ciphertext});
+        stats.sent+=utf8.encode(body).length;
         const result = await fetch(url, {method:'POST', redirect:'error', credentials:'omit', cache:'no-store',
           signal:controller.signal, headers:{apikey:apiKey, 'Content-Type':'application/json'},
-          body:JSON.stringify({p_token:token, p_revision:revision, p_ciphertext:ciphertext})});
+          body});
         if ([401,403].includes(result.status)) throw Error('Código de recuperação recusado.');
         if (!result.ok) throw Error('Supabase indisponível (' + result.status + ').');
         const row = await result.json();
+        stats.received+=utf8.encode(JSON.stringify(row)).length;
+        stats.revision=row.revision;
         if (!Number.isSafeInteger(row?.revision) || row.revision < 0) throw Error('Resposta de sincronização inválida.');
         return row;
       } finally { clearTimeout(timer); }
@@ -46,22 +51,35 @@ const MonkCloud = (() => {
       revision = row.revision;
       remote = decoded;
     }
+    function confirm(local,next) {
+      // Only immutable journal revisions may reuse the cheap idle path.
+      confirmed = Object.keys(next).every(k => next[k].n === local[k]?.n &&
+        next[k].device === local[k]?.device) ? local : next;
+      return confirmed;
+    }
     async function sync(local) {
-      await accept(await rpc());
+      stats.sent=stats.received=0;
+      const row = await rpc();
+      if (row.revision===revision && local===confirmed) return local;
+      await accept(row);
       for (let attempt = 0; attempt < 4; attempt++) {
         const next = merge(remote, local);
-        if (Object.keys(next).every(k => next[k] === remote[k])) return next;
+        if (Object.keys(next).every(k => next[k] === remote[k])) return confirm(local,next);
         const iv = crypto.getRandomValues(new Uint8Array(12));
         const body = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, utf8.encode(JSON.stringify(next))));
         const packet = new Uint8Array(iv.length + body.length);
         packet.set(iv); packet.set(body, iv.length);
         const row = await rpc(base64(packet));
-        if (row.saved) { revision = row.revision; remote = next; return next; }
+        if (row.saved) {
+          revision = row.revision;
+          remote = next;
+          return confirm(local,next);
+        }
         await accept(row);
       }
       throw Error('Outro aparelho está atualizando o diário. Tentaremos novamente.');
     }
-    return {sync, verify: async () => accept(await rpc())};
+    return {stats,sync, verify: async () => accept(await rpc())};
   }
   return {open};
 })();

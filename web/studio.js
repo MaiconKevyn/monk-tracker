@@ -40,17 +40,17 @@ function studioHabit(h) {
   const action = mode === 'dose' ? 'dose' : measured ? 'log' : 'toggle';
   const glyph = symbol(h);
   const amount = mode === 'dose' ? number(h.doseMl ?? 500) + ' ml' : '1 ' + h.unit;
-  const desc = measured
+  const desc = mode === 'dose' ? 'Meta de ' + number(h.goal) + ' ' + esc(h.unit) : measured
     ? `${number(h.total)} / ${number(h.goal)} ${esc(h.unit)}`
     : done && !h.trackingOnly ? 'Concluído' : detail(h);
   const changeButton = (minus) => `<button type="button" data-act="${minus ? 'prismLess' : mode === 'dose' ? 'dose' : 'prismMore'}:${h.id}" aria-label="${minus ? 'Subtrair' : 'Adicionar'} ${esc(amount)} · ${esc(h.name)}" ${minus && !h.total ? 'disabled' : ''}>${minus ? '−' : '+'}</button>`;
   const center = done ? icon('check') : measured ? `${pct}%` : '';
   return `<article class="st-habit st-clay" data-habit="${h.id}" ${appearanceAttributes(h, glyph)} data-done="${done}">
-    <button type="button" class="st-main" data-act="${action}:${h.id}" ${!measured ? 'aria-pressed="' + done + '"' : ''}>
+    <button type="button" class="st-main" data-act="${action}:${h.id}" ${mode === 'dose' ? 'aria-label="Adicionar ' + esc(amount) + ' · ' + esc(h.name) + ' · ' + desc + '"' : ''} ${!measured ? 'aria-pressed="' + done + '"' : ''}>
       <span class="st-glyph symbol" data-reorder-handle title="Arraste para reordenar ou segure e arraste à direita para editar" aria-hidden="true">${typeof habitGlyph === 'function' ? habitGlyph(h) : icon(glyph)}</span>
       <span class="st-copy">
         <strong>${esc(h.name)}</strong>
-        <small>${desc}</small>
+        ${habitSubtitle(h,desc)}
         ${measured ? `<progress class="st-progress" aria-hidden="true" max="${h.goal}" value="${Math.min(h.total, h.goal)}"></progress>` : ''}
       </span>
       <span class="st-ring${measured ? ' measured' : ''}" aria-hidden="true">
@@ -58,14 +58,14 @@ function studioHabit(h) {
         <b>${center}</b>
       </span>
     </button>
-    ${measured ? `<div class="st-step">${changeButton(true)}${changeButton(false)}</div>` : ''}
+    ${measured ? `<div class="st-step">${doseTotalButton(h)}${changeButton(true)}${changeButton(false)}</div>` : ''}
   </article>`;
 }
 
 function studioDiary(list) {
   const layout = typeof diaryLayout === 'function' ? diaryLayout() : (localStorage.getItem('monk.studioLayout') || 'list');
   const current = selected === today;
-  const hasRoutine = Retiro.routine(data, today).length > 0;
+  const hasRoutine = Retiro.routine(data, today).length > 0 || Retiro.archived(data,today).length > 0;
   const restDay = !list.length && Retiro.routine(data, selected).length > 0;
   const {fullGreeting, mantra} = typeof spaceGreeting === 'function'
     ? spaceGreeting()
@@ -123,23 +123,7 @@ function studioDiary(list) {
 }
 
 function studioDailyBars(report) {
-  const dayNames = typeof orderedWeekdays === 'function' ? orderedWeekdays() : weekdays;
-  const days = report.dates.map((d, i) => {
-    let eligible = 0;
-    let done = 0;
-    for (const row of report.rows) {
-      const state = row.days[i];
-      if (!Retiro.isGoalDay(state)) continue;
-      eligible++;
-      if (state === 'done') done += 1;
-      else if (state === 'partial') done += 0.5;
-    }
-    const ratio = eligible ? done / eligible : 0;
-    const isToday = d === today;
-    const label = `${dayNames[i]} (${shortDate(d)}): ${eligible ? Math.round(ratio * 100) + '%' : 'sem dados'}`;
-    return {ratio, eligible, isToday, label, dayName: dayNames[i]};
-  });
-
+  const days = dailyProgress(report);
   const barW = 30;
   const gap = 38;
   const startX = 24;
@@ -149,10 +133,10 @@ function studioDailyBars(report) {
 
   const rects = days.map((item, i) => {
     const x = startX + i * (barW + gap);
-    const fillH = item.eligible ? Math.max(10, Math.round(maxH * item.ratio)) : 0;
+    const fillH = barHeight(item.ratio,maxH);
     const y = baseY - fillH;
-    const full = item.eligible > 0 && item.ratio >= 0.999;
-    return `<g class="st-bar-col${item.isToday ? ' is-today' : ''}${full ? ' is-full' : ''}">
+    const full = item.eligible > 0 && item.ratio === 1;
+    return `<g class="st-bar-col${item.eligible ? '' : ' no-data'}${item.isToday ? ' is-today' : ''}${full ? ' is-full' : ''}">
       <title>${esc(item.label)}</title>
       <rect class="st-bar-track" x="${x}" y="${baseY - maxH}" width="${barW}" height="${maxH}" rx="12"/>
       ${fillH > 0 ? `<rect class="st-bar-fill" x="${x}" y="${y}" width="${barW}" height="${fillH}" rx="12"/>` : ''}
@@ -181,14 +165,13 @@ function studioDailyBars(report) {
 
 function studioWeek(period, switcher, expanded, comparing) {
   const startDay = typeof weekStartDay === 'function' ? weekStartDay() : 1;
-  const report = Retiro.weekReport(data, period, today, true);
-  const previous = Retiro.weekReport(data, Retiro.historyPeriod(period.previous, 'week', startDay), today);
+  const {report,previous} = comparableWeeks(period,startDay);
   const perfect = report.perfect.filter(Boolean).length;
   const delta = report.percent === null || previous.percent === null ? null : report.percent - previous.percent;
   const deltaPill = delta === null
     ? ''
     : `<span class="st-delta" data-down="${delta < 0}" aria-label="Diferença de ${delta} pontos percentuais vs semana anterior">${delta > 0 ? '+' : ''}${delta} p.p.</span>`;
-  const canCompare = report.eligible + previous.eligible > 0;
+
 
   return `<section class="mw st-week">
     ${weekHeader(period, switcher)}
@@ -203,8 +186,7 @@ function studioWeek(period, switcher, expanded, comparing) {
         ${deltaPill}
       </div>
       ${report.rows.length ? studioDailyBars(report) : ''}
-      <button class="st-compare-btn" type="button" data-act="compareWeeks" aria-expanded="${comparing && canCompare}" ${canCompare ? '' : 'disabled'}>${icon('chart')}${comparing ? 'Fechar comparação' : 'Comparar com semana anterior'}</button>
-      ${comparing && canCompare ? orbitComparison(report, previous) : ''}
+      ${comparisonControl(report,previous,comparing,'st')}
     </div>
     ${weekRows(report, expanded, 'Hábitos da semana', true)}
   </section>`;

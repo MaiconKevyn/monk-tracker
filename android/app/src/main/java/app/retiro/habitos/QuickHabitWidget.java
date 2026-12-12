@@ -67,7 +67,7 @@ public class QuickHabitWidget extends AppWidgetProvider {
                 int extraDone = 0;
                 for (int i = 0; i < items.length(); i++) {
                     JSONObject item = items.getJSONObject(i);
-                    if (item.optBoolean("trackingOnly")) continue;
+                    if (item.optBoolean("trackingOnly") || item.has("weeklyGoal")) continue;
                     boolean done = WidgetStore.total(item, taps, day, sameDay) >= item.getDouble("goal");
                     extraDone += (done ? 1 : 0) - (sameDay && item.optBoolean("done") ? 1 : 0);
                 }
@@ -85,6 +85,9 @@ public class QuickHabitWidget extends AppWidgetProvider {
                         String badge;
                         if (item.optBoolean("trackingOnly")) {
                             badge = isDone ? "Registrado" : "Registrar";
+                        } else if ("count".equals(mode)) {
+                            badge = "+1 " + item.getString("unit");
+                            name += " · " + fmt.format(total) + "/" + fmt.format(goal);
                         } else if ("dose".equals(mode)) {
                             badge = (isDone ? "✓ " : "") + "+" + fmt.format(item.optDouble("doseMl", 500)) + " ml";
                             name = name + " · " + fmt.format(total) + "/" + fmt.format(goal) + " " + item.getString("unit");

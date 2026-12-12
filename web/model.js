@@ -35,10 +35,14 @@
   }
   const spaceKeys = new Set(['name', 'mantra', 'perfectIcon', 'weekStart']);
 
+  const validDay = d => typeof d === 'string' && dayPattern.test(d) && d >= '1000-01-01' && offset(d, 0) === d;
+  const signedAmount = n => typeof n === 'number' && amount(Math.abs(n));
+
   function valid(key, record) {
     if (!record || !Number.isSafeInteger(record.n) || record.n < 1 || !idPattern.test(record.device)) return false;
     const parts = key.split('/');
     const v = record.value;
+    if (key === 'schema') return v === 2;
     if (key === 'routineOrder') return Array.isArray(v) && new Set(v).size === v.length &&
       v.every(id => typeof id === 'string' && idPattern.test(id));
     if (key === 'space') return Boolean(v && typeof v === 'object' && !Array.isArray(v) &&
@@ -47,14 +51,19 @@
       (v.mantra === undefined || text(v.mantra, 120)) &&
       (v.perfectIcon === undefined || Object.hasOwn(perfectIcons, v.perfectIcon)) &&
       (v.weekStart === undefined || v.weekStart === 0 || v.weekStart === 1));
-    if (parts.length !== 3 || !idPattern.test(parts[1]) || !dayPattern.test(parts[2])) return false;
+    if (parts.length !== 3 || !idPattern.test(parts[1]) || !validDay(parts[2])) return false;
     if (parts[0] === 'voice') return v && typeof v.id === 'string' && idPattern.test(v.id) &&
-      text(v.unit,24) && amount(v.amount) && v.amount > 0 && typeof v.cancelled === 'boolean' && (v.floor===undefined || v.floor===true);
-    if (parts[0] === 'log') return amount(v) || (v && amount(v.total) && v.seen &&
+      (v.afterFloor === undefined || (Array.isArray(v.afterFloor) && v.afterFloor.every(s => typeof s === 'string' && idPattern.test(s)))) &&
+      text(v.unit,24) && signedAmount(v.amount) && v.amount !== 0 && (!v.floor || v.amount > 0) && typeof v.cancelled === 'boolean' && (v.floor===undefined || v.floor===true);
+    if (parts[0] === 'log') return amount(v) || (v && amount(v.total) && (v.unit === undefined || text(v.unit,24)) && v.seen &&
       typeof v.seen === 'object' && !Array.isArray(v.seen) &&
-      Object.entries(v.seen).every(([id,n])=>idPattern.test(id) && amount(n)));
+      Object.entries(v.seen).every(([id,n])=>idPattern.test(id) && signedAmount(n)));
     return parts[0] === 'habit' && (v === null || (v && text(v.name, 80) && text(v.unit, 24) &&
       ['count','check','avoid'].includes(v.type) && amount(v.goal) && v.goal > 0 &&
+      (v.weeklyGoal === undefined || (Number.isInteger(v.weeklyGoal) && v.weeklyGoal >= 1 && v.weeklyGoal <= 7 && !v.trackingOnly && !v.weekdays)) &&
+      (v.pausedUntil === undefined || validDay(v.pausedUntil)) &&
+      (v.convertVolume === undefined || v.convertVolume === true) &&
+      (v.archived === undefined || v.archived === true) &&
       (v.trackingOnly === undefined || (v.trackingOnly === true && v.type === 'check' && v.goal === 1 && !v.weekdays)) &&
       (v.weekdays === undefined || (Array.isArray(v.weekdays) && v.weekdays.length > 0 &&
         new Set(v.weekdays).size === v.weekdays.length && v.weekdays.every(d => Number.isInteger(d) && d >= 0 && d < 7))) &&
@@ -66,6 +75,26 @@
         (v.appearance.badge === undefined || validBadge(v.appearance.badge)))) &&
       (v.mode!=='dose' || (volumeScale(v.unit)>0 && amount(v.doseMl) && v.doseMl>0))));
   }
+  // Only locally produced, immutable maps inherit indexes. Every external map
+  // still crosses the validation boundary in merge, including restored files.
+  const indexes = new WeakMap();
+  function buildIndex(map) {
+    const index = {clock:0, definitions:[], voices:new Map(), past:new Map()};
+    for (const key of Object.keys(map)) {
+      const record = map[key];
+      index.clock = Math.max(record.n, index.clock);
+      if (key.startsWith('habit/')) index.definitions.push(key);
+      if (key.startsWith('voice/')) {
+        const [,session,date] = key.split('/');
+        if (!index.voices.has(date)) index.voices.set(date, new Map());
+        indexVoice(index.voices.get(date),session,record.value);
+      }
+    }
+    index.definitions.sort();
+    indexes.set(map,index);
+    return index;
+  }
+  const indexOf = map => indexes.get(map) || buildIndex(map);
   function merge(...maps) {
     const result = Object.create(null);
     for (const map of maps) {
@@ -78,11 +107,66 @@
         if (!old || rec.n > old.n || (rec.n === old.n && rec.device > old.device)) result[key] = rec;
       }
     }
+    buildIndex(result);
     return result;
   }
   function change(map, device, key, value) {
-    const n = Object.values(map).reduce((max, r) => Math.max(max, r.n), 0) + 1;
-    return merge(map, { [key]: { n, device, value } });
+    if (!indexes.has(map)) map = merge(map);
+    const [kind,id,date] = key.split('/');
+    if (kind === 'voice' && value && !value.cancelled && !value.floor && !map[key]) {
+      const group = indexOf(map).voices.get(date)?.get(value.id);
+      const logKey = 'log/' + value.id + '/' + date;
+      const base = map[logKey]?.value;
+      // A voice/widget completion establishes a minimum only up to that moment.
+      // Later steps must be able to go above or below it, including after replay.
+      const floors = group?.filter(([session,event]) => event.floor && !Object.hasOwn(base?.seen || {},session));
+      if (floors?.length) value = {...value,afterFloor:floors.map(([session]) => session)};
+      // Concurrent decrements can leave a negative raw balance behind the zero
+      // shown to the user. Settle only the observed events before the next add.
+      if (value.amount > 0 && (group?.some(([,v]) => v.amount < 0) || base?.seen)) {
+        const h = definition(map,value.id,date);
+        if (h && dailyTotal(map,value.id,date,h,indexOf(map).voices.get(date),true) < 0) {
+          map = change(map,device,logKey,{total:0,unit:h.unit,seen:contributions(map,value.id,date,h.unit)});
+        }
+      }
+    }
+    // Older clients reject unknown keys atomically. They keep their last valid
+    // copy instead of treating an archived or weekly habit as an active daily one.
+    if (!map.schema && ((kind === 'habit' && (value?.pausedUntil || value?.archived || value?.weeklyGoal || value?.convertVolume)) ||
+        (kind === 'voice' && (value?.amount < 0 || value?.afterFloor)))) {
+      map = change(map,device,'schema',2);
+    }
+    const index = indexes.get(map);
+    // Untagged corrections in a 0.33 diary use the definition in force
+    // before this edit. Keep that unit through later merges and conversions.
+    if (kind === 'habit' && value && volumeScale(value.unit)) {
+      const logKey = 'log/' + id + '/' + date;
+      const base = map[logKey]?.value;
+      if (base !== undefined && !base.unit) {
+        const old = definition(map,id,date);
+        if (old && old.unit !== value.unit && volumeScale(old.unit)) {
+          map = change(map,device,logKey,{total:base.total ?? base,seen:base.seen || {},unit:old.unit});
+        }
+      }
+    }
+    const record = {n:indexOf(map).clock+1,device,value};
+    if (!valid(key,record)) throw Error('Registro inválido');
+    const result = {__proto__:null, ...map, [key]:record};
+    const next = {...index,clock:record.n, past:new Map()};
+    if (kind === 'habit' && !map[key]) next.definitions = [...index.definitions,key].sort();
+    if (kind === 'voice') {
+      next.voices = new Map(index.voices);
+      const group = new Map(index.voices.get(date));
+      const previousId = map[key]?.value.id;
+      for (const habit of new Set([previousId,value.id])) {
+        if (habit) group.set(habit,(group.get(habit) || []).filter(([session]) => session !== id));
+      }
+      indexVoice(group,id,value);
+      next.voices.set(date,group);
+    }
+    for (const [end,stats] of index.past) if (!date || date > end) next.past.set(end,stats);
+    indexes.set(result,next);
+    return result;
   }
   const cache = new WeakMap();
   function cached(map, key, compute) {
@@ -104,12 +188,19 @@
     const date = new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10) + delta));
     return date.getUTCFullYear() + '-' + String(date.getUTCMonth()+1).padStart(2,'0') + '-' + String(date.getUTCDate()).padStart(2,'0');
   }
+  function convert(n, from, to) {
+    if (!from || from === to) return n;
+    const a = volumeScale(from), b = volumeScale(to);
+    return a && b ? n * a / b : null;
+  }
   function contributions(map,id,date,unit) {
     const found=Object.create(null);
-    for (const [key,rec] of Object.entries(map)) {
-      const [kind,session,when]=key.split('/');
-      if(kind==='voice' && when===date && rec.value.id===id && rec.value.unit===unit && !rec.value.cancelled)
-        found[session]=rec.value.amount;
+    const h=definition(map,id,date);
+    const volume=h && (entryMode({...h,id}) === 'dose' || h.convertVolume);
+    for (const [session,event] of indexOf(map).voices.get(date)?.get(id) || []) {
+      if (!volume && event.unit !== unit) continue;
+      const converted = convert(event.amount,event.unit,unit);
+      if (converted !== null) found[session] = converted;
     }
     return found;
   }
@@ -119,21 +210,33 @@
     if (!byHabit.has(event.id)) byHabit.set(event.id, []);
     byHabit.get(event.id).push([session, event]);
   }
-  function dailyTotal(map,id,date,h,byHabit) {
+  function dailyTotal(map,id,date,h,byHabit,raw=false) {
     const base=map['log/'+id+'/'+date]?.value ?? 0;
     const seen=base.seen || {};
-    let total=base.total ?? base;
-    let floor=0;
+    const volume = entryMode({...h,id}) === 'dose' || h.convertVolume;
+    const scale = volume ? volumeScale(h.unit) || 1 : 1;
+    const factor = source => !source || source === h.unit ? scale : volume ? volumeScale(source) : 0;
+    let total=(base.total ?? base) * factor(base.unit);
+    let floor=-Infinity;
     for(const [session,event] of byHabit?.get(id) || []){
-      if(event.unit !== h.unit) continue;
+      const amount = event.amount * factor(event.unit);
       if(event.floor){
-        if(!Object.hasOwn(seen,session)) floor=Math.max(floor,event.amount);
-      } else total+=event.amount;
+        if (Object.hasOwn(seen,session) || !amount) continue;
+        let later = 0;
+        for (const [other,step] of byHabit.get(id)) {
+          if (!Object.hasOwn(seen,other) && step.afterFloor?.includes(session)) later += step.amount * factor(step.unit);
+        }
+        floor = Math.max(floor,amount + later);
+      } else total+=amount;
     }
     for(const [session,n] of Object.entries(seen)){
-      if(!map['voice/'+session+'/'+date]?.value.floor) total-=n;
+      if(!map['voice/'+session+'/'+date]?.value.floor) total-=n * factor(base.unit);
     }
-    const value = Math.max(floor, 0, Math.round(total * 1000) / 1000);
+    total /= scale;
+    floor /= scale;
+    const balance = Math.round(Math.max(floor,total) * 1000) / 1000;
+    if (raw) return balance;
+    const value = Math.max(0,balance);
     return h.trackingOnly ? Number(value > 0) : Math.min(h.type === 'count' ? 1000000 : 1, value);
   }
   function applyWidgetTaps(map, device, taps) {
@@ -172,11 +275,14 @@
   function doseAmount(h){
     return (h.doseMl ?? 500)/volumeScale(h.unit);
   }
-  function scheduled(habit, weekday) {
-    return !habit.trackingOnly && (!habit.weekdays || habit.weekdays.includes(weekday));
+  function paused(habit, date) {
+    return !!habit.pausedUntil && date <= habit.pausedUntil;
+  }
+  function scheduled(habit, weekday, date) {
+    return !habit.trackingOnly && !habit.weeklyGoal && !paused(habit,date) && (!habit.weekdays || habit.weekdays.includes(weekday));
   }
   function goalProgress(list) {
-    const goals = list.filter(h => !h.trackingOnly);
+    const goals = list.filter(h => !h.trackingOnly && !h.weeklyGoal);
     return {done: goals.filter(h => h.total >= h.goal).length, total: goals.length};
   }
   function isGoalDay(state) {
@@ -203,30 +309,50 @@
     let next = 0;
     return [...order].map(id => visible.has(id) ? visibleIds[next++] : id);
   }
+  function definition(map,id,date) {
+    const prefix = 'habit/' + id + '/';
+    const keys = indexOf(map).definitions;
+    for (let i=keys.length-1;i>=0;i--) {
+      if (keys[i].startsWith(prefix) && keys[i] <= prefix+date) return map[keys[i]].value;
+    }
+    return null;
+  }
+  function archived(map,date) {
+    const inactive = new Map(), previous = new Map();
+    for (const key of indexOf(map).definitions) {
+      const [,id,start] = key.split('/');
+      if (start > date) continue;
+      const h = map[key].value;
+      if (h) previous.set(id,h);
+      if (h && !h.archived) inactive.delete(id);
+      else if (previous.has(id)) inactive.set(id,{...previous.get(id),id});
+    }
+    return inRoutineOrder(map,[...inactive.values()]);
+  }
   function routine(map, date) {
     return cached(map, 'routine:' + date, () => {
       const definitions = new Map();
-      const voices = new Map(), definitionKeys = [];
-      const suffix = '/' + date;
-      for (const key of Object.keys(map)) {
-        if (key.startsWith('habit/')) definitionKeys.push(key);
-        else if (key.startsWith('voice/') && key.endsWith(suffix)) {
-          indexVoice(voices, key.split('/')[1], map[key].value);
-        }
-      }
-      for (const key of definitionKeys.sort()) {
+      const {voices,definitions:keys} = indexOf(map);
+      for (const key of keys) {
         const [,id,start] = key.split('/');
-        if (start <= date) definitions.set(id, map[key].value);
+        if (start <= date) definitions.set(id,map[key].value);
       }
-      return inRoutineOrder(map, [...definitions].filter(([,h]) => h).map(([id,h]) => ({
-        ...h, id, total: dailyTotal(map,id,date,h,voices)
-      })));
+      return inRoutineOrder(map,[...definitions].filter(([,h]) => h && !h.archived).map(([id,h]) => {
+        const item = {...h,id,total:dailyTotal(map,id,date,h,voices.get(date))};
+        if (h.weeklyGoal) {
+          const period = historyPeriod(date,'week',spaceProfile(map).weekStart);
+          const row = habitHistory(map,period,date).rows.find(r => r.id===id);
+          item.weeklyDone = row?.weeklyDone || 0;
+        }
+        return item;
+      }));
     });
   }
   function habits(map, date) {
     return cached(map, 'habits:' + date, () => {
       const weekday = dayOfWeek(date);
-      return routine(map, date).filter(h => h.trackingOnly || scheduled(h, weekday));
+      return routine(map, date).filter(h => !paused(h,date) &&
+        (h.trackingOnly || h.weeklyGoal || scheduled(h, weekday, date)));
     });
   }
   function weekStart(date, startDay = 1) {
@@ -256,20 +382,16 @@
     return cached(map, key, () => {
       const dates = [];
       for (let d = period.start; d <= period.end; d = offset(d, 1)) dates.push(d);
-      const active = new Map(), changes = new Map(), voices = new Map(), rows = new Map();
-      // Only scan the journal once. Keep the last definition before the period
-      // and apply later changes on the day they actually took effect.
-      for (const [entryKey, record] of Object.entries(map)) {
-        const [kind, id, date] = entryKey.split('/');
-        if (!date || date > period.end || date > today) continue;
-        if (kind === 'habit' && date < period.start) {
-          if (!active.has(id) || active.get(id).date < date) active.set(id, {date, habit:record.value});
-        } else if (date >= period.start && kind === 'habit') {
+      const active = new Map(), changes = new Map(), rows = new Map();
+      const {voices,definitions} = indexOf(map);
+      for (const entryKey of definitions) {
+        const [, id, date] = entryKey.split('/');
+        if (date > period.end || date > today) continue;
+        const habit = map[entryKey].value;
+        if (date < period.start) active.set(id,{date,habit});
+        else {
           if (!changes.has(date)) changes.set(date, []);
-          changes.get(date).push([id, {date, habit:record.value}]);
-        } else if (kind === 'voice' && date >= period.start) {
-          if (!voices.has(date)) voices.set(date, new Map());
-          indexVoice(voices.get(date), id, record.value);
+          changes.get(date).push([id, {date, habit}]);
         }
       }
       dates.forEach((date, index) => {
@@ -277,7 +399,7 @@
         for (const [id, version] of changes.get(date) || []) active.set(id, version);
         const weekday = dayOfWeek(date);
         for (const [id, {habit}] of active) {
-          if (!habit) continue;
+          if (!habit || habit.archived) continue;
           if (!rows.has(id)) rows.set(id, {id, days: dates.map(d => d > today ? 'future' : 'inactive'), done:0, eligible:0});
           const row = rows.get(id);
           row.name = habit.name;
@@ -285,6 +407,19 @@
           row.icon = habit.icon;
           row.appearance = habit.appearance;
           if (withDetails) row.details ??= Array(dates.length).fill(null);
+          if (paused(habit,date)) {
+            row.days[index]='rest';
+            continue;
+          }
+          if (habit.weeklyGoal) {
+            const total = dailyTotal(map,id,date,habit,voices.get(date));
+            const done = total >= habit.goal;
+            row.weeklyGoal = habit.weeklyGoal;
+            row.weeklyDone = (row.weeklyDone || 0) + Number(done);
+            row.days[index] = done ? 'weekly' : total > 0 ? 'weeklyPartial' : 'optional';
+            if (withDetails) row.details[index] = {total, goal:habit.goal, unit:habit.unit, type:habit.type};
+            continue;
+          }
           if (habit.trackingOnly) {
             const recorded = dailyTotal(map, id, date, habit, voices.get(date)) > 0;
             row.days[index] = recorded ? 'recorded' : 'optional';
@@ -307,9 +442,9 @@
       // Upcoming days are predictions from the latest known definition.
       for (const row of rows.values()) {
         const h = active.get(row.id)?.habit;
-        if (!h?.weekdays) continue;
+        if (!h || h.archived) continue;
         dates.forEach((date, i) => {
-          if (date > today && !scheduled(h, dayOfWeek(date))) row.days[i] = 'rest';
+          if (date > today && (paused(h,date) || (h.weekdays && !scheduled(h, dayOfWeek(date), date)))) row.days[i] = 'rest';
         });
       }
       return {dates, rows:inRoutineOrder(map, [...rows.values()])};
@@ -328,60 +463,69 @@
       return {dates, rows, done, eligible, perfect, percent:eligible ? Math.round(100 * done / eligible) : null};
     });
   }
+  // A local check only invalidates the changed day and later dates. Keep
+  // yesterday's closed-day aggregate, never a snapshot of the whole journal.
+  function closedStats(map,end) {
+    const index = indexOf(map);
+    if (index.past.has(end)) return index.past.get(end);
+    const events = new Map();
+    function on(date) {
+      if (!events.has(date)) events.set(date,{definitions:[],loggedIds:new Set()});
+      return events.get(date);
+    }
+    for (const key of Object.keys(map)) {
+      const [kind,id,date] = key.split('/');
+      if (!date || date>end) continue;
+      const v = map[key].value;
+      if (kind==='habit') {
+        on(date).definitions.push([id,v]);
+        if (v?.pausedUntil && v.pausedUntil >= date && v.pausedUntil < end) on(offset(v.pausedUntil,1));
+      } else on(date).loggedIds.add(kind==='voice'?v.id:id);
+    }
+    const active = new Map(), dates=[...events.keys()].sort();
+    let done=0, eligible=0, current=0, best=0;
+    dates.forEach((date,i)=>{
+      const event=events.get(date);
+      for(const [id,h] of event.definitions) {
+        if (h && !h.archived) active.set(id,h);
+        else active.delete(id);
+      }
+      if(!active.size){current=0;return;}
+      const due=Array(7).fill(0);
+      for(const h of active.values()) for(let d=0;d<7;d++) if(scheduled(h,d,date)) due[d]++;
+      const weekday=dayOfWeek(date);
+      let finished=0;
+      for(const id of event.loggedIds) {
+        const h=active.get(id);
+        if(h && scheduled(h,weekday,date) && dailyTotal(map,id,date,h,index.voices.get(date))>=h.goal) finished++;
+      }
+      done+=finished;
+      const next=dates[i+1] || offset(end,1);
+      const span=Math.round((Date.parse(next)-Date.parse(date))/86400000);
+      eligible+=Math.floor(span/7)*due.reduce((sum,n)=>sum+n,0);
+      for(let d=0;d<span%7;d++) eligible+=due[(weekday+d)%7];
+      if(due[weekday]) {
+        if(finished===due[weekday]) best=Math.max(best,++current);
+        else current=0;
+      }
+      for(let d=1;d<Math.min(span,8);d++) if(due[(weekday+d)%7]) current=0;
+    });
+    const result={done,eligible,current,best};
+    index.past.set(end,result);
+    return result;
+  }
   function overallStats(map, today) {
     return cached(map, 'overall:' + today, () => {
-      const events = new Map();
-      for (const [key, record] of Object.entries(map)) {
-        const [kind, id, date] = key.split('/');
-        if (!date || date > today) continue;
-        if (!events.has(date)) events.set(date, {definitions: [], voices: new Map(), loggedIds: new Set()});
-        const event = events.get(date);
-        if (kind === 'habit') event.definitions.push([id, record.value]);
-        else {
-          if (kind === 'voice') indexVoice(event.voices, id, record.value);
-          event.loggedIds.add(kind === 'voice' ? record.value.id : id);
-        }
-      }
-      const active = new Map();
-      const dates = [...events.keys()].sort();
-      let done = 0, eligible = 0, current = 0, best = 0;
-      dates.forEach((date, i) => {
-        const event = events.get(date);
-        for (const [id, habit] of event.definitions) {
-          if (habit) active.set(id, habit);
-          else active.delete(id);
-        }
-        if (!active.size) { current = 0; return; }
-        const due = Array(7).fill(0);
-        for (const habit of active.values()) {
-          for (let d = 0; d < 7; d++) if (scheduled(habit, d)) due[d]++;
-        }
-        const weekday = dayOfWeek(date);
-        let finished = 0;
-        for (const id of event.loggedIds) {
-          const h = active.get(id);
-          if (h && scheduled(h, weekday) && dailyTotal(map, id, date, h, event.voices) >= h.goal) finished++;
-        }
-        done += finished;
-        const next = dates[i + 1] || offset(today, 1);
-        const span = Math.round((Date.parse(next) - Date.parse(date)) / 86400000);
-        eligible += Math.floor(span / 7) * due.reduce((sum, n) => sum + n, 0);
-        for (let d = 0; d < span % 7; d++) eligible += due[(weekday + d) % 7];
-        if (due[weekday] > 0) {
-          if (finished === due[weekday]) best = Math.max(best, ++current);
-          else if (date < today) current = 0;
-        }
-        // Between journal events there are no completions. Only planned days break a run.
-        const gap = span - (dates[i + 1] ? 0 : 1);
-        for (let d = 1; d < Math.min(gap, 8); d++) if (due[(weekday + d) % 7]) current = 0;
-      });
-      return {done, eligible, current, best};
+      const before=closedStats(map,offset(today,-1));
+      const goals=goalProgress(habits(map,today));
+      const current=routine(map,today).length ? before.current+Number(goals.total>0 && goals.done===goals.total) : 0;
+      return {done:before.done+goals.done,eligible:before.eligible+goals.total,current,best:Math.max(before.best,current)};
     });
   }
   function streak(map, date) {
     return overallStats(map, date).current;
   }
-  const api = {goalProgress, isGoalDay, merge, change, applyWidgetTaps, day, offset, routine, reorderedRoutine, inRoutineOrder, habits, streak, contributions, entryMode, doseAmount, volumeScale, weekStart, historyPeriod, habitHistory, weekReport, overallStats, spaceProfile, validIcons, habitIcons, habitColors, habitPeriods, perfectIcons, validBadge};
+  const api = {archived,definition,paused,convert,validDay,goalProgress, isGoalDay, merge, change, applyWidgetTaps, day, offset, routine, reorderedRoutine, inRoutineOrder, habits, streak, contributions, entryMode, doseAmount, volumeScale, weekStart, historyPeriod, habitHistory, weekReport, overallStats, spaceProfile, validIcons, habitIcons, habitColors, habitPeriods, perfectIcons, validBadge};
   root.Retiro = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);

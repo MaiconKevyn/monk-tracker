@@ -14,6 +14,33 @@ else {
   app.on('second-instance', () => { if (win) { win.show(); win.focus(); } });
   app.whenReady().then(() => {
     app.setName('Monk Habit Tracker');
+    const modulePath = path.join(app.isPackaged ? process.resourcesPath : path.join(__dirname,'../dist'),'monk-reminders.node');
+    const reminders = fs.existsSync(modulePath) ? require(modulePath) : null;
+    reminders?.start(path.join(app.getPath('userData'),'reminder-actions.json'));
+    ipcMain.handle('request-reminders',async () => {
+      if (!reminders) return false;
+      reminders.request();
+      for (let attempt=0;attempt<300;attempt++) {
+        const status = reminders.state();
+        if (status !== -1) return status === 1;
+        await new Promise(resolve => setTimeout(resolve,200));
+      }
+      return false;
+    });
+    ipcMain.handle('schedule-reminders',(_,batch) => {
+      if (!reminders && batch.jobs.length) throw Error('Ative as notificações na versão instalada.');
+      reminders?.schedule(JSON.stringify(batch));
+    });
+    ipcMain.handle('reminder-metrics',(_,id) => reminders?.metrics(id) || '0,0');
+    ipcMain.on('ack-reminder',(_,session)=>reminders?.ack(session));
+    if (reminders) setInterval(() => {
+      const events = JSON.parse(reminders.events());
+      if (!events.length) return;
+      if (!win) { open(); return; }
+      if (!win.webContents.isLoading()) {
+        for (const event of events) win.webContents.send('reminder',event);
+      }
+    },2000).unref();
     const store = createStore(app.getPath('userData'));
     const readPrivateSetting = name => {
       try {return fs.readFileSync(path.join(app.getPath('userData'),name),'utf8').trim();}
@@ -39,12 +66,17 @@ else {
       }
     });
     ipcMain.handle('sync',(_,data) => store.update(data));
+    ipcMain.handle('exchange',(_,data,revision)=>store.exchange(data,revision));
+    ipcMain.on('needs-recovery',e=>{e.returnValue=store.damaged();});
+    ipcMain.handle('latest-backup',()=>store.latestBackup());
+    ipcMain.handle('restore-diary',(_,input)=>store.restore(input));
     ipcMain.handle('cloud-code', () => readPrivateSetting('monk-cloud-code'));
-    ipcMain.handle('export-diary', async (_, raw) => {
+    ipcMain.handle('export-diary', async (_, raw, original) => {
       const {filePath} = await dialog.showSaveDialog(win, {defaultPath:'diario-monk-' + new Date().toISOString().slice(0,10) + '.json'});
       if (!filePath) return false;
-      const diary = require('../web/model.js').merge(JSON.parse(raw));
-      await fs.promises.writeFile(filePath, JSON.stringify(diary), {mode:0o600});
+      const text = original ? (raw ?? store.original()) : JSON.stringify(require('../web/model.js').merge(JSON.parse(raw)));
+      if (typeof text !== 'string') throw Error('Sem cópia para exportar');
+      await fs.promises.writeFile(filePath, text, {mode:0o600});
       return true;
     });
     ipcMain.handle('import-diary', async () => {

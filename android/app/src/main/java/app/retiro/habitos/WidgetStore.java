@@ -39,6 +39,14 @@ final class WidgetStore {
 
     static synchronized String recovery(Context c) { return prefs(c).getString("recovery", "{}"); }
 
+    static synchronized boolean isolateWidgetData(Context c) {
+        SharedPreferences store = prefs(c);
+        String prefix = "invalid-" + System.currentTimeMillis();
+        return store.edit().putString(prefix + "-pending", pending(c))
+                .putString(prefix + "-recovery", recovery(c))
+                .putString("pending", "[]").remove("recovery").remove("writer").commit();
+    }
+
     static synchronized void confirmRecovery(Context c, String observed) {
         SharedPreferences store = prefs(c);
         // Activity recreation can reuse Chromium's in-memory storage. Only a new
@@ -100,17 +108,18 @@ final class WidgetStore {
         return Math.round(total * 1000) / 1000.0;
     }
 
-    static void tap(Context c, String source, int slot, String expectedId) {
+    static boolean tap(Context c, String source, int slot, String expectedId) {
         try {
             synchronized (WidgetStore.class) {
-                if (!append(c, source, slot, expectedId)) return;
+                if (!append(c, source, slot, expectedId)) return false;
             }
             refreshProgress(c);
+            return true;
         } catch (JSONException e) { throw new IllegalStateException(e); }
     }
 
     private static boolean append(Context c, String source, int slot, String expectedId) throws JSONException {
-        JSONObject cfg = today(c, source);
+        JSONObject cfg = today(c, "reminder".equals(source) ? "diary" : source);
         JSONObject item = cfg;
         if (!"water".equals(source)) {
             JSONArray items = cfg.optJSONArray("items");
@@ -129,20 +138,24 @@ final class WidgetStore {
         double current = total(item, taps, day, day.equals(cfg.optString("date")));
         boolean dose = "water".equals(source) || "dose".equals(item.optString("mode"));
         double goal = item.getDouble("goal");
-        boolean uncheck = !dose && current >= goal;
+        boolean count = "count".equals(item.optString("mode"));
+        boolean complete = "reminder".equals(source);
+        if (complete && current >= goal) return false;
+        boolean uncheck = !dose && !count && current >= goal;
         if (uncheck && !"diary".equals(source)) return false;
-        double amount = dose ? item.getDouble("amount") : goal;
-        if (dose && current + amount > 1000000) return false;
+        double amount = complete ? goal : dose ? item.getDouble("amount") : count ? 1 : goal;
+        if (!complete && (dose || count) && current + amount > 1000000) return false;
         JSONObject entry = new JSONObject().put("day", day).put("id", expectedId).put("unit", item.getString("unit"))
                 .put("key", (uncheck ? "uncheck/" : "voice/") + UUID.randomUUID() + "/" + day)
                 .put("amount", uncheck ? 0 : amount);
         if (uncheck) entry.put("uncheck", true);
-        else if (!dose) entry.put("floor", true);
+        else if (complete || (!dose && !count)) entry.put("floor", true);
         taps.put(entry);
         return prefs(c).edit().putString("pending", taps.toString()).commit();
     }
 
     static void refreshProgress(Context c) {
+        ReminderReceiver.reconcile(c);
         WaterWidget.refresh(c);
         QuickHabitWidget.refresh(c);
         DiaryWidget.refresh(c);

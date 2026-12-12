@@ -261,7 +261,7 @@ public class DiaryWidget extends AppWidgetProvider {
                     boolean isDose = "dose".equals(mode);
                     boolean isDone = total >= goal;
                     boolean tracking = item.optBoolean("trackingOnly");
-                    if (!tracking) {
+                    if (!tracking && !item.has("weeklyGoal")) {
                         goalCount++;
                         if (isDone) doneCount++;
                     }
@@ -269,6 +269,8 @@ public class DiaryWidget extends AppWidgetProvider {
                     String subtitle;
                     if (tracking) {
                         subtitle = isDone ? "Ocorrência registrada" : "Registrar ocorrência";
+                    } else if ("count".equals(mode)) {
+                        subtitle = fmt.format(total) + "/" + fmt.format(goal) + " " + unit + " · +1";
                     } else if (isDose) {
                         double doseMl = item.optDouble("doseMl", 500);
                         subtitle = fmt.format(total) + " / " + fmt.format(goal) + " " + unit
@@ -304,7 +306,7 @@ public class DiaryWidget extends AppWidgetProvider {
                     row.setOnClickFillInIntent(R.id.diary_row_check, fillIn);
                     row.setOnClickFillInIntent(R.id.diary_row_root, fillIn);
                     row.setContentDescription(R.id.diary_row_check,
-                            isDose ? "Adicionar dose em " + name : (isDone ? "Desmarcar " : tracking ? "Registrar " : "Concluir ") + name);
+                            "count".equals(mode) ? "Adicionar 1 em " + name : isDose ? "Adicionar dose em " + name : (isDone ? "Desmarcar " : tracking ? "Registrar " : "Concluir ") + name);
 
                     listBuilder.addItem(i, row);
                 }

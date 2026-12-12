@@ -72,6 +72,7 @@ public class MainActivity extends Activity {
         Map.entry("assets/feedback/kintsugi.wav", "audio/wav"),
         Map.entry("assets/feedback/aurora.wav", "audio/wav"),
         Map.entry("cloud.js", "application/javascript"),
+        Map.entry("reminders.js", "application/javascript"),
         Map.entry("app.js", "application/javascript"),
         Map.entry("model.js", "application/javascript"),
         Map.entry("icons.js", "application/javascript"),
@@ -163,7 +164,9 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int code, String[] perms, int[] grants) {
         super.onRequestPermissionsResult(code, perms, grants);
         boolean granted = grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED;
-        if (code == 101 && microphoneRequest != null) {
+        if (code == 103) {
+            reminderPermission(granted);
+        } else if (code == 101 && microphoneRequest != null) {
             if (granted) microphoneRequest.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
             else microphoneRequest.deny();
             microphoneRequest = null;
@@ -194,6 +197,7 @@ public class MainActivity extends Activity {
     protected void onPostResume() {
         super.onPostResume();
         resumed = true;
+        runWidgetTask(() -> ReminderReceiver.reconcile(getApplicationContext()));
         launchQuick();
     }
 
@@ -347,7 +351,10 @@ public class MainActivity extends Activity {
             conn.setDoOutput(true);
             conn.setRequestProperty("Content-Type", "text/plain");
             String nonce = UUID.randomUUID().toString();
-            JSONObject request = new JSONObject().put("version", 2).put("nonce", nonce).put("data", new JSONObject(json));
+            JSONObject payload = new JSONObject(json);
+            JSONObject request = new JSONObject().put("version", 3).put("nonce", nonce)
+                .put("revision", payload.optString("revision", ""))
+                .put("data", payload.optJSONObject("data") == null ? JSONObject.NULL : payload.getJSONObject("data"));
             byte[] iv = new byte[12];
             new SecureRandom().nextBytes(iv);
             ByteArrayOutputStream message = new ByteArrayOutputStream();
@@ -376,7 +383,8 @@ public class MainActivity extends Activity {
                     output.write(key.getBytes(StandardCharsets.UTF_8));
                 }
             }
-            return response.getJSONObject("data").toString();
+            return new JSONObject().put("data", response.get("data"))
+                    .put("revision", response.optString("revision", "")).toString();
         } finally {
             conn.disconnect();
         }
@@ -517,7 +525,21 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void reminderPermission(boolean granted) {
+        boolean allowed = granted && ReminderReceiver.allowed(this);
+        web.evaluateJavascript("window.MonkReminders.permission(" + allowed + ")", null);
+    }
+
     private class Bridge {
+        @JavascriptInterface public String reminderMetrics(String id) { return ReminderReceiver.metrics(MainActivity.this,id); }
+        @JavascriptInterface public void requestReminders() {
+            runOnUiThread(() -> {
+                if (android.os.Build.VERSION.SDK_INT >= 33 &&
+                        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 103);
+                else reminderPermission(true);
+            });
+        }
         @JavascriptInterface public void importDiary() { pickDiary(false); }
         @JavascriptInterface public void exportDiary(String raw) {
             try (FileOutputStream out = new FileOutputStream(stagedBackup())) {
@@ -526,6 +548,7 @@ public class MainActivity extends Activity {
             pickDiary(true);
         }
         @JavascriptInterface public String widgetTaps() { return WidgetStore.pending(MainActivity.this); }
+        @JavascriptInterface public boolean isolateWidgetData() { return WidgetStore.isolateWidgetData(MainActivity.this); }
         @JavascriptInterface public String widgetRecovery() { return WidgetStore.recovery(MainActivity.this); }
         @JavascriptInterface public void confirmWidgetRecovery(String observed) {
             WidgetStore.confirmRecovery(MainActivity.this, observed);

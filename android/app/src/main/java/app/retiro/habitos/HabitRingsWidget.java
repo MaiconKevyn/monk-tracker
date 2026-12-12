@@ -111,7 +111,7 @@ public class HabitRingsWidget extends AppWidgetProvider {
                     int delta = after - before;
                     if (delta != 0) {
                         deltas.merge(item.getString("id"), delta, Integer::sum);
-                        done += delta;
+                        if (!item.has("weeklyGoal")) done += delta;
                     }
                 }
             }

@@ -3,12 +3,13 @@
 <meta name="theme-color" content="#f6f5f8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self'; connect-src https://pmuyihfgnvgjkknbpwyy.supabase.co; form-action 'none'; base-uri 'none'">
 <title>Monk Habit Tracker · Diário de hábitos</title><script src="theme.js"></script><link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="themes.css"><link rel="stylesheet" href="system.css"><link rel="stylesheet" href="feedback.css"><link rel="stylesheet" href="monk-week.css"><link rel="stylesheet" href="prism.css" data-theme-sheet="prism"><link rel="stylesheet" href="glass.css" data-theme-sheet="glass"><link rel="stylesheet" href="studio.css" data-theme-sheet="studio"><link rel="stylesheet" href="habit-appearance.css"><link rel="stylesheet" href="voice.css">
-<script defer src="feedback.js"></script><script defer src="model.js"></script><script defer src="icons.js"></script><script defer src="monk-week.js"></script><script defer src="prism.js"></script><script defer src="glass.js"></script><script defer src="studio.js"></script><script defer src="cloud.js"></script><script defer src="app.js"></script><script defer src="voice-model.js"></script><script defer src="voice-orb.js"></script><script defer src="voice.js"></script></head>
+<script defer src="feedback.js"></script><script defer src="model.js"></script><script defer src="icons.js"></script><script defer src="monk-week.js"></script><script defer src="prism.js"></script><script defer src="glass.js"></script><script defer src="studio.js"></script><script defer src="cloud.js"></script><script defer src="reminders.js"></script><script defer src="app.js"></script><script defer src="voice-model.js"></script><script defer src="voice-orb.js"></script><script defer src="voice.js"></script></head>
 <body>
 <aside>
   <div class="brand"><span class="brandmark"><img src="assets/monkey.png" alt="" width="36" height="32"></span><span class="wordmark">Monk <small>Habit Tracker</small></span></div>
   <nav aria-label="Principal"></nav>
 </aside>
+<button id="sync-notice" class="text-button" data-act="retrySync" hidden></button>
 <main id="main"></main>
 <dialog id="dialog" aria-labelledby="modal-title"><div id="panel"></div></dialog>
 <dialog id="voice-dialog" aria-labelledby="voice-title">

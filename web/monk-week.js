@@ -1,6 +1,12 @@
 'use strict';
 
 function historyRowSummary(row) {
+  if (row.weeklyGoal) {
+    const n = row.weeklyDone || 0;
+    const result = row.days.length === 7 ? Math.min(n,row.weeklyGoal) + '/' + row.weeklyGoal + ' dias' + (n > row.weeklyGoal ? ' (+' + (n-row.weeklyGoal) + ')' : n === row.weeklyGoal ? ' ✓' : '') :
+      n + (n === 1 ? ' dia da meta semanal' : ' dias da meta semanal');
+    return row.eligible ? result + ' · ' + row.done + '/' + row.eligible + ' diários' : result;
+  }
   const goals = row.done + '/' + row.eligible + ' dias';
   if (row.recorded === undefined) return goals;
   const occurrences = row.recorded + (row.recorded === 1 ? ' dia com registro' : ' dias com registro');
@@ -32,7 +38,7 @@ function weekHabitRow(row, dateLabels, expanded) {
   const cat = symbol(row);
   const marks = row.days.map((state, i) => {
     const label = dateLabels[i] + ' · ' + historyLabels[state];
-    const glyph = {recorded:'●', optional:'', done:'✓', partial:'◐', empty:'', future:'·', rest:'–', inactive:'–'}[state];
+    const glyph = {weekly:'✓', weeklyPartial:'◐', recorded:'●', optional:'', done:'✓', partial:'◐', empty:'', future:'·', rest:'–', inactive:'–'}[state];
     return `<span class="mw-day"><span class="mw-check is-${state}" role="img" title="${label}" aria-label="${label}">${glyph}</span></span>`;
   }).join('');
   return `<article class="mw-row" data-habit="${row.id}" ${appearanceAttributes(row, cat)}><button class="mw-grid" type="button" data-act="weekHabit:${row.id}"
@@ -58,7 +64,10 @@ function weekHeader(period) {
 function weekRows(week, expanded, title = 'Hábitos', compact = false) {
   const dayNames = typeof orderedWeekdays === 'function' ? orderedWeekdays() : weekdays;
   const dateLabels = week.dates.map(shortDate);
-  return week.rows.length ? `<div class="mw-grid mw-labels"><h2>${title}</h2>${dayNames.map(d => '<small title="' + d + '">' + (compact ? d[0] : d) + '</small>').join('')}<span></span></div>
+  const flexible = week.rows.filter(row => row.weeklyGoal);
+  const summary = flexible.length ? '<p class="weekly-summary">Metas semanais atingidas · ' +
+    flexible.filter(row => row.weeklyDone >= row.weeklyGoal).length + ' de ' + flexible.length + '</p>' : '';
+  return week.rows.length ? `${summary}<div class="mw-grid mw-labels"><h2>${title}</h2>${dayNames.map(d => '<small title="' + d + '">' + (compact ? d[0] : d) + '</small>').join('')}<span></span></div>
     <div class="mw-list">${week.rows.map(row => weekHabitRow(row, dateLabels, row.id === expanded)).join('')}</div>` :
     '<p class="mw-empty">Nenhum hábito ativo nesta semana.</p>';
 }
@@ -67,9 +76,61 @@ function orbitComparison(week, previous) {
   const prior = new Map(previous.rows.map(row => [row.id, row]));
   const current = new Map(week.rows.map(row => [row.id, row]));
   const habits = new Map([...prior, ...current]);
-  const score = row => row ? historyRowSummary(row) : '—';
+  const score = row => row && (row.eligible || row.weeklyGoal || row.recorded !== undefined) ? historyRowSummary(row) : 'Sem dados';
   return `<table class="ow-table" id="orbit-comparison"><caption>Conclusões por hábito</caption>
     <thead><tr><th>Hábito</th><th>Anterior</th><th>Esta semana</th></tr></thead>
     <tbody>${Retiro.inRoutineOrder(data, [...habits.values()])
       .map(row => `<tr data-habit="${row.id}"><th scope="row" data-reorder-handle title="Arraste para reordenar ou segure e arraste à direita para editar">${esc(row.name)}</th><td>${score(prior.get(row.id))}</td><td>${score(current.get(row.id))}</td></tr>`).join('')}</tbody></table>`;
+}
+
+function doseTotalButton(h) {
+  if (Retiro.entryMode(h) !== 'dose') return '';
+  const amount = number(h.total) + ' ' + esc(h.unit);
+  return `<button type="button" class="dose-total" data-act="log:${h.id}" aria-label="Corrigir total de ${esc(h.name)} · ${amount}">${amount}${icon('pen')}</button>`;
+}
+
+function habitSubtitle(h,description) {
+  if (!h.weeklyGoal) return '<small>' + description + '</small>';
+  const amount = h.type === 'count' ? '<small>' + description + '</small>' : '';
+  return amount + '<small class="weekly-label">' + weeklyLabel(h) + '</small>';
+}
+
+function weeklyLabel(h) {
+  const days = h.weeklyDone || 0;
+  const extra = days > h.weeklyGoal ? ' (+' + (days - h.weeklyGoal) + ')' : '';
+  return Math.min(days,h.weeklyGoal) + ' de ' + h.weeklyGoal + ' nesta semana' + extra;
+}
+
+function comparableWeeks(period,startDay) {
+  const prior = Retiro.historyPeriod(period.previous,'week',startDay);
+  const end = today < period.end ? today : period.end;
+  return {
+    report: Retiro.weekReport(data,period,end,true),
+    previous: Retiro.weekReport(data,prior,Retiro.offset(end,-7))
+  };
+}
+
+function comparisonControl(report,previous,comparing,prefix) {
+  const end = report.dates.findLastIndex(d => d <= today);
+  const range = r => shortDate(r.dates[0]) + ' – ' + shortDate(r.dates[end]);
+  const metric = r => r.percent === null ? 'Sem dados' : r.percent + '%';
+  const summary = `<p class="week-range">Metas diárias · ${range(report)} · ${metric(report)}<br>Anterior · ${range(previous)} · ${metric(previous)}</p>`;
+  return `<button class="${prefix}-compare-btn" type="button" data-act="compareWeeks" aria-expanded="${!!comparing}">${icon('chart')}${comparing ? 'Fechar comparação' : 'Comparar com semana anterior'}</button>
+    ${comparing ? summary + (report.rows.length || previous.rows.length ? orbitComparison(report,previous) : '') : ''}`;
+}
+
+function barHeight(ratio,maxHeight) {
+  return Math.max(0,Math.min(1,ratio || 0)) * maxHeight;
+}
+
+function dailyProgress(report) {
+  const names = typeof orderedWeekdays === 'function' ? orderedWeekdays() : weekdays;
+  return report.dates.map((d,i) => {
+    const states = report.rows.map(row => row.days[i]).filter(Retiro.isGoalDay);
+    const eligible = states.length;
+    const ratio = eligible ? states.filter(s => s === 'done').length / eligible : 0;
+    const status = d > today ? 'dia futuro' : eligible ? Math.round(ratio * 100) + '%' : 'sem dados';
+    const label = names[i] + ' (' + shortDate(d) + '): ' + status;
+    return {ratio,eligible,isToday:d === today,label,dayName:names[i]};
+  });
 }
