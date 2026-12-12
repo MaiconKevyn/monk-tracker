@@ -66,6 +66,121 @@ test('custom app accents define solid 6-digit hex tokens and appear in theme.js 
   assert.ok(read('web/feedback.js').includes('monk.soundPack'));
 });
 
+function openDiary(data, AndroidRetiro) {
+  const storage = new Map([['monk.layout', 'compact'], ['monk.completedBottom', 'on'], ['retiroData', JSON.stringify(data)]]);
+  const elements = new Map();
+  const rootEl = {dataset: {style: 'prism', theme: 'light'}};
+  const stubEl = () => ({
+    innerHTML: '', textContent: '', value: '', open: false, hidden: false,
+    children: [], childElementCount: 0, dataset: {},
+    addEventListener() {}, setAttribute() {}, removeAttribute() {},
+    querySelector: () => null, querySelectorAll: () => [], contains: () => false,
+    focus() {}, close() {}, showModal() {}
+  });
+  const clicks = [];
+  const doc = {
+    documentElement: rootEl,
+    activeElement: {matches: () => false, dataset: {}, id: ''},
+    hidden: false,
+    querySelector(sel) {
+      if (!elements.has(sel)) elements.set(sel, stubEl());
+      return elements.get(sel);
+    },
+    querySelectorAll: () => [],
+    addEventListener(type, listener) { if (type === 'click') clicks.push(listener); }
+  };
+  const win = {
+    Retiro: require('../web/model.js'), AndroidRetiro,
+    document: doc,
+    localStorage: {
+      retiroData: JSON.stringify(data),
+      retiroDevice: 'test-dev',
+      getItem: k => storage.get(k) ?? null,
+      setItem: (k, v) => storage.set(k, v),
+      removeItem: k => storage.delete(k)
+    },
+    getMonkLayout: () => storage.get('monk.layout') || 'list',
+    setMonkLayout: v => storage.set('monk.layout', v),
+    getMonkCompletedBottom: () => storage.get('monk.completedBottom') === 'on',
+    MonkFeedback: {enter() {}, progress() {}, complete() {}, preview() {}},
+    crypto: {randomUUID: () => 'uuid-1'},
+    getComputedStyle: () => ({getPropertyValue: key => ' ' + key + ' '}),
+    addEventListener() {},
+    scrollTo() {},
+    setInterval: () => 0,
+    setTimeout: () => 0,
+    clearTimeout() {}
+  };
+  win.window = win;
+  win.globalThis = win;
+  vm.createContext(win);
+  vm.runInContext(read('web/icons.js'), win);
+  vm.runInContext(read('web/monk-week.js'), win);
+  vm.runInContext(read('web/prism.js'), win);
+  vm.runInContext(read('web/glass.js'), win);
+  vm.runInContext(read('web/studio.js'), win);
+  vm.runInContext(read('web/app.js'), win);
+  function tap(act) {
+    const target = {dataset: {act}, closest: s => s === '[data-act]' ? target : null};
+    for (const listener of clicks) listener({target, detail: 1});
+  }
+  return {win, rootEl, storage, tap, main: doc.querySelector('#main')};
+}
+
+test('Android keeps the diary and both widgets in sync when any habit has a custom color', () => {
+  const Retiro = require('../web/model.js');
+  const today = Retiro.day();
+  const gym = {name: 'Ir à academia', type: 'check', goal: 1, unit: 'vez', icon: 'fitness'};
+  const initial = Retiro.change({}, 'dev', 'habit/academia/' + today, {...gym, appearance: {color: 'green'}});
+  let diary, rings;
+  const {win, main, storage, tap} = openDiary(initial, {
+    widgetTaps: () => '[]',
+    widgetSnapshots(week, water, progress) {
+      diary = JSON.parse(week).week[0].items;
+      rings = JSON.parse(progress).items;
+    }
+  });
+  for (const list of [diary, rings]) {
+    assert.equal(list[0].lightColor, '--habit-green-light');
+    assert.equal(list[0].darkColor, '--habit-green-dark');
+  }
+  vm.runInContext("write('habit/novo/' + today, {name:'Novo', type:'check', icon:'book', goal:1, unit:'vez'})", win);
+  for (const id of ['novo', 'academia']) {
+    for (const done of [true, false]) {
+      tap('toggle:' + id);
+      assert.match(win.document.querySelector('#notice').textContent, done ? /^Meta atingida/ : /^Desmarcado/);
+      assert.match(main.innerHTML, new RegExp('data-act="toggle:' + id + '"[^>]*aria-pressed="' + done + '"'));
+      assert.equal(JSON.parse(storage.get('retiroData'))['log/' + id + '/' + today].value, Number(done));
+      assert.equal(diary.find(h => h.id === id).done, done);
+      assert.equal(rings.find(h => h.id === id).done, Number(done));
+    }
+  }
+});
+
+test('a failing widget cannot interrupt a saved tap and is refreshed on the next poll', () => {
+  const Retiro = require('../web/model.js');
+  const initial = Retiro.change({}, 'dev', 'habit/academia/' + Retiro.day(), {
+    name: 'Ir à academia', type: 'check', goal: 1, unit: 'vez', icon: 'fitness'
+  });
+  let fail = false, total;
+  const {win, tap, main, storage} = openDiary(initial, {
+    widgetTaps: () => '[]',
+    widgetSnapshots(week) {
+      if (fail) throw Error('widget unavailable');
+      total = JSON.parse(week).week[0].items[0].total;
+    }
+  });
+  fail = true;
+  tap('toggle:academia');
+  assert.match(main.innerHTML, /data-act="toggle:academia"[^>]*aria-pressed="true"/);
+  assert.equal(total, 0);
+  const saved = storage.get('retiroData');
+  fail = false;
+  win.refresh();
+  assert.equal(total, 1);
+  assert.equal(storage.get('retiroData'), saved);
+});
+
 test('all themes support badges, day periods, 3 layouts, completed-bottom, and space profile', () => {
   const Retiro = require('../web/model.js');
   const today = '2026-12-06';
@@ -87,58 +202,7 @@ test('all themes support badges, day periods, 3 layouts, completed-bottom, and s
   data = Retiro.change(data, 'mac', 'log/leitura/2026-12-05', 10);
   data = Retiro.change(data, 'mac', 'log/meditar/2026-12-05', 1);
 
-  const storage = new Map([['monk.layout', 'compact'], ['monk.completedBottom', 'on']]);
-  const elements = new Map();
-  const rootEl = {dataset: {style: 'prism', theme: 'light'}};
-  const stubEl = () => ({
-    innerHTML: '', textContent: '', value: '', open: false, hidden: false,
-    children: [], childElementCount: 0, dataset: {},
-    addEventListener() {}, setAttribute() {}, removeAttribute() {},
-    querySelector: () => null, querySelectorAll: () => [], contains: () => false,
-    focus() {}, close() {}, showModal() {}
-  });
-  const doc = {
-    documentElement: rootEl,
-    activeElement: {matches: () => false, dataset: {}, id: ''},
-    hidden: false,
-    querySelector(sel) {
-      if (!elements.has(sel)) elements.set(sel, stubEl());
-      return elements.get(sel);
-    },
-    querySelectorAll: () => [],
-    addEventListener() {}
-  };
-  const win = {
-    Retiro,
-    document: doc,
-    localStorage: {
-      retiroData: JSON.stringify(data),
-      retiroDevice: 'test-dev',
-      getItem: k => storage.get(k) ?? null,
-      setItem: (k, v) => storage.set(k, v),
-      removeItem: k => storage.delete(k)
-    },
-    getMonkLayout: () => storage.get('monk.layout') || 'list',
-    setMonkLayout: v => storage.set('monk.layout', v),
-    getMonkCompletedBottom: () => storage.get('monk.completedBottom') === 'on',
-    MonkFeedback: {enter() {}, progress() {}, complete() {}, preview() {}},
-    crypto: {randomUUID: () => 'uuid-1'},
-    getComputedStyle: () => ({getPropertyValue: () => ''}),
-    addEventListener() {},
-    scrollTo() {},
-    setInterval: () => 0,
-    setTimeout: () => 0,
-    clearTimeout() {}
-  };
-  win.window = win;
-  win.globalThis = win;
-  vm.createContext(win);
-  vm.runInContext(read('web/icons.js'), win);
-  vm.runInContext(read('web/monk-week.js'), win);
-  vm.runInContext(read('web/prism.js'), win);
-  vm.runInContext(read('web/glass.js'), win);
-  vm.runInContext(read('web/studio.js'), win);
-  vm.runInContext(read('web/app.js'), win);
+  const {win, rootEl, storage} = openDiary(data);
   vm.runInContext(`today = '${today}'; selected = '${today}'; historyDate = '${today}';`, win);
 
   const allStyles = ['prism', 'glass', 'studio'];

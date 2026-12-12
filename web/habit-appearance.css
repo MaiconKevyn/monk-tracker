@@ -360,6 +360,9 @@
 :root[data-style] :is(.pr-list,.gl-list,.st-list):not(.is-grid) article:has(:is(.pr-step,.gl-step,.st-step)) :is(.pr-copy,.gl-copy,.st-copy) {padding-right:96px}
 :root[data-style] :is(.pr-list,.gl-list,.st-list):not(.is-grid) article:has(.dose-total) :is(.pr-copy,.gl-copy,.st-copy) {padding-right:212px}
 :root[data-style] :is(.pr-list,.gl-list,.st-list):not(.is-grid) .dose-total {max-width:116px}
+/* Fill the card even when the adjacent habit has extra controls. */
+:is(.pr-list,.gl-list,.st-list).is-grid article[data-habit] {display:flex;flex-direction:column}
+:is(.pr-list,.gl-list,.st-list).is-grid :is(.pr-main,.gl-main,.st-main) {flex:1 0 auto;align-content:start}
 :root[data-style] :is(.pr-list,.gl-list,.st-list).is-grid :is(.pr-step,.gl-step,.st-step) {position:static;flex-wrap:wrap;justify-content:center;padding:0 4px 5px}
 :root[data-style] .is-grid .dose-total {flex-basis:100%}
 :root[data-style] .is-grid :is(.pr-copy,.gl-copy,.st-copy) {padding:0}

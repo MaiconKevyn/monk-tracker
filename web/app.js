@@ -298,6 +298,7 @@ function widgetShortLabel(name) {
 }
 
 let lastCalendar;
+let widgetRefreshPending = false;
 function updateWidgets(accepted = []) {
   if (recoveryState) return;
   const date = day();
@@ -315,6 +316,31 @@ function updateWidgets(accepted = []) {
     }
   }
   if (!window.AndroidRetiro?.widgetSnapshots) return;
+  // A widget failure must not interrupt rendering or sync after a durable diary write.
+  try {
+    publishAndroidWidgets(date, accepted);
+    widgetRefreshPending = false;
+  } catch (error) {
+    if (!widgetRefreshPending) console.warn('Falha ao atualizar widgets.', error?.name);
+    widgetRefreshPending = true;
+  }
+}
+
+function publishAndroidWidgets(date, accepted) {
+  const palette = getComputedStyle(document.documentElement);
+  function widgetAppearance(habit) {
+    const color = habit.appearance?.color;
+    const badge = habitBadge(habit);
+    return {
+      icon: symbol(habit),
+      ...(badge ? {badge} : {}),
+      ...(Object.hasOwn(Retiro.habitColors, color) ? {
+        lightColor: palette.getPropertyValue('--habit-' + color + '-light').trim(),
+        darkColor: palette.getPropertyValue('--habit-' + color + '-dark').trim()
+      } : {})
+    };
+  }
+
   const roster = Retiro.routine(data,date);
   const {diaryWeek,waterWeek} = widgetWeek(roster,date);
   const tomorrow = offset(date,1);
@@ -322,23 +348,16 @@ function updateWidgets(accepted = []) {
     ? widgetWeek(Retiro.routine(data,tomorrow),tomorrow) : null;
 
   function widgetWeek(roster,date) {
-    const palette = getComputedStyle(document.documentElement);
     const items = sortDiaryItems(roster).map(h => {
       const mode = Retiro.entryMode(h);
-      const color = h.appearance?.color;
-      const badge = habitBadge(h);
       return {
-        id: h.id, name: h.name, mode, icon: symbol(h), unit: h.unit, total: h.total, goal: h.goal,
+        id: h.id, name: h.name, mode, unit: h.unit, total: h.total, goal: h.goal,
         ...(h.pausedUntil ? {pausedUntil:h.pausedUntil} : {}),
         ...(h.weeklyGoal ? {weeklyGoal:h.weeklyGoal,weeklyDone:h.weeklyDone,weekEnd:Retiro.historyPeriod(date,'week',weekStartDay()).end} : {}),
         ...(window.MonkReminders?.timeFor(h.id) ? {reminder:MonkReminders.timeFor(h.id)} : {}),
         trackingOnly: !!h.trackingOnly, done: h.total >= h.goal, doseMl: mode === 'dose' ? (h.doseMl ?? 500) : 0,
         amount: mode === 'dose' ? Retiro.doseAmount(h) : h.goal,
-        ...(badge ? {badge} : {}),
-        ...(Object.hasOwn(Retiro.habitColors, color) ? {
-          lightColor: palette.getPropertyValue('--habit-' + color + '-light').trim(),
-          darkColor: palette.getPropertyValue('--habit-' + color + '-dark').trim()
-        } : {})
+        ...widgetAppearance(h)
       };
     });
     const waterWeek = [], diaryWeek = [];
@@ -372,19 +391,12 @@ function updateWidgets(accepted = []) {
     weekEligible: report.eligible,
     items: orderedRows.map(r => {
       const current = rosterById.get(r.id);
-      const color = r.appearance?.color;
-      const badge = habitBadge(r);
       const total = r.weeklyGoal || r.eligible + (current ? r.days.filter(state => state === 'future').length : 0);
       return {
         id: r.id,
         name: r.name,
         label: widgetShortLabel(r.name),
-        icon: symbol(r),
-        ...(badge ? {badge} : {}),
-        ...(Object.hasOwn(Retiro.habitColors, color) ? {
-          lightColor: palette.getPropertyValue('--habit-' + color + '-light').trim(),
-          darkColor: palette.getPropertyValue('--habit-' + color + '-dark').trim()
-        } : {}),
+        ...widgetAppearance(r),
         done: r.weeklyGoal ? r.weeklyDone : r.done,
         active: Boolean(current),
         scheduled: current ? (current.weeklyGoal || current.weekdays?.length || 7) : 0,
@@ -405,7 +417,7 @@ function updateWidgets(accepted = []) {
 function importWidgetTaps(refreshSnapshot) {
   if (!window.AndroidRetiro?.widgetTaps) return;
   const taps = JSON.parse(AndroidRetiro.widgetTaps());
-  if (!taps.length && !refreshSnapshot) return;
+  if (!taps.length && !refreshSnapshot && !widgetRefreshPending) return;
   const next = Retiro.applyWidgetTaps(data, device, taps);
   if (next !== data) {
     localStorage.setItem('retiroData', JSON.stringify(next));
@@ -453,6 +465,9 @@ function write(key, value) {
       const completedAll = afterGoals.done === afterGoals.total && beforeGoals.done < beforeGoals.total;
       MonkFeedback.complete(target, {habitKind: effectKind, allDone: completedAll, color});
       if (kind === 'log') toast(completedAll ? 'Rotina do dia 100% concluída!' : 'Meta atingida · ' + habit.name);
+    } else if (updated && updated.total < habit.total) {
+      toast(correctable(updated) ? updated.name + ' · ' + number(updated.total) + ' ' + updated.unit
+        : 'Desmarcado · ' + updated.name);
     } else if (updated && updated.total > habit.total) {
       MonkFeedback.progress?.(target, {habitKind: effectKind, color});
     }
@@ -1397,7 +1412,7 @@ function enableHabitHold(main) {
   }, {passive:false});
   document.addEventListener('pointerup', event => {
     if (press?.id !== event.pointerId) return;
-    if (performance.now() >= press.heldAt) suppressClick = true;
+    // A stationary touch can still produce a normal click after the hold delay.
     const openEditor = press.editing && editDistanceReached(event.clientX, event.clientY);
     if (press.preview && !press.editing) {
       press.x = event.clientX;
