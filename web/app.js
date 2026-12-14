@@ -312,7 +312,7 @@ function showSaveError(message) {
     alert = document.createElement('p');
     alert.className = 'save-error';
     alert.setAttribute('role','alert');
-    const submit = panel.querySelector('#habit-form button[type="submit"], #restore-diary button.primary, #pause-form button.primary, #archive-form button.primary');
+    const submit = panel.querySelector('#habit-form button[type="submit"], #restore-diary button.primary, #pause-form button.primary, #archive-form button.primary, #month-check button.primary, #log-form button.primary');
     if (submit) submit.before(alert);
     else (panel.querySelector('form') || panel).append(alert);
   }
@@ -519,7 +519,7 @@ function write(key, value, reminderForm) {
   store(next, reminderForm && {form:reminderForm,id}, edits);
   if (kind === 'log') editingSeen = undefined;
   queueCloud();
-  if (!habit || !(refreshDiaryCard(habitId,date) || refreshTodayRow(habitId,date))) render();
+  if (!habit || pendingRefresh || !(refreshDiaryCard(habitId,date) || refreshTodayRow(habitId,date) || refreshMonthCell(habitId,date))) render();
   scheduleLocalSync();
 
   if (habit) {
@@ -1082,7 +1082,7 @@ async function syncCloud(force = false) {
     const next = incoming===snapshot ? data : merge(data, incoming);
     if (next!==data && Object.keys(next).some(k => next[k] !== data[k])) {
       store(next);
-      if (tab !== 'sync' && !dialog.open) render();
+      if (tab !== 'sync') refreshAfterDialog();
       if (isMac || pair) scheduleLocalSync();
     }
     const stamp = new Date().toLocaleString('pt-BR');
@@ -1205,7 +1205,15 @@ function actionElement(action) {
   return action ? document.querySelector('[data-act="' + CSS.escape(action) + '"]') : null;
 }
 
+// Cloud updates and day changes can affect more than the edited card.
+let pendingRefresh = false;
+function refreshAfterDialog() {
+  if (dialog.open) pendingRefresh = true;
+  else render();
+}
+
 function render(focusAction = null) {
+  pendingRefresh = false;
   disconnectMaps();
   if (recoveryState) {recoveryScreen();return;}
   syncNotice();
@@ -1323,12 +1331,13 @@ dialog.addEventListener('close', () => {
   // A newer dialog may already be open when the queued close event arrives.
   if (dialog.open) return;
   pendingRestore = null;
+  if (pendingRefresh) render();
   const target = actionElement(modalOrigin) || $('nav [aria-current]');
   target?.focus({preventScroll: true});
 });
 
 const save = '<button class="primary" type="submit">Salvar</button>';
-let editingId, editingSeen, editingBaseIcon, editingDate, editingUnit;
+let editingId, editingSeen, editingBaseIcon, editingDate, editingUnit, editingLog;
 
 function edit(h, draft) {
   const creating = !h;
@@ -1396,11 +1405,61 @@ function typeFields(suggestDefaults = true) {
   });
 }
 
+function openMonthDay(button, date) {
+  const viewingMonth = historyMode === 'month' || (historyMode === 'overall' && showMonth);
+  if (tab !== 'history' || !viewingMonth || !Retiro.validDay(date) ||
+      date > today || date.slice(0,7) !== historyDate.slice(0,7)) return;
+  const id = button.dataset.act.split(':')[2];
+  const habit = habits(data,date).find(h => h.id === id);
+  if (!habit) return;
+  if ($('#month-action')?.value === 'diary') {
+    monthOrigin = button.dataset.act;
+    selected = date;
+    activePeriodFilter = 'all';
+    void navigate('diary');
+    const target = $('#main [data-habit="' + id + '"] button');
+    target?.focus({preventScroll:true});
+    target?.scrollIntoView({block:'center'});
+    return;
+  }
+  if (habit.type === 'count') {
+    openTotal(habit,date);
+  } else {
+    const done = habit.total >= habit.goal;
+    const action = habit.trackingOnly ? (done ? 'Remover ocorrência' : 'Registrar ocorrência') :
+      done ? 'Desmarcar' : 'Marcar como feito';
+    const status = habit.trackingOnly ? (done ? 'Ocorrência registrada' : 'Sem ocorrência') :
+      done ? 'Meta atingida' : 'Sem registro';
+    modal(habit.name, 'month-check', '<p>' + fmt(date, {weekday:'long', day:'numeric', month:'long',year:'numeric'}) +
+      ' · ' + status + '</p><button class="primary" type="submit">' + action + '</button>' + btn('close','Cancelar'));
+    const form = $('#month-check');
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!form.isConnected || !dialog.open) return;
+      const current = habits(data,date).find(h => h.id === id);
+      if (!current || date > today || current.type !== habit.type || current.goal !== habit.goal ||
+          current.unit !== habit.unit || current.total !== habit.total || current.trackingOnly !== habit.trackingOnly) {
+        dialog.close();
+        render();
+        toast('O registro mudou. Confira o dia antes de tentar novamente.');
+        return;
+      }
+      try {
+        registerHabit(current,date,'toggle');
+        dialog.close();
+      } catch (error) { handleDiaryError(error); }
+    });
+  }
+  modalOrigin = button.dataset.act;
+}
+
 function openTotal(current, date = selected) {
   const id = current.id;
   editingId = id;
   editingDate = date;
   editingUnit = current.unit;
+  editingLog = data['log/' + id + '/' + date];
   editingSeen = Retiro.contributions(data, id, editingDate, editingUnit);
   modal(current.name, 'log-form', '<label>Total do dia em ' + esc(current.unit) + '<input type="number" name="total" min="0" max="1000000" step="0.001" autofocus required value="' + current.total + '"></label><p class="sub">Meta de ' + number(current.goal) + ' ' + esc(current.unit) + ' em ' + fmt(date, {day: 'numeric', month: 'long'}) + '.</p>' + save);
   $('#log-form input').select();
@@ -1593,8 +1652,26 @@ function enableHabitHold(main) {
 }
 enableHabitHold($('#main'));
 
+$('#main').addEventListener('focusin', event => {
+  const day = event.target.closest('.month-day');
+  if (!day || day.disabled || day.tabIndex === 0) return;
+  const old = day.parentElement.querySelector('[tabindex="0"]');
+  if (old) old.tabIndex = -1;
+  day.tabIndex = 0;
+});
+
 $('#main').addEventListener('keydown', event => {
   if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+  const cell = event.target.closest('.month-day');
+  if (cell) {
+    const buttons = Array.from(cell.parentElement.querySelectorAll('.month-day'));
+    const next = monthKeyTarget(buttons, buttons.indexOf(cell), event.key, weekStartDay());
+    if (next) {
+      event.preventDefault();
+      next.focus();
+    }
+    return;
+  }
   const button = event.target.closest('[data-week-style] button[data-act^="day:"]');
   if (!button) return;
   const date = button.dataset.act.slice(4);
@@ -1746,15 +1823,7 @@ function handleAction(e) {
     return;
   }
   if (action === 'monthDay') {
-    if (id > today) return;
-    const habitId = button.dataset.act.split(':')[2];
-    monthOrigin = button.dataset.act;
-    selected = id;
-    activePeriodFilter = 'all';
-    void navigate('diary');
-    const target = $('#main [data-habit="' + habitId + '"] button');
-    target?.focus({preventScroll:true});
-    target?.scrollIntoView({block:'center'});
+    openMonthDay(button,id);
     return;
   }
   if (action === 'returnMonth') {
@@ -1907,6 +1976,14 @@ function handleAction(e) {
 }
 
 document.addEventListener('change', e => {
+  if (e.target.id === 'month-action') {
+    try { localStorage.setItem('monk.monthAction',e.target.value); }
+    catch {
+      e.target.value = localStorage.getItem('monk.monthAction') === 'diary' ? 'diary' : 'edit';
+      toast('Não foi possível salvar a escolha neste aparelho.');
+    }
+    return;
+  }
   if (e.target.name === 'notify') void MonkReminders.toggle(e.target);
   if (e.target.matches('.habit-choice input')) {
     const form = e.target.form;
@@ -2098,13 +2175,20 @@ async function submitForm(e) {
   }
   if (f.id === 'log-form') {
     const current = habits(data,editingDate).find(h => h.id === editingId);
-    if (!current || current.unit !== editingUnit) {
+    if (!current || current.type !== 'count' || current.unit !== editingUnit) {
       dialog.close();
       render();
       toast('A configuração mudou. Confira o hábito e ajuste o total novamente.');
       return;
     }
-    write('log/' + editingId + '/' + editingDate, Number(v.total));
+    const key = 'log/' + editingId + '/' + editingDate;
+    if (data[key] !== editingLog) {
+      dialog.close();
+      render();
+      toast('O registro mudou. Confira o dia antes de tentar novamente.');
+      return;
+    }
+    write(key, Number(v.total));
   }
   if (f.id === 'archive-form' || f.id === 'pause-form') {
     const previous = Retiro.definition(data,editingId,today);
@@ -2193,7 +2277,7 @@ function refresh() {
     if (selected === today) selected = next;
     if (historyDate === today) historyDate = next;
     today = next;
-    if (!dialog.open) render();
+    refreshAfterDialog();
   }
   void sync();
   void syncCloud();

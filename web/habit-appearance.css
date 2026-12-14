@@ -387,9 +387,11 @@
 @container (max-width:17.75rem) {
   :root[data-style] .stats-view .history-mode button {flex-basis:50%}
 }
-.stats-month .history-strip.month-grid {grid-auto-flow:row;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;contain-intrinsic-size:auto 220px}
-.stats-month .month-day {display:grid;place-items:center;min-width:0;min-height:44px;padding:0;color:var(--ink);font-size:.8rem}
-:root[data-style] .stats-view .month-day .history-cell {display:grid;place-items:center;width:min(100%,34px);height:auto;aspect-ratio:1;border-radius:50%;line-height:1}
+.stats-month .history-strip.month-grid {grid-auto-flow:row;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;contain-intrinsic-size:auto 240px}
+.stats-month .month-grid.month-rows-4 {contain-intrinsic-block-size:auto 192px}
+.stats-month .month-grid.month-rows-6 {contain-intrinsic-block-size:auto 288px}
+.stats-month .month-day {display:grid;place-items:center;min-width:0;min-height:48px;padding:0;color:var(--ink);font-size:min(.94rem,8.3cqw);scroll-margin-block:80px;font-variant-numeric:tabular-nums}
+:root[data-style] .stats-view .month-day .history-cell {display:grid;place-items:center;width:min(calc(100% - 6px),clamp(31px,1.52em,42px));height:auto;aspect-ratio:1;border-radius:50%;line-height:1}
 :root[data-style] .stats-view .month-day :is(.done,.weekly,.recorded) {color:var(--mark-ink)}
 :root[data-style] .stats-view .month-day :is(.partial,.weeklyPartial) {background:transparent;border:2px solid var(--mark);border-right-style:dotted}
 :root .stats-month .week-labels small {margin:0}
@@ -600,3 +602,36 @@
 }
 :root[data-style] .gl-views button[aria-expanded] {padding:8px;margin-block:-8px}
 :root[data-style] .st-views button[aria-expanded] {padding:7px;margin-block:-7px}
+
+/* The month grid follows its card, including the two-column Mac layout. */
+:root[data-style] .stats-view .history-period {
+  grid-template-columns:48px minmax(0,1fr) 48px;
+  min-width:0;gap:6px;margin-bottom:10px
+}
+:root[data-style] .stats-view .history-period .iconbtn {
+  min-width:48px;width:48px;min-height:48px;height:48px;padding:0
+}
+.stats-view .history-period strong {overflow-wrap:anywhere}
+.stats-view .month-action {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;
+  max-width:28rem;margin:0 auto 14px;color:var(--muted);font-size:.875rem;font-weight:500
+}
+:root[data-style] .month-action select {
+  flex:0 1 auto;width:auto;min-width:0;max-width:100%;min-height:48px;
+  padding-block:6px;margin:0;font-size:1rem;font-weight:600;color:var(--ink)
+}
+.stats-month {container-type:inline-size}
+.stats-month .week-labels {gap:0;font-size:min(.84rem,5.65cqw);font-weight:600}
+:root[data-style] .stats-month .month-day:disabled {opacity:1}
+:root[data-style] .stats-view .month-day :is(.future,.rest,.inactive) {
+  background:transparent;color:var(--muted);opacity:1
+}
+:root[data-style] .stats-view .month-day .future {border-color:var(--rule);border-style:dashed}
+:root[data-style] .stats-view .month-day .inactive {border-color:transparent}
+:root[data-style] .stats-view .month-day .rest {border-color:var(--muted);border-style:dotted}
+:root[data-style] .stats-view .month-day[aria-current="date"] .history-cell {
+  outline:2px solid var(--ink);outline-offset:1px;font-weight:750
+}
+:root[data-style] .stats-view .month-day:focus-visible {
+  outline:2px solid var(--ink);outline-offset:-2px;border-radius:9px
+}

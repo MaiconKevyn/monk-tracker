@@ -648,3 +648,51 @@ test('a refused status change leaves both dates unchanged and can be retried', (
   const stored = JSON.parse(storage.get('retiroData'));
   assert.ok(stored[key + today].value.archived && stored[key + tomorrow].value.archived);
 });
+
+test('month arrows skip unavailable dates and respect the configured start of the week', () => {
+  const {win} = openDiary({});
+  const days = Array.from({length:30}, (_,i) => ({
+    dataset:{act:'monthDay:2026-11-' + String(i+1).padStart(2,'0') + ':ler'},
+    disabled:[2,8,17].includes(i+1)
+  }));
+  const move = (day, key, start = 1) => win.monthKeyTarget(days,day-1,key,start);
+  assert.equal(move(1,'ArrowRight'),days[2]);
+  assert.equal(move(1,'ArrowDown'),days[14]);
+  assert.equal(move(15,'ArrowUp'),days[0]);
+  assert.equal(move(1,'ArrowLeft'),days[0]);
+  assert.equal(move(20,'Home'),days[15]);
+  assert.equal(move(20,'Home',0),days[14]);
+  assert.equal(move(20,'End'),days[21]);
+  assert.equal(move(20,'End',0),days[20]);
+  assert.equal(move(1,'End'),days[0]);
+  assert.equal(move(30,'End'),days[29]);
+  assert.equal(move(20,'Tab'),null);
+});
+
+test('month calendar includes leap day, one focus stop and a read-only future', () => {
+  const {win} = openDiary({});
+  vm.runInContext("today='2024-02-28'",win);
+  const dates = Array.from({length:29}, (_,i) => win.Retiro.offset('2024-02-01',i));
+  const row = {id:'ler',name:'Ler & estudar',days:[...Array(28).fill('done'),'future']};
+  const html = win.monthGrid(row,dates,'',3);
+  assert.equal((html.match(/tabindex="0"/g)||[]).length,1);
+  assert.match(html,/monthDay:2024-02-28:ler"[^>]*tabindex="0" aria-current="date"/);
+  assert.match(html,/monthDay:2024-02-29:ler"[^>]* disabled>/);
+  assert.match(html,/aria-label="Ler &amp; estudar/);
+  assert.match(html,/month-rows-5/);
+  assert.match(win.monthGrid({...row,days:row.days.slice(0,28)},dates.slice(0,28),'',0),/month-rows-4/);
+  row.days.fill('inactive');
+  assert.doesNotMatch(win.monthGrid(row,dates,'',3),/tabindex=/);
+});
+
+test('six-week months keep the last day reachable and the diary choice local', () => {
+  const {win,storage} = openDiary({'habit/ler/2026-01-01':{n:1,device:'a',value:{name:'Ler',icon:'book',type:'check',unit:'vez',goal:1}}});
+  const month = () => vm.runInContext("today='2026-12-14'; historyDate='2026-11-01'; historyMode='month'; historyScreen()",win);
+  const html = month();
+  assert.match(html,/month-rows-6/);
+  assert.match(html,/(?:<span><\/span>){6}<button[^>]+monthDay:2026-11-01:ler/);
+  assert.match(html,/monthDay:2026-11-30:ler"[^>]*tabindex="0"/);
+  assert.doesNotMatch(html,/value="diary" selected/);
+  storage.set('monk.monthAction','diary');
+  assert.match(month(),/value="diary" selected/);
+});

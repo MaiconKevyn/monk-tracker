@@ -115,39 +115,97 @@ function heatSvg(row, index, dates) {
   return `<svg class="heat-svg" viewBox="0 0 288 126" role="img" aria-label="${summary}"${defer ? ' data-map-index="' + index + '"' : ''}>${defer ? '' : heatCells(row, dates)}</svg>`;
 }
 
+const monthUnavailable = state => state === 'rest' || state === 'inactive' || state === 'future';
+
+function monthActionControl() {
+  const diary = localStorage.getItem('monk.monthAction') === 'diary';
+  return '<label class="month-action">Ao tocar no dia<select id="month-action">' +
+    '<option value="edit">Corrigir aqui</option><option value="diary"' +
+    (diary ? ' selected' : '') + '>Abrir Diário</option></select></label>';
+}
+
+function monthDayLabel(date, state) {
+  return shortDate(date) + ' · ' + historyLabels[state];
+}
+
+function monthGrid(row, dates, labels, pad) {
+  const name = esc(row.name);
+  let last = row.days.length - 1;
+  while (last >= 0 && monthUnavailable(row.days[last])) last--;
+  const cells = row.days.map((state, i) => {
+    const date = dates[i];
+    const label = monthDayLabel(date,state);
+    const attrs = monthUnavailable(state) ? ' disabled' : i === last ? ' tabindex="0"' : ' tabindex="-1"';
+    return `<button type="button" class="month-day" data-act="monthDay:${date}:${row.id}" aria-label="${name} · ${label}" title="${label}"${attrs}${date === today ? ' aria-current="date"' : ''}><span class="history-cell ${state}">${i + 1}</span></button>`;
+  }).join('');
+  return `<div class="week-labels" aria-hidden="true">${labels}</div><div class="history-strip month-grid month-rows-${Math.ceil((pad + dates.length) / 7)}" role="group" aria-label="${name} · Use as setas para mudar de dia">${'<span></span>'.repeat(pad)}${cells}</div>`;
+}
+
+// Arrow keys stay within one habit. A missing date must never become editable.
+function monthKeyTarget(buttons, index, key, start) {
+  const moves = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-7, ArrowDown:7};
+  if (Object.hasOwn(moves,key)) {
+    const step = moves[key];
+    for (let i = index + step; i >= 0 && i < buttons.length; i += step) {
+      if (!buttons[i].disabled) return buttons[i];
+    }
+    return buttons[index];
+  }
+  if (key !== 'Home' && key !== 'End') return null;
+  const date = buttons[index].dataset.act.split(':')[1];
+  const first = index - (new Date(date + 'T12:00:00').getDay() - start + 7) % 7;
+  const week = buttons.slice(Math.max(0,first), first + 7);
+  return (key === 'Home' ? week : week.reverse()).find(b => !b.disabled);
+}
+
+function historyLegend(states) {
+  return Object.entries(historyLabels).filter(([state]) => states.has(state)).map(([state, label]) =>
+    `<span><i class="history-cell ${state}" aria-hidden="true"></i>${label}</span>`).join('');
+}
+
+// The overall screen also needs its lifetime aggregates. Fall back to render there.
+function refreshMonthCell(id, date) {
+  if (tab !== 'history' || historyMode !== 'month' || date.slice(0,7) !== historyDate.slice(0,7)) return false;
+  const button = actionElement('monthDay:' + date + ':' + id);
+  const summary = button?.closest('.stats-month')?.querySelector('.history-card-head small');
+  const legend = $('#main .history-legend');
+  if (!summary || !legend) return false;
+  const period = Retiro.historyPeriod(historyDate,'month');
+  const {rows} = Retiro.habitHistory(data, period, today);
+  const row = rows.find(r => r.id === id);
+  const state = row?.days[Number(date.slice(-2)) - 1];
+  if (!state || monthUnavailable(state)) return false;
+  const label = monthDayLabel(date,state);
+  button.setAttribute('aria-label',row.name + ' · ' + label);
+  button.title = label;
+  button.firstElementChild.className = 'history-cell ' + state;
+  summary.textContent = historyRowSummary(row);
+  const states = new Set();
+  for (const item of rows) for (const day of item.days) states.add(day);
+  legend.innerHTML = historyLegend(states);
+  return true;
+}
+
 function historyCards(period, layout) {
   const {dates, rows} = Retiro.habitHistory(data, period, today);
   if (!rows.length) return '<p class="empty">Nenhum hábito ativo neste período.</p>';
   const states = new Set();
   const labels = orderedWeekdays().map(d => '<span>' + d + '</span>').join('');
-  const dateLabels = layout === 'heat' ? null : dates.map(shortDate);
+  const pad = (new Date(period.start + 'T12:00:00').getDay() - weekStartDay() + 7) % 7;
   const cards = rows.map((row,index) => {
+    for (const state of row.days) states.add(state);
     let chart;
     if (layout === 'heat') {
-      for (const state of row.days) states.add(state);
       chart = `<div class="stats-map"><div class="map-labels" aria-hidden="true">${labels}</div>${heatSvg(row, index, dates)}</div>`;
     } else {
-      const cells = row.days.map((state, i) => {
-        states.add(state);
-        const label = dateLabels[i] + ' · ' + historyLabels[state];
-        if (layout === 'month') {
-          const disabled = ['rest','inactive','future'].includes(state);
-          return `<button type="button" class="month-day" data-act="monthDay:${dates[i]}:${row.id}" aria-label="${esc(row.name)} · ${label}" title="${label}" ${disabled ? 'disabled' : ''}><span class="history-cell ${state}">${Number(dates[i].slice(-2))}</span></button>`;
-        }
-        return `<span class="history-cell ${state}" role="img" aria-label="${label}" title="${label}">${layout === 'week' && state === 'done' ? icon('check') : ''}</span>`;
-      }).join('');
-      if (layout === 'month') {
-        const pad = (new Date(period.start + 'T12:00:00').getDay() - weekStartDay() + 7) % 7;
-        chart = '<div class="week-labels">' + labels + '</div><div class="history-strip month-grid">' + '<span></span>'.repeat(pad) + cells + '</div>';
-      } else chart = (layout === 'week' ? `<div class="week-labels" aria-hidden="true">${labels}</div>` : '') + `<div class="history-strip">${cells}</div>`;
+      chart = monthGrid(row, dates, labels, pad);
     }
     const cat = symbol(row);
     return `<article data-habit="${row.id}" class="history-card stats-card stats-${layout}" ${appearanceAttributes(row, cat)}><div class="history-card-head"><span class="stats-symbol" data-reorder-handle title="Arraste para reordenar ou segure e arraste à direita para editar">${habitGlyph(row)}</span><h2>${esc(row.name)}</h2>
       <small>${historyRowSummary(row)}</small></div>${chart}</article>`;
   }).join('');
-  const legend = Object.entries(historyLabels).filter(([state]) => states.has(state)).map(([state, label]) =>
-    `<span><i class="history-cell ${state}" aria-hidden="true"></i>${label}</span>`).join('');
-  return `<div class="history-cards">${cards}</div><div class="history-legend">${legend}</div>`;
+  const control = layout === 'month' ? monthActionControl() : '';
+  return `${control}<div class="history-cards">${cards}</div><div class="history-legend">${historyLegend(states)}</div>`;
 }
 
 function recentWeeks() {
