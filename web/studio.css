@@ -1157,15 +1157,6 @@
 .st-bar-fill {fill: url(#st-bar-grad); opacity: .88}
 .st-bar-col.is-full .st-bar-fill {fill: url(#st-bar-full); opacity: 1}
 .st-bar-col.is-today .st-bar-fill {opacity: 1}
-.st-bar-label {
-  font: 620 12px/1 var(--display);
-  fill: var(--muted);
-}
-.st-bar-col.is-today .st-bar-label {
-  fill: var(--ink);
-  font-weight: 760;
-}
-
 :root[data-style="studio"] .st-compare-btn {
   display: flex;
   align-items: center;
@@ -1216,7 +1207,7 @@
 :root[data-style="studio"][data-theme="dark"] .st-week .mw-check.is-done {color: #0e1118}
 .st-week .mw-percent {color: color-mix(in srgb, var(--st-tone) 60%, var(--ink))}
 .st-week .mw-detail {border-top-color: var(--st-clay-edge)}
-.st-week .mw-detail svg {fill: var(--st-tone)}
+
 .st-week .ow-table :is(th, td) {border-bottom-color: var(--st-clay-edge)}
 
 /* Overall stats: 4 Studio Pastel & Iridescent Clay KPI Cards */

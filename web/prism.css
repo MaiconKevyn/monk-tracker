@@ -80,7 +80,7 @@
 :root[data-style="prism"] .mw.pr-week {--mw-bg:transparent;--mw-card:var(--surface);--mw-line:var(--rule);--mw-ink:var(--ink);--mw-dim:var(--muted);--mw-mark:var(--accent);--mw-tick:var(--paper);--mw-track:var(--soft)}
 :root[data-style="prism"] .pr-week .mw-tabs [aria-pressed="true"] {background:var(--selected);color:var(--selectedInk);box-shadow:none}
 .pr-week .mw-arc {stroke:var(--accent)}.pr-week .mw-check {border-radius:50%}
-.pr-week .mw-icon {color:var(--pr-color)}.pr-week .mw-check.is-done {background:var(--pr-color);border-color:var(--pr-color);color:var(--paper)}.pr-week .mw-detail svg {fill:var(--pr-color)}
+.pr-week .mw-icon {color:var(--pr-color)}.pr-week .mw-check.is-done {background:var(--pr-color);border-color:var(--pr-color);color:var(--paper)}
 .pr-summary {display:flex;align-items:center;gap:14px;padding:13px}.pr-summary small {display:block}
 @media(max-width:380px) {.pr-main {gap:7px;padding-inline:9px}.pr-step {right:49px}.pr-copy strong {font-size:.9rem}}
 

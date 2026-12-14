@@ -999,15 +999,6 @@
 .gl-bar-fill {fill: var(--accent); opacity: .78}
 .gl-bar-col.is-full .gl-bar-fill {fill: var(--gold); opacity: .94}
 .gl-bar-col.is-today .gl-bar-fill {fill: var(--accent); opacity: 1}
-.gl-bar-label {
-  font: 600 12px/1 var(--display);
-  fill: var(--muted);
-}
-.gl-bar-col.is-today .gl-bar-label {
-  fill: var(--ink);
-  font-weight: 750;
-}
-
 :root[data-style="glass"] .gl-compare-btn {
   display: flex;
   align-items: center;
@@ -1057,7 +1048,7 @@
 :root[data-style="glass"][data-theme="dark"] .gl-week .mw-check.is-done {color: #071320}
 .gl-week .mw-percent {color: color-mix(in srgb, var(--gl-tone) 60%, var(--ink))}
 .gl-week .mw-detail {border-top-color: var(--gl-border-subtle)}
-.gl-week .mw-detail svg {fill: var(--gl-tone)}
+
 .gl-week .ow-table :is(th, td) {border-bottom-color: var(--gl-border-subtle)}
 
 /* Overall stats: 4 Tinted Liquid Glass KPI Cards (Inspired by Image 3) */

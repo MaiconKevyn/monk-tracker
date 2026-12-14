@@ -50,5 +50,5 @@ function prismWeek(period, switcher, expanded, comparing) {
   return `<section class="mw pr-week">${weekHeader(period,switcher)}
     <div class="pr-summary">${weekRing(report)}<div><b>${report.done} de ${report.eligible} metas diárias</b><small>${perfect} ${perfect === 1 ? 'dia completo' : 'dias completos'}</small></div></div>
     ${comparisonControl(report,previous,comparing,'pr')}
-    ${weekRows(report,expanded,'Hábitos da semana',true)}</section>`;
+    ${weekRows(report,expanded,'Hábitos da semana')}</section>`;
 }

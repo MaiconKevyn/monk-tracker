@@ -1152,7 +1152,8 @@ function toggleWeekHabitRow(previousId, nextId) {
   nextBtn.setAttribute('aria-expanded', 'true');
   nextBtn.setAttribute('aria-controls', 'week-detail-' + nextId);
   rowEl.querySelector('.mw-detail')?.remove();
-  rowEl.insertAdjacentHTML('beforeend', weekHabitDetail(row, report.dates.map(shortDate)));
+  rowEl.insertAdjacentHTML('beforeend', weekHabitDetail(row, report.dates));
+  nextBtn.scrollIntoView?.({block:'nearest'});
   return true;
 }
 
@@ -1619,6 +1620,22 @@ function handleAction(e) {
   const button = e.target.closest('[data-act]');
   if (!button) return;
   const [action, id] = button.dataset.act.split(':');
+  if (action === 'weekEntry') {
+    const date = button.dataset.act.split(':')[2];
+    const period = Retiro.historyPeriod(historyDate,'week',weekStartDay());
+    if (tab !== 'history' || historyMode !== 'week' || expandedWeekHabit !== id ||
+        !Retiro.validDay(date) || date > today || date < period.start || date > period.end) return;
+    const habit = habits(data,date).find(h => h.id === id);
+    if (!habit) return;
+    if (habit.type === 'count') {
+      openTotal(habit,date);
+      modalOrigin = button.dataset.act;
+    } else {
+      registerHabit(habit,date,Retiro.entryMode(habit));
+      actionElement(button.dataset.act)?.focus({preventScroll:true});
+    }
+    return;
+  }
   if (action === 'todayEntry') {
     // Never use the last date selected in the diary for a Today action.
     if (day() !== today) { refresh(); return; }
@@ -1696,6 +1713,10 @@ function handleAction(e) {
     monthOrigin = null;
     void navigate('history');
     actionElement(origin)?.focus();
+    return;
+  }
+  if (action === 'weekDensity') {
+    setWeekDensity(button);
     return;
   }
   if (action === 'compareWeeks') {

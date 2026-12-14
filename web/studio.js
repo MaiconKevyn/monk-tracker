@@ -90,32 +90,7 @@ function studioDiary(list) {
   </section>`;
 }
 
-function studioDailyBars(report) {
-  const days = dailyProgress(report);
-  const barW = 30;
-  const gap = 38;
-  const startX = 24;
-  const maxH = 74;
-  const baseY = 82;
-  const totalW = startX * 2 + days.length * barW + (days.length - 1) * gap;
-
-  const rects = days.map((item, i) => {
-    const x = startX + i * (barW + gap);
-    const fillH = barHeight(item.ratio,maxH);
-    const y = baseY - fillH;
-    const full = item.eligible > 0 && item.ratio === 1;
-    return `<g class="st-bar-col${item.eligible ? '' : ' no-data'}${item.isToday ? ' is-today' : ''}${full ? ' is-full' : ''}">
-      <title>${esc(item.label)}</title>
-      <rect class="st-bar-track" x="${x}" y="${baseY - maxH}" width="${barW}" height="${maxH}" rx="12"/>
-      ${fillH > 0 ? `<rect class="st-bar-fill" x="${x}" y="${y}" width="${barW}" height="${fillH}" rx="12"/>` : ''}
-      <text class="st-bar-label" x="${x + barW / 2}" y="${baseY + 18}" text-anchor="middle">${item.dayName}</text>
-    </g>`;
-  }).join('');
-
-  return `<div class="st-bars-wrap">
-    <div class="st-bars-head"><span>Visão diária</span><small>Conclusão por dia</small></div>
-    <svg class="st-bars-svg" viewBox="0 0 ${totalW} ${baseY + 26}" role="img" aria-label="Gráfico de conclusão diária da semana">
-      <defs>
+const studioBarGradients = `<defs>
         <linearGradient id="st-bar-grad" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="#3fa6f7"/>
           <stop offset="55%" stop-color="#4e7af6"/>
@@ -125,11 +100,7 @@ function studioDailyBars(report) {
           <stop offset="0%" stop-color="#2f7cf6"/>
           <stop offset="100%" stop-color="#a27cf9"/>
         </linearGradient>
-      </defs>
-      ${rects}
-    </svg>
-  </div>`;
-}
+      </defs>`;
 
 function studioWeek(period, switcher, expanded, comparing) {
   const startDay = typeof weekStartDay === 'function' ? weekStartDay() : 1;
@@ -148,14 +119,14 @@ function studioWeek(period, switcher, expanded, comparing) {
         <div class="st-week-ring-badge">${weekRing(report)}</div>
         <div class="st-week-copy">
           <h2>Resumo da semana</h2>
-          <p><strong>${report.done} de ${report.eligible}</strong> metas concluídas</p>
+          <p><strong>${report.done} de ${report.eligible}</strong> metas diárias concluídas</p>
           <small>${perfect} ${perfect === 1 ? 'dia completo' : 'dias completos'}${previous.eligible ? ` · Anterior: ${previous.percent}%` : ''}</small>
         </div>
         ${deltaPill}
       </div>
-      ${report.rows.length ? studioDailyBars(report) : ''}
+      ${report.rows.length ? weekDailyBars(report,'st',studioBarGradients) : ''}
       ${comparisonControl(report,previous,comparing,'st')}
     </div>
-    ${weekRows(report, expanded, 'Hábitos da semana', true)}
+    ${weekRows(report, expanded, 'Hábitos da semana')}
   </section>`;
 }

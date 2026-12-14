@@ -430,3 +430,66 @@ test('retrying an Android snapshot restores focus only when the focused action d
   assert.equal(button.hidden,true);
   assert.deepEqual(focus,['sync']);
 });
+
+function openWeek(habit, start = 1) {
+  const M = require('../web/model.js');
+  const map = M.change(M.change({},'demo','space',{weekStart:start}),'demo','habit/h/2026-12-01',habit);
+  const view = openDiary(map);
+  view.win.CSS = {escape: text => text};
+  vm.runInContext(`selected='2026-12-10';today=historyDate='2026-12-12';tab='history';historyMode='week';
+    expandedWeekHabit='h';comparingWeeks=true;render()`, view.win);
+  return view;
+}
+
+test('weekly entries act on their own day and never change future, rest or off-screen days', () => {
+  const {win,tap,storage,main} = openWeek({name:'Treino',type:'check',unit:'vez',goal:1,weekdays:[1,5,0]});
+  const initial = storage.get('retiroData');
+  assert.match(main.innerHTML,/weekEntry:h:2026-12-11/);
+  assert.doesNotMatch(main.innerHTML,/weekEntry:h:2026-12-(10|13)/);
+  for (const d of ['2026-12-10','2026-12-13','2026-12-04','invalid']) tap('weekEntry:h:'+d);
+  assert.equal(storage.get('retiroData'),initial);
+  tap('weekEntry:h:2026-12-11');
+  const saved = () => JSON.parse(storage.get('retiroData'));
+  assert.equal(saved()['log/h/2026-12-11'].value,1);
+  assert.equal(Object.keys(saved()).filter(k=>k.startsWith('log/')).length,1);
+  assert.equal(vm.runInContext('selected',win),'2026-12-10');
+  assert.match(main.innerHTML,/Desmarcar/);
+  assert.match(main.innerHTML,/id="orbit-comparison"/);
+  tap('weekEntry:h:2026-12-11');
+  assert.equal(saved()['log/h/2026-12-11'].value,0);
+  vm.runInContext("expandedWeekHabit=null",win);
+  tap('weekEntry:h:2026-12-11');
+  assert.equal(saved()['log/h/2026-12-11'].value,0);
+});
+
+test('weekly comparison honors Sunday, past periods and matching cutoffs across the new year', () => {
+  const {win,main} = openWeek({name:'Treino',type:'check',unit:'vez',goal:1},0);
+  vm.runInContext("today=historyDate='2027-01-02';render()",win);
+  assert.match(main.innerHTML,/Dom<b>27<\/b>/);
+  assert.match(main.innerHTML,/27 dez – 2 jan/);
+  assert.match(main.innerHTML,/20 – 26 dez/);
+  vm.runInContext("today=historyDate='2026-12-29';render()",win);
+  assert.match(main.innerHTML,/27 – 29 dez/);
+  assert.match(main.innerHTML,/20 – 22 dez/);
+  vm.runInContext("historyDate='2026-12-15';render()",win);
+  assert.match(main.innerHTML,/13 – 19 dez/);
+  assert.doesNotMatch(main.innerHTML,/>Esta semana</);
+});
+
+test('weekly and occurrence entries stay outside the daily goal denominator after a correction', () => {
+  for(const extra of [{trackingOnly:true},{weeklyGoal:3}]) {
+    const {tap,main,win} = openWeek({name:'Treino',type:'check',unit:'vez',goal:1,...extra});
+    tap('weekEntry:h:2026-12-11');
+    assert.equal(vm.runInContext("Retiro.weekReport(data,Retiro.historyPeriod(today,'week'),today).eligible",win),0);
+    assert.match(main.innerHTML,extra.weeklyGoal?/1\/3 dias/:/1 dia com registro/);
+    assert.match(main.innerHTML,/Desmarcar/);
+  }
+});
+
+test('quantity details use the original unit and never sum incompatible units', () => {
+  const {win,main} = openWeek({name:'Água',type:'count',unit:'L',goal:3});
+  vm.runInContext(`data=change(data,'demo','habit/h/2026-12-10',{name:'Água',type:'count',unit:'ml',goal:3000});render()`,win);
+  assert.match(main.innerHTML,/0 \/ 3 L/);
+  assert.match(main.innerHTML,/0 \/ 3.000 ml/);
+  assert.doesNotMatch(main.innerHTML,/Total da semana/);
+});
