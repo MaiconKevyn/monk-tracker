@@ -15,8 +15,19 @@ final class DiarySnapshot {
         return new AtomicFile(new File(context.getNoBackupFilesDir(), "diary.json"));
     }
 
+    private static AtomicFile changes(Context context) {
+        return new AtomicFile(new File(context.getNoBackupFilesDir(), "diary-changes.json"));
+    }
+
     static synchronized String read(Context context) {
-        AtomicFile snapshot = file(context);
+        return read(file(context));
+    }
+
+    static synchronized String readChanges(Context context) {
+        return read(changes(context));
+    }
+
+    private static String read(AtomicFile snapshot) {
         if (!snapshot.getBaseFile().exists()) return "{}";
         try {
             return new String(snapshot.readFully(), StandardCharsets.UTF_8);
@@ -26,7 +37,18 @@ final class DiarySnapshot {
     }
 
     static synchronized boolean save(Context context, String json) {
-        AtomicFile snapshot = file(context);
+        if (!write(file(context), json)) return false;
+        // If interrupted here, the app replays the previous edits by logical clock.
+        AtomicFile journal = changes(context);
+        if (journal.getBaseFile().exists()) journal.delete();
+        return !journal.getBaseFile().exists();
+    }
+
+    static synchronized boolean saveChanges(Context context, String json) {
+        return file(context).getBaseFile().exists() && write(changes(context), json);
+    }
+
+    private static boolean write(AtomicFile snapshot, String json) {
         FileOutputStream output = null;
         try {
             output = snapshot.startWrite();
@@ -40,8 +62,13 @@ final class DiarySnapshot {
     }
 
     static synchronized boolean isolate(Context context) {
-        File original = file(context).getBaseFile();
-        return !original.exists() || original.renameTo(new File(context.getNoBackupFilesDir(),
-                "diary-invalid-" + System.currentTimeMillis() + ".json"));
+        long time = System.currentTimeMillis();
+        return preserve(file(context), time) && preserve(changes(context), time);
+    }
+
+    private static boolean preserve(AtomicFile snapshot, long time) {
+        File original = snapshot.getBaseFile();
+        File copy = new File(original.getParentFile(), original.getName() + ".invalid-" + time);
+        return !original.exists() || (!copy.exists() && original.renameTo(copy));
     }
 }

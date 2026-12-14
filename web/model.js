@@ -116,7 +116,7 @@
     buildIndex(result);
     return result;
   }
-  function change(map, device, key, value) {
+  function change(map, device, key, value, edits) {
     if (!indexes.has(map)) map = merge(map);
     const [kind,id,date] = key.split('/');
     if (kind === 'voice' && value && !value.cancelled && !value.floor && !map[key]) {
@@ -132,7 +132,7 @@
       if (value.amount > 0 && (group?.some(([,v]) => v.amount < 0) || base?.seen)) {
         const h = definition(map,value.id,date);
         if (h && dailyTotal(map,value.id,date,h,indexOf(map).voices.get(date),true) < 0) {
-          map = change(map,device,logKey,{total:0,unit:h.unit,seen:contributions(map,value.id,date,h.unit)});
+          map = change(map,device,logKey,{total:0,unit:h.unit,seen:contributions(map,value.id,date,h.unit)},edits);
         }
       }
     }
@@ -140,7 +140,7 @@
     // copy instead of treating an archived or weekly habit as an active daily one.
     if (!map.schema && ((kind === 'habit' && (value?.pausedUntil || value?.archived || value?.weeklyGoal || value?.convertVolume)) ||
         (kind === 'voice' && (value?.amount < 0 || value?.afterFloor)))) {
-      map = change(map,device,'schema',2);
+      map = change(map,device,'schema',2,edits);
     }
     const index = indexes.get(map);
     // Untagged corrections in a 0.33 diary use the definition in force
@@ -151,7 +151,7 @@
       if (base !== undefined && !base.unit) {
         const old = definition(map,id,date);
         if (old && old.unit !== value.unit && volumeScale(old.unit)) {
-          map = change(map,device,logKey,{total:base.total ?? base,seen:base.seen || {},unit:old.unit});
+          map = change(map,device,logKey,{total:base.total ?? base,seen:base.seen || {},unit:old.unit},edits);
         }
       }
     }
@@ -171,6 +171,8 @@
       next.voices.set(date,group);
     }
     for (const [end,stats] of index.past) if (!date || date > end) next.past.set(end,stats);
+    // Schema upgrades and counter corrections can add registers recursively.
+    if (edits) edits[key] = record;
     indexes.set(result,next);
     return result;
   }

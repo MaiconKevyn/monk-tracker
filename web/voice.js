@@ -225,14 +225,15 @@ function applyVoiceDecision(s, decision) {
   const previous = habits(data, s.date);
   const items = MonkVoice.prepare(decision, s.list, previous);
   let next = data;
+  const edits = {};
   s.keys = [];
   items.forEach(({event}, index) => {
     if (!event) return;
     const key = 'voice/' + s.id + '-' + index + '/' + s.date;
-    if (!next[key]) next = change(next, device, key, {...event, cancelled: false});
+    if (!next[key]) next = change(next, device, key, {...event, cancelled: false}, edits);
     s.keys.push(key);
   });
-  if (next !== data) { store(next); queueCloud(); render(); scheduleLocalSync(); }
+  if (next !== data) { store(next, undefined, edits); queueCloud(); render(); scheduleLocalSync(); }
   s.applied = true;
   s.transcript = decision.transcript || '';
   const updated = habits(next, s.date);
@@ -562,11 +563,12 @@ if (voiceQuickForm) {
 undoButton.onclick = () => {
   stopReply();
   let next = data;
+  const edits = {};
   for (const key of voiceSession?.keys || []) {
-    if (next[key]) next = change(next, device, key, {...next[key].value, cancelled: true});
+    if (next[key]) next = change(next, device, key, {...next[key].value, cancelled: true}, edits);
   }
   try {
-    if (next !== data) { store(next); queueCloud(); render(); scheduleLocalSync(); }
+    if (next !== data) { store(next, undefined, edits); queueCloud(); render(); scheduleLocalSync(); }
   } catch (error) {
     if (!(error instanceof DiarySaveError)) throw error;
     voiceScreen('Não foi possível desfazer. Confira o espaço livre e tente novamente.', 'Gravar outra', true);

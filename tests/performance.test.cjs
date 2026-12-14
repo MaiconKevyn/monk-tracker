@@ -141,6 +141,7 @@ test('Priority 2 SVG 12-week heatmap, formatter cache, and Statistics parity wor
     vm.runInContext(read('web/glass.js'), win);
     vm.runInContext(read('web/studio.js'), win);
     vm.runInContext(read('web/statistics.js'), win);
+    vm.runInContext(read('web/diary-storage.js'), win);
     vm.runInContext(read('web/app.js'), win);
     vm.runInContext(`today = '${today}'; selected = '${today}'; historyDate = '${today}';`, win);
 
@@ -253,6 +254,7 @@ test('Priority 2 surgical weekHabit toggle updates only the expanded row cleanly
   vm.runInContext(read('web/glass.js'), win);
   vm.runInContext(read('web/studio.js'), win);
   vm.runInContext(read('web/statistics.js'), win);
+  vm.runInContext(read('web/diary-storage.js'), win);
   vm.runInContext(read('web/app.js'), win);
   vm.runInContext(`today = '${today}'; selected = '${today}'; historyDate = '${today}';`, win);
 

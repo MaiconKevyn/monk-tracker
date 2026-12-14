@@ -121,6 +121,7 @@ function openDiary(data, AndroidRetiro) {
   vm.runInContext(read('web/glass.js'), win);
   vm.runInContext(read('web/studio.js'), win);
   vm.runInContext(read('web/statistics.js'), win);
+  vm.runInContext(read('web/diary-storage.js'), win);
   vm.runInContext(read('web/app.js'), win);
   function tap(act) {
     const target = {dataset: {act}, closest: s => s === '[data-act]' ? target : null};

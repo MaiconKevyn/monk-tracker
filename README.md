@@ -62,6 +62,14 @@ On a Galaxy, open **Settings → About phone → Software information** and tap 
 
 The installer uses `android/app/build/outputs/apk/debug/app-debug.apk`. Open the app and add the water habit before placing the water widget on your home screen.
 
+## Local diary storage
+
+Small diaries are stored as a single register map. Once the serialized base reaches 128 Ki UTF-16 code units, check-ins, counter updates and voice edits can write a cumulative journal of up to 16 Ki code units. Each entry is a complete versioned register. Repeated edits of one register replace its previous journal entry. A full save, including an import, writes the consolidated base before removing the journal. Both can be replayed safely with the usual logical-clock merge.
+
+The WebView and Electron renderer use `retiroData` and `monk.diaryChanges` together. On Android, private atomic files `diary.json` and `diary-changes.json` mirror those records. A failed native write leaves a retry action and the next write attempts a full mirror. Recovery checks all available parts before syncing. File writes and Web Storage do not share a transaction.
+
+**Exportar cópia** and sync use the complete merged diary. Keep a separate export before changing versions. Older builds do not read the journal, so copying only the base or downgrading in place can omit recent edits.
+
 ## Cloud sync and backups
 
 In **Ajustes → Sincronização e backup**, enter the private recovery code for your provisioned diary on each device. A linked device syncs changes directly with Supabase while Monk is open. It retries after a connection failure and checks again when reopened. Widget taps collected while Monk is closed enter the diary when the app next opens. Concurrent updates are merged with the same per-record logical clocks as Wi-Fi sync.

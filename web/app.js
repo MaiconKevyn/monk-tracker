@@ -42,30 +42,14 @@ const nav = [
 
 const newId = () => crypto.randomUUID();
 const device = localStorage.retiroDevice || (localStorage.retiroDevice = newId());
-function saveSnapshot(serialized) {
-  if (!window.AndroidRetiro?.saveDiarySnapshot) return;
-  let saved = false;
-  try { saved = AndroidRetiro.saveDiarySnapshot(serialized); }
-  catch { /* The WebView copy remains available. */ }
+const diaryStorage = createDiaryStorage(localStorage, window.AndroidRetiro, merge, saved => {
   $('#snapshot-notice').hidden = saved;
-}
+});
 
 function readDiary() {
-  const raw = localStorage.retiroData ?? '{}';
-  const snapshot = window.AndroidRetiro?.readDiarySnapshot ? AndroidRetiro.readDiarySnapshot() : '{}';
-  let backup;
-  if (snapshot !== '{}' && snapshot !== raw) {
-    try { backup = merge(JSON.parse(snapshot)); }
-    catch { recoveryState = {raw,snapshot:true}; }
-  }
-  let saved, local;
-  try {
-    saved = JSON.parse(raw);
-    local = backup ? merge(saved,backup) : merge(saved);
-  } catch {
-    recoveryState = {raw,snapshot:!!recoveryState?.snapshot || (snapshot === raw && snapshot !== '{}')};
-    return backup || merge({});
-  }
+  const source = diaryStorage.read();
+  const local = source.diary;
+  recoveryState = source.recovery;
   if (recoveryState) return local;
   const recovery = window.AndroidRetiro?.widgetRecovery?.() ?? '{}';
   let diary;
@@ -75,14 +59,16 @@ function readDiary() {
     if (!Array.isArray(pending)) throw Error();
     if (pending.length) Retiro.applyWidgetTaps(diary,device,pending);
   } catch {
-    recoveryState = {raw,widget:true};
+    recoveryState = {raw:source.original(),widget:true};
     return local;
   }
-  if (Object.hasOwn(saved,'focus') || recovery !== '{}' || (window.AndroidRetiro?.saveDiarySnapshot && snapshot !== raw)) {
-    const serialized = JSON.stringify(diary);
-    if (serialized !== raw) localStorage.setItem('retiroData',serialized);
-    else if (recovery !== '{}') AndroidRetiro.confirmWidgetRecovery(recovery);
-    if (serialized !== snapshot) saveSnapshot(serialized);
+  if (source.consolidate || recovery !== '{}') {
+    try {
+      if (recovery !== '{}' && JSON.stringify(diary) === source.raw) AndroidRetiro.confirmWidgetRecovery(recovery);
+      diaryStorage.persist(diary);
+    } catch {
+      recoveryState = {raw:source.original()};
+    }
   }
   return diary;
 }
@@ -332,18 +318,16 @@ function handleDiaryError(error) {
   alert.scrollIntoView({block:'nearest'});
 }
 
-function store(next, reminder) {
+function store(next, reminder, edits) {
   if (recoveryState) throw Error('Restaure seu diário antes de registrar.');
 
-  const serialized = JSON.stringify(next);
   try {
-    const commit = () => localStorage.setItem('retiroData', serialized);
+    const commit = () => diaryStorage.persist(next, edits);
     if (reminder) MonkReminders.save(reminder.form, reminder.id, commit);
     else commit();
   }
   catch (cause) { throw new DiarySaveError('Falha ao salvar o diário', {cause}); }
   data = next;
-  saveSnapshot(serialized);
   updateWidgets();
 }
 
@@ -479,10 +463,8 @@ function importWidgetTaps(refreshSnapshot) {
   if (!taps.length && !refreshSnapshot && !widgetRefreshPending) return;
   const next = Retiro.applyWidgetTaps(data, device, taps);
   if (next !== data) {
-    const serialized = JSON.stringify(next);
-    localStorage.setItem('retiroData',serialized);
+    diaryStorage.persist(next);
     data = next;
-    saveSnapshot(serialized);
     queueCloud();
     render();
   }
@@ -508,7 +490,9 @@ function write(key, value, reminderForm) {
     storedValue = Object.keys(seen).length || habit.type === 'count'
       ? {total:value,seen,unit:habit.unit} : value;
   }
-  store(change(data, device, key, storedValue), reminderForm && {form:reminderForm,id});
+  const edits = kind === 'log' || kind === 'voice' ? {} : undefined;
+  const next = change(data, device, key, storedValue, edits);
+  store(next, reminderForm && {form:reminderForm,id}, edits);
   if (kind === 'log') editingSeen = undefined;
   queueCloud();
   if (!habit || !(refreshDiaryCard(habitId,date) || refreshTodayRow(habitId,date))) render();
@@ -1629,7 +1613,7 @@ function handleAction(e) {
   const current = ['log', 'toggle', 'dose', 'prismLess', 'prismMore'].includes(action) ? habits(data, selected).find(h => h.id === id) : null;
 
   if (action === 'retrySnapshot') {
-    saveSnapshot(JSON.stringify(data));
+    diaryStorage.retry(data);
     toast($('#snapshot-notice').hidden ? 'Cópia local atualizada.' : 'Confira o espaço livre e tente novamente.');
     return;
   }
@@ -1900,9 +1884,7 @@ async function submitForm(e) {
         if (recoveryState.widget && !AndroidRetiro.isolateWidgetData()) throw Error('Falha ao preservar a fila.');
         if (isMac) restored=merge(await MacRetiro.restoreDiary(restored));
         if (recoveryState.snapshot && !AndroidRetiro.isolateDiarySnapshot()) throw Error('Falha ao preservar a cópia.');
-        const serialized = JSON.stringify(restored);
-        localStorage.setItem('retiroData',serialized);
-        saveSnapshot(serialized);
+        diaryStorage.persist(restored);
         data=restored;
         recoveryState=null;
         importWidgetTaps(true);

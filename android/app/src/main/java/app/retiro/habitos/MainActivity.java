@@ -75,6 +75,7 @@ public class MainActivity extends Activity {
         Map.entry("reminders.js", "application/javascript"),
         Map.entry("statistics.js", "application/javascript"),
         Map.entry("app.js", "application/javascript"),
+        Map.entry("diary-storage.js", "application/javascript"),
         Map.entry("model.js", "application/javascript"),
         Map.entry("icons.js", "application/javascript"),
         Map.entry("voice-model.js", "application/javascript"),
@@ -553,6 +554,12 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public boolean saveDiarySnapshot(String json) {
             return DiarySnapshot.save(MainActivity.this, json);
+        }
+        @JavascriptInterface public String readDiaryChanges() {
+            return DiarySnapshot.readChanges(MainActivity.this);
+        }
+        @JavascriptInterface public boolean saveDiaryChanges(String json) {
+            return DiarySnapshot.saveChanges(MainActivity.this, json);
         }
         @JavascriptInterface public boolean isolateDiarySnapshot() {
             return DiarySnapshot.isolate(MainActivity.this);
