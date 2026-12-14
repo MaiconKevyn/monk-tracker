@@ -312,7 +312,7 @@ function showSaveError(message) {
     alert = document.createElement('p');
     alert.className = 'save-error';
     alert.setAttribute('role','alert');
-    const submit = panel.querySelector('#habit-form button[type="submit"], #restore-diary button.primary');
+    const submit = panel.querySelector('#habit-form button[type="submit"], #restore-diary button.primary, #pause-form button.primary, #archive-form button.primary');
     if (submit) submit.before(alert);
     else (panel.querySelector('form') || panel).append(alert);
   }
@@ -478,6 +478,28 @@ function habitColorHex(h) {
   if (!Object.hasOwn(Retiro.habitColors, color)) return '';
   const dark = document.documentElement.dataset.theme === 'dark';
   return getComputedStyle(document.documentElement).getPropertyValue('--habit-' + color + (dark ? '-dark' : '-light')).trim();
+}
+
+function tomorrowHabitKey(id) {
+  return 'habit/' + id + '/' + offset(today,1);
+}
+
+// An incompatible unit change can already define tomorrow's habit. Commit both
+// definitions together so a failed save cannot leave a one-day status change.
+function saveHabitStatus(id, current, update) {
+  function applyStatus(habit) {
+    if (update) return {...habit, ...update};
+    const {pausedUntil, archived, id:ignored, ...restored} = habit;
+    return restored;
+  }
+  const tomorrow = tomorrowHabitKey(id);
+  const scheduled = data[tomorrow]?.value;
+  let next = change(data, device, 'habit/' + id + '/' + today, applyStatus(current));
+  if (scheduled) next = change(next, device, tomorrow, applyStatus(scheduled));
+  store(next);
+  queueCloud();
+  render();
+  scheduleLocalSync();
 }
 
 function write(key, value, reminderForm) {
@@ -1861,25 +1883,26 @@ function handleAction(e) {
   }
   if (current && ['toggle','dose','log'].includes(action)) registerHabit(current, selected, action);
   if (action === 'pause') {
-    modal('Pausar hábito', 'pause-form', '<p>A partir de hoje, os dias de pausa não contam na taxa nem na sequência. Os registros ficam guardados. A rotina volta no dia seguinte à data escolhida.</p>' +
+    const message = data[tomorrowHabitKey(id)]?.value
+      ? 'De hoje até a data escolhida, a pausa não afeta a taxa nem a sequência. O histórico e a mudança agendada para amanhã ficam salvos.'
+      : 'A partir de hoje, os dias de pausa não contam na taxa nem na sequência. Os registros ficam guardados. A rotina volta no dia seguinte à data escolhida.';
+    modal('Pausar hábito', 'pause-form', '<p>' + message + '</p>' +
       '<label>Pausar até (inclusive)<input name="until" type="date" required min="' + today + '" value="' + offset(today,6) + '"></label>' +
       '<button class="primary">Confirmar pausa</button>' + btn('close','Cancelar'));
   }
   if (action === 'unarchive' || action === 'resume') {
     const source = action === 'resume' ? Retiro.definition(data,id,today) : Retiro.archived(data,today).find(h => h.id === id);
     if (!source) return;
-    const {pausedUntil, archived, id:ignored, ...restored} = source;
-    write('habit/' + id + '/' + today, restored);
-    const tomorrow = 'habit/' + id + '/' + offset(today,1);
-    if (data[tomorrow]?.value) {
-      const {archived,pausedUntil,...future} = data[tomorrow].value;
-      write(tomorrow,future);
-    }
+    saveHabitStatus(id, source);
     dialog.close();
-    toast('Hábito retomado · ' + restored.name);
+    toast('Hábito retomado · ' + source.name);
   }
   if (action === 'archive') {
-    modal('Arquivar hábito?', 'archive-form', '<p>O hábito sairá da rotina de hoje em diante. Os registros de dias anteriores continuam no diário.</p><button class="primary">Arquivar</button>' + btn('close', 'Cancelar'));
+    const message = data[tomorrowHabitKey(id)]?.value
+      ? 'Sai da rotina. Histórico e mudança agendada para amanhã ficam salvos.'
+      : 'O hábito sairá da rotina de hoje em diante. Os registros de dias anteriores continuam no diário.';
+    modal('Arquivar hábito?', 'archive-form', '<p>' + message + '</p>' +
+      '<button class="primary">Arquivar</button>' + btn('close', 'Cancelar'));
   }
 }
 
@@ -2067,7 +2090,7 @@ async function submitForm(e) {
     else if (old?.convertVolume && old.unit===next.unit) next.convertVolume=true;
     if (old && old.unit !== next.unit && Retiro.convert(1,old.unit,next.unit) === null) {
       if (!window.confirm('As unidades são diferentes. Manter os registros de hoje e aplicar a mudança amanhã?')) return;
-      write('habit/' + editingId + '/' + offset(today,1),next,f);
+      write(tomorrowHabitKey(editingId),next,f);
       toast('Mudança agendada para amanhã.');
     } else {
       write('habit/' + editingId + '/' + today,next,f);
@@ -2086,9 +2109,7 @@ async function submitForm(e) {
   if (f.id === 'archive-form' || f.id === 'pause-form') {
     const previous = Retiro.definition(data,editingId,today);
     const update = f.id === 'archive-form' ? {archived:true} : {pausedUntil:v.until};
-    write('habit/' + editingId + '/' + today, {...previous,...update});
-    const tomorrow = 'habit/' + editingId + '/' + offset(today,1);
-    if (data[tomorrow]?.value) write(tomorrow,{...data[tomorrow].value,...update});
+    saveHabitStatus(editingId, previous, update);
   }
   dialog.close();
 }

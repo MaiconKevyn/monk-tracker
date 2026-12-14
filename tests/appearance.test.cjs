@@ -597,3 +597,54 @@ test('compact ring labels keep complete words and graphemes after removing routi
     assert.equal(win.widgetShortLabel(name), name);
   }
 });
+
+test('pause, archive and restore publish one diary including any scheduled unit change', () => {
+  const model = require('../web/model.js');
+  const today = model.day(), tomorrow = model.offset(today, 1);
+  const key = 'habit/ler/', until = model.offset(today, 6);
+  const reading = {name:'Ler', type:'count', mode:'target', goal:10, unit:'páginas', icon:'book'};
+  for (const scheduled of [false,true]) {
+    let initial = model.change({}, 'dev', key + today, reading);
+    if (scheduled) initial = model.change(initial, 'dev', key + tomorrow, {...reading,goal:30,unit:'min'});
+    const {win, storage} = openDiary(initial);
+    const save = win.localStorage.setItem;
+    const writes = [];
+    win.localStorage.setItem = (k,v) => {
+      if (k === 'retiroData') writes.push(JSON.parse(v));
+      save(k,v);
+    };
+    for (const status of [{pausedUntil:until},null,{archived:true},null]) {
+      const current = model.definition(JSON.parse(storage.get('retiroData')), 'ler', today);
+      if (current.archived) current.id = 'ler';
+      win.saveHabitStatus('ler', current, status);
+      assert.equal(writes.length,1);
+      const result = writes.pop();
+      assert.deepEqual(result[key + today].value, {...reading,...status});
+      if (scheduled) {
+        assert.deepEqual(result[key + tomorrow].value, {...reading,goal:30,unit:'min',...status});
+        assert.ok(result[key + tomorrow].n > result[key + today].n);
+      } else assert.equal(result[key + tomorrow],undefined);
+    }
+  }
+});
+
+test('a refused status change leaves both dates unchanged and can be retried', () => {
+  const model = require('../web/model.js');
+  const today = model.day(), tomorrow = model.offset(today,1);
+  const key = 'habit/ler/';
+  const reading = {name:'Ler', type:'count', goal:10, unit:'páginas', icon:'book'};
+  const initial = model.change(model.change({}, 'dev', key + today, reading),
+    'dev', key + tomorrow, {...reading,unit:'min'});
+  const {win,storage} = openDiary(initial);
+  const old = storage.get('retiroData');
+  const original = vm.runInContext('data',win);
+  const save = win.localStorage.setItem;
+  win.localStorage.setItem = () => { throw Error('quota'); };
+  assert.throws(() => win.saveHabitStatus('ler',reading,{archived:true}), /Falha ao salvar/);
+  assert.equal(storage.get('retiroData'),old);
+  assert.equal(vm.runInContext('data',win),original);
+  win.localStorage.setItem = save;
+  win.saveHabitStatus('ler',reading,{archived:true});
+  const stored = JSON.parse(storage.get('retiroData'));
+  assert.ok(stored[key + today].value.archived && stored[key + tomorrow].value.archived);
+});
