@@ -37,3 +37,22 @@ test('water widget keeps the saved serving unit when replaying a batch after an 
     assert.deepEqual(applyWidgetTaps(saved, 'phone', taps), saved);
   }
 });
+
+test('a quick panel batch can undo a check and an occurrence while keeping both water servings', () => {
+  const day = '2026-12-14';
+  const phone = 'phone';
+  let diary = change({}, phone, 'habit/agua/' + day, {name:'Água', type:'count', unit:'L', goal:3});
+  diary = change(diary, phone, 'habit/alongar/' + day, {name:'Alongar', type:'check', unit:'vez', goal:1});
+  diary = change(diary, phone, 'habit/cafe/' + day, {name:'Café', type:'check', unit:'vez', goal:1, trackingOnly:true});
+  const toggle = (id, undo) => ({
+    id, day, unit: 'vez', amount: undo ? 0 : 1,
+    key: (undo ? 'uncheck/' : 'voice/') + id + '/' + day,
+    ...(undo ? {uncheck:true} : {floor:true})
+  });
+  const dose = i => ({id:'agua', day, unit:'L', amount:0.5, key:'voice/dose' + i + '/' + day});
+  const taps = [toggle('alongar', false), toggle('alongar', true),
+    toggle('cafe', false), toggle('cafe', true), dose(1), dose(2)];
+  const saved = applyWidgetTaps(diary, phone, taps);
+  assert.deepEqual(Object.fromEntries(habits(saved, day).map(h => [h.id, h.total])), {agua:1, alongar:0, cafe:0});
+  assert.deepEqual(applyWidgetTaps(saved, phone, taps), saved);
+});

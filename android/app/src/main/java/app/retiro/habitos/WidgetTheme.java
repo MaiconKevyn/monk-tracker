@@ -108,7 +108,7 @@ final class WidgetTheme {
                             0xFF2D3140, 0xFF5BA4FF, 0xFF111318, 0xFFF4F2EC, 0xFF9E9CA6)
                         : new WidgetTheme(style, false,
                             0xFFF3F0E8, 0xFFFAF8F3, 0xFFE6EEFC, 0xFFEEEAE1,
-                            0xFFE2DDD2, 0xFF2F7CF6, 0xFFFFFFFF, 0xFF13151A, 0xFF6C6A63);
+                            0xFFE2DDD2, 0xFF2F7CF6, 0xFF07101B, 0xFF13151A, 0xFF6C6A63);
 
             case "glass":
                 return dark
@@ -132,11 +132,19 @@ final class WidgetTheme {
 
     // Retain the chosen accent unless the filled and empty parts look too similar.
     int progressTint() {
-        float background = Color.luminance(track) + 0.05f;
+        return accentAgainst(track, 3f);
+    }
+
+    int actionText(int surface) {
+        return accentAgainst(surface, 4.5f);
+    }
+
+    private int accentAgainst(int surface, float minimum) {
+        float background = Color.luminance(surface) + 0.05f;
         int tint = accent;
         for (int step = 1; step <= 10; step++) {
             float foreground = Color.luminance(tint) + 0.05f;
-            if (Math.max(background, foreground) >= 3 * Math.min(background, foreground)) return tint;
+            if (Math.max(background, foreground) >= minimum * Math.min(background, foreground)) return tint;
             tint = (int) TINT_BLEND.evaluate(step / 10f, accent, ink);
         }
         return ink;

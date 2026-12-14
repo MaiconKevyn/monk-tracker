@@ -1,0 +1,79 @@
+<resources>
+    <style name="ShortcutText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/widget_text</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">11dp</item>
+        <item name="android:autoSizeMaxTextSize">15sp</item>
+        <item name="android:autoSizeStepGranularity">1px</item>
+    </style>
+
+    <style name="ShortcutText.Voice">
+        <item name="android:layout_height">26dp</item>
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:text">@string/voice_action</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:autoSizeMaxTextSize">18sp</item>
+    </style>
+
+    <style name="ShortcutMic">
+        <item name="android:layout_width">36dp</item>
+        <item name="android:layout_height">36dp</item>
+        <item name="android:padding">8dp</item>
+        <item name="android:background">@drawable/widget_mic_badge</item>
+        <item name="android:src">@drawable/ic_widget_mic</item>
+    </style>
+
+    <style name="ShortcutText.Heading">
+        <item name="android:layout_height">24dp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:autoSizeMaxTextSize">17sp</item>
+    </style>
+
+    <style name="ShortcutText.Caption">
+        <item name="android:ellipsize">end</item>
+        <item name="android:layout_height">20dp</item>
+        <item name="android:textColor">@color/widget_muted</item>
+        <item name="android:autoSizeMaxTextSize">13sp</item>
+    </style>
+
+    <style name="QuickRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:paddingHorizontal">8dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:background">@drawable/widget_pill</item>
+    </style>
+
+    <style name="QuickDetails">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">3</item>
+        <item name="android:layout_marginEnd">4dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <style name="ShortcutText.Name">
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:autoSizeMaxTextSize">16sp</item>
+    </style>
+
+    <style name="ShortcutText.Action">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">2</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/widget_accent</item>
+        <item name="android:gravity">center_vertical|end</item>
+    </style>
+</resources>

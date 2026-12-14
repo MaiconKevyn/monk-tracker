@@ -92,9 +92,13 @@ public class WaterWidget extends AppWidgetProvider {
         return views;
     }
 
+    static String volumeUnit(String unit) {
+        return unit.trim().toLowerCase(Locale.ROOT).startsWith("m") ? "ml" : "L";
+    }
+
     private static String progressLabel(NumberFormat fmt, double total, double goal, String unit) {
         // The diary accepts both abbreviations and full Portuguese volume units.
-        String suffix = unit.trim().toLowerCase(Locale.ROOT).startsWith("m") ? " ml" : " L";
+        String suffix = " " + volumeUnit(unit);
         String prefix = total >= goal ? "✓ " : "";
         String current = prefix + fmt.format(total);
         String target = fmt.format(goal);

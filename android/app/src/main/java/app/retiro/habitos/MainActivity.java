@@ -178,7 +178,7 @@ public class MainActivity extends Activity {
             String id = pendingNativeSpeechId;
             pendingNativeSpeechId = null;
             if (granted) startNativeSpeech(id);
-            else deliverNativeSpeech(id, "{\"error\":\"Permita o microfone em Configurações → Aplicativos → Monk Habit Tracker → Permissões.\"}");
+            else deliverNativeSpeech(id, "{\"permissionDenied\":true}");
         }
     }
 

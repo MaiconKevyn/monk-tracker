@@ -2,6 +2,7 @@ package app.retiro.habitos;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Set;
@@ -109,16 +110,20 @@ final class WidgetStore {
     }
 
     static boolean tap(Context c, String source, int slot, String expectedId) {
+        return tap(c, source, slot, expectedId, null);
+    }
+
+    static boolean tap(Context c, String source, int slot, String expectedId, Uri quickAction) {
         try {
             synchronized (WidgetStore.class) {
-                if (!append(c, source, slot, expectedId)) return false;
+                if (!append(c, source, slot, expectedId, quickAction)) return false;
             }
             refreshProgress(c);
             return true;
         } catch (JSONException e) { throw new IllegalStateException(e); }
     }
 
-    private static boolean append(Context c, String source, int slot, String expectedId) throws JSONException {
+    private static boolean append(Context c, String source, int slot, String expectedId, Uri quickAction) throws JSONException {
         JSONObject cfg = today(c, "reminder".equals(source) ? "diary" : source);
         JSONObject item = cfg;
         if (!"water".equals(source)) {
@@ -142,7 +147,11 @@ final class WidgetStore {
         boolean complete = "reminder".equals(source);
         if (complete && current >= goal) return false;
         boolean uncheck = !dose && !count && current >= goal;
-        if (uncheck && !"diary".equals(source)) return false;
+        if ("quick".equals(source)) {
+            // A stale "mark" must never undo a more recent tap or apply a changed dose.
+            if (!QuickHabitWidget.actionUri(item, day, current >= goal).equals(quickAction)) return false;
+            if (uncheck && !"check".equals(item.optString("mode", "check"))) return false;
+        } else if (uncheck && !"diary".equals(source)) return false;
         double amount = complete ? goal : dose ? item.getDouble("amount") : count ? 1 : goal;
         if (!complete && (dose || count) && current + amount > 1000000) return false;
         JSONObject entry = new JSONObject().put("day", day).put("id", expectedId).put("unit", item.getString("unit"))

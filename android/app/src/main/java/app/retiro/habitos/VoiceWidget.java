@@ -7,7 +7,9 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.util.SizeF;
 import android.widget.RemoteViews;
+import java.util.Map;
 import java.util.UUID;
 
 public class VoiceWidget extends AppWidgetProvider {
@@ -31,15 +33,23 @@ public class VoiceWidget extends AppWidgetProvider {
         AppWidgetManager manager = AppWidgetManager.getInstance(ctx);
         ComponentName component = new ComponentName(ctx, VoiceWidget.class);
         if (manager.getAppWidgetIds(component).length == 0) return;
-        RemoteViews views = new RemoteViews(ctx.getPackageName(), R.layout.voice_widget);
         WidgetTheme theme = WidgetTheme.current(ctx);
+        PendingIntent tap = createVoicePendingIntent(ctx, 1);
+        RemoteViews compact = layout(ctx, R.layout.voice_widget, theme, tap);
+        RemoteViews tall = layout(ctx, R.layout.voice_widget_tall, theme, tap);
+        tall.setTextColor(R.id.voice_subtitle, theme.muted);
+        manager.updateAppWidget(component, new RemoteViews(Map.of(
+                new SizeF(110, 48), compact, new SizeF(110, 100), tall)));
+    }
+
+    static RemoteViews layout(Context ctx, int layoutId, WidgetTheme theme, PendingIntent tap) {
+        RemoteViews views = new RemoteViews(ctx.getPackageName(), layoutId);
         WidgetTheme.tintBg(views, R.id.voice_widget, theme.bg);
-        WidgetTheme.tintBg(views, R.id.voice_badge, theme.accent);
+        WidgetTheme.tintBg(views, R.id.voice_icon, theme.accent);
         WidgetTheme.tintIcon(views, R.id.voice_icon, theme.onAccent);
         views.setTextColor(R.id.voice_title, theme.ink);
-        views.setTextColor(R.id.voice_subtitle, theme.muted);
-        views.setOnClickPendingIntent(R.id.voice_widget, createVoicePendingIntent(ctx, 1));
-        manager.updateAppWidget(component, views);
+        views.setOnClickPendingIntent(R.id.voice_widget, tap);
+        return views;
     }
 
     @Override

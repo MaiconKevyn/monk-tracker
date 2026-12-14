@@ -2,52 +2,17 @@
     android:id="@+id/voice_widget"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:baselineAligned="false"
-    android:orientation="horizontal"
-    android:gravity="center_vertical"
-    android:paddingHorizontal="12dp"
-    android:paddingVertical="8dp"
     android:background="@drawable/widget_surface"
-    android:contentDescription="@string/voice_action_description">
-
-    <FrameLayout
-        android:id="@+id/voice_badge"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:background="@drawable/widget_mic_badge">
-        <ImageView
-            android:id="@+id/voice_icon"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
-            android:layout_gravity="center"
-            android:src="@drawable/ic_widget_mic"
-            android:importantForAccessibility="no"/>
-    </FrameLayout>
-
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:layout_marginStart="10dp"
-        android:orientation="vertical">
-        <TextView
-            android:id="@+id/voice_title"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/voice_action"
-            android:textColor="@color/widget_text"
-            android:textStyle="bold"
-            android:textSize="14sp"
-            android:maxLines="1"
-            android:ellipsize="end"/>
-        <TextView
-            android:id="@+id/voice_subtitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/voice_subtitle"
-            android:textColor="@color/widget_muted"
-            android:textSize="11sp"
-            android:maxLines="1"
-            android:ellipsize="end"/>
-    </LinearLayout>
+    android:contentDescription="@string/voice_action_description"
+    android:gravity="center"
+    android:orientation="horizontal"
+    android:paddingHorizontal="6dp">
+    <ImageView
+        android:id="@+id/voice_icon"
+        style="@style/ShortcutMic"
+        android:importantForAccessibility="no"
+        android:layout_marginEnd="6dp"/>
+    <TextView
+        android:id="@+id/voice_title"
+        style="@style/ShortcutText.Voice"/>
 </LinearLayout>

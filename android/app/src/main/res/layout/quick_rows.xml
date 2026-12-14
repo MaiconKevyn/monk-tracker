@@ -1,0 +1,73 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/quick_empty"
+        style="@style/ShortcutText.Name"
+        android:layout_height="match_parent"
+        android:background="@drawable/widget_pill"
+        android:gravity="center"
+        android:padding="8dp"
+        android:contentDescription="@string/quick_empty_hint"
+        android:text="@string/quick_empty_hint"
+        android:visibility="gone"/>
+
+    <LinearLayout
+        android:id="@+id/quick_row_0"
+        style="@style/QuickRow">
+        <LinearLayout style="@style/QuickDetails">
+            <TextView
+                android:id="@+id/quick_name_0"
+                style="@style/ShortcutText.Name"
+                android:text="@string/quick_widget_preview_1"/>
+            <TextView
+                android:id="@+id/quick_progress_0"
+                style="@style/ShortcutText.Caption"
+                android:text="@string/quick_preview_amount"/>
+        </LinearLayout>
+        <TextView
+            android:id="@+id/quick_action_0"
+            style="@style/ShortcutText.Action"
+            android:text="@string/water_preview"/>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/quick_row_1"
+        style="@style/QuickRow">
+        <LinearLayout style="@style/QuickDetails">
+            <TextView
+                android:id="@+id/quick_name_1"
+                style="@style/ShortcutText.Name"
+                android:text="@string/quick_widget_preview_2"/>
+            <TextView
+                android:id="@+id/quick_progress_1"
+                style="@style/ShortcutText.Caption"
+                android:text="@string/quick_preview_progress"/>
+        </LinearLayout>
+        <TextView
+            android:id="@+id/quick_action_1"
+            style="@style/ShortcutText.Action"
+            android:text="@string/quick_widget_mark"/>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/quick_row_2"
+        style="@style/QuickRow">
+        <LinearLayout style="@style/QuickDetails">
+            <TextView
+                android:id="@+id/quick_name_2"
+                style="@style/ShortcutText.Name"
+                android:text="@string/quick_widget_preview_3"/>
+            <TextView
+                android:id="@+id/quick_progress_2"
+                style="@style/ShortcutText.Caption"
+                android:visibility="gone"/>
+        </LinearLayout>
+        <TextView
+            android:id="@+id/quick_action_2"
+            style="@style/ShortcutText.Action"
+            android:text="@string/quick_undo"/>
+    </LinearLayout>
+</LinearLayout>

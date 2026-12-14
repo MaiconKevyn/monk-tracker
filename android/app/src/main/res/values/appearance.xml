@@ -38,16 +38,22 @@
     <string name="rings_preview_count_1">4/7</string>
     <string name="rings_preview_count_2">6/7</string>
     <string name="rings_preview_count_3">3/7</string>
-    <string name="voice_action">Falar hábito</string>
-    <string name="voice_subtitle">Toque e diga o que fez</string>
+    <string name="voice_action">Falar</string>
+    <string name="voice_subtitle">Diga o que fez</string>
     <string name="voice_action_description">Registrar hábito por voz</string>
     <string name="quick_widget_name">Monk · Voz e Hábitos</string>
     <string name="quick_widget_header">Monk · Hoje</string>
-    <string name="quick_widget_mic">Falar</string>
-    <string name="quick_widget_empty">Abra o Monk para adicionar hábitos</string>
+    <string name="quick_widget_empty">Abrir Diário</string>
     <string name="quick_widget_preview_1">Beber água</string>
     <string name="quick_widget_preview_2">Ler um livro</string>
     <string name="quick_widget_preview_3">Ir à academia</string>
     <string name="quick_widget_done">✓ Feito</string>
     <string name="quick_widget_mark">Marcar</string>
+    <string name="quick_today">Hoje</string>
+    <string name="quick_undo">Desfazer</string>
+    <string name="quick_open">Abrir</string>
+    <string name="quick_empty_hint">Abra o Diário para adicionar hábitos</string>
+    <string name="quick_preview_summary">1 de 3 feitos hoje</string>
+    <string name="quick_preview_amount">1,5 / 3 L</string>
+    <string name="quick_preview_progress">5 / 10 páginas</string>
 </resources>

@@ -341,13 +341,9 @@ async function recordVoice() {
     s.timer = setTimeout(() => void submitVoice(s, false), 15000);
   } catch (error) {
     if (voiceSession === s) {
+      if (error.name === 'NotAllowedError') return typeWithoutMicrophone(s);
       stopSession();
-      voiceScreen(
-        error.name === 'NotAllowedError'
-          ? 'Confira a permissão de microfone nas configurações do sistema.'
-          : 'Não foi possível iniciar o microfone. Você também pode digitar o comando abaixo.',
-        'Tentar novamente', false, 'idle'
-      );
+      voiceScreen('Não foi possível iniciar o microfone. Você também pode digitar o comando abaixo.', 'Tentar novamente');
     }
   }
 }
@@ -380,6 +376,7 @@ window.finishAndroidNativeSpeech = (id, payload) => {
   }
   s.nativePending = false;
   s.recording = false;
+  if (payload?.permissionDenied) return typeWithoutMicrophone(s);
   if (payload?.error) {
     voiceScreen(payload.error, 'Tentar novamente', false, 'idle');
     return;
@@ -448,11 +445,9 @@ function recordLocalSpeech() {
     rec.onerror = e => {
       if (voiceSession !== s) return;
       s.recording = false;
+      if (e.error === 'not-allowed') return typeWithoutMicrophone(s);
       releaseCapture(s);
-      voiceScreen(
-        e.error === 'not-allowed' ? 'Confira a permissão de microfone nas configurações.' : 'Não ouvi a frase. Tente novamente ou digite abaixo.',
-        'Tentar novamente', false, 'idle'
-      );
+      voiceScreen('Não ouvi a frase. Tente novamente ou digite abaixo.', 'Tentar novamente');
     };
     rec.onend = () => {
       if (voiceSession !== s || !s.recording) return;
@@ -584,12 +579,21 @@ undoButton.onclick = () => {
   } else recordButton.focus();
 };
 
+function typeWithoutMicrophone(session) {
+  if (session !== voiceSession || !voiceDialog.open || voiceType.open) return;
+  session.permissionDenied = true;
+  voiceType.open = true;
+}
+
 function startTyping() {
   $('#voice-title').textContent = 'Registro por texto';
   voiceOrb.stop();
   if (!voiceSession?.applied) {
+    const denied = voiceSession?.permissionDenied;
     stopSession();
-    voiceScreen('O que você fez hoje?', 'Gravar por voz');
+    voiceScreen(denied
+      ? 'Microfone sem permissão. Digite o que fez ou libere o acesso nos ajustes do sistema.'
+      : 'O que você fez hoje?', 'Gravar por voz');
   }
   voiceQuickInput.focus();
 }
