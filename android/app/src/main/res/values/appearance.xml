@@ -5,7 +5,6 @@
     <color name="widget_accent">#2E5D68</color>
     <color name="widget_on_accent">#FFFFFF</color>
     <color name="widget_pill">#E7E5DC</color>
-    <color name="widget_done">#2D6A4F</color>
     <color name="rings_surface">#F3F6F7</color>
     <color name="rings_border">#DCE4E7</color>
     <color name="rings_track">#DDE4E6</color>
@@ -26,7 +25,6 @@
     <string name="diary_widget_done_today">Concluído</string>
     <string name="diary_preview_water_sub">1,5 / 3 L · +500 ml</string>
     <string name="diary_preview_read_sub">10 páginas por dia</string>
-    <string name="diary_preview_meditate_sub">10 min por dia</string>
     <string name="rings_widget_name">Monk · Anéis da Semana</string>
     <string name="rings_widget_title">HÁBITOS</string>
     <string name="rings_widget_period">ESTA SEMANA</string>

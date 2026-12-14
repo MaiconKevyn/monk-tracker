@@ -983,7 +983,7 @@
   white-space: nowrap;
 }
 .gl-delta[data-down="true"] {
-  color: var(--gl-amber);
+  color: color-mix(in srgb, var(--gl-amber) 62%, var(--ink));
   background: color-mix(in srgb, var(--gl-amber) 14%, var(--gl-pill-bg));
   border-color: color-mix(in srgb, var(--gl-amber) 34%, var(--gl-border));
 }
@@ -1066,7 +1066,7 @@
   box-shadow: 0 2px 8px color-mix(in srgb, var(--gl-tone) 40%, transparent);
 }
 :root[data-style="glass"][data-theme="dark"] .gl-week .mw-check.is-done {color: #071320}
-.gl-week .mw-percent {color: var(--gl-tone)}
+.gl-week .mw-percent {color: color-mix(in srgb, var(--gl-tone) 60%, var(--ink))}
 .gl-week .mw-detail {border-top-color: var(--gl-border-subtle)}
 .gl-week .mw-detail svg {fill: var(--gl-tone)}
 .gl-week .ow-table :is(th, td) {border-bottom-color: var(--gl-border-subtle)}
@@ -1354,3 +1354,5 @@
 :root[data-platform="android"][data-style="glass"] :is(.gl-hero-arc, .gl-week-top .mw-arc) {
   filter: none;
 }
+
+:root[data-style="glass"] .text-button {color:color-mix(in srgb,var(--accent) 68%,var(--ink))}

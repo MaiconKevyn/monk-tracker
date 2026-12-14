@@ -42,24 +42,47 @@ const nav = [
 
 const newId = () => crypto.randomUUID();
 const device = localStorage.retiroDevice || (localStorage.retiroDevice = newId());
+function saveSnapshot(serialized) {
+  if (!window.AndroidRetiro?.saveDiarySnapshot) return;
+  let saved = false;
+  try { saved = AndroidRetiro.saveDiarySnapshot(serialized); }
+  catch { /* The WebView copy remains available. */ }
+  $('#snapshot-notice').hidden = saved;
+}
+
 function readDiary() {
-  const saved = JSON.parse(localStorage.retiroData ?? '{}');
+  const raw = localStorage.retiroData ?? '{}';
+  const snapshot = window.AndroidRetiro?.readDiarySnapshot ? AndroidRetiro.readDiarySnapshot() : '{}';
+  let backup;
+  if (snapshot !== '{}' && snapshot !== raw) {
+    try { backup = merge(JSON.parse(snapshot)); }
+    catch { recoveryState = {raw,snapshot:true}; }
+  }
+  let saved, local;
+  try {
+    saved = JSON.parse(raw);
+    local = backup ? merge(saved,backup) : merge(saved);
+  } catch {
+    recoveryState = {raw,snapshot:!!recoveryState?.snapshot || (snapshot === raw && snapshot !== '{}')};
+    return backup || merge({});
+  }
+  if (recoveryState) return local;
   const recovery = window.AndroidRetiro?.widgetRecovery?.() ?? '{}';
   let diary;
   try {
-    diary = merge(saved, JSON.parse(recovery));
+    diary = recovery === '{}' ? local : merge(local, JSON.parse(recovery));
     const pending = JSON.parse(window.AndroidRetiro?.widgetTaps?.() ?? '[]');
     if (!Array.isArray(pending)) throw Error();
     if (pending.length) Retiro.applyWidgetTaps(diary,device,pending);
   } catch {
-    const local = merge(saved);
-    recoveryState = {raw:localStorage.retiroData ?? '{}',widget:true};
+    recoveryState = {raw,widget:true};
     return local;
   }
-  if (Object.hasOwn(saved, 'focus') || (recovery !== '{}' && JSON.stringify(diary) !== JSON.stringify(saved))) {
-    localStorage.setItem('retiroData', JSON.stringify(diary));
-  } else if (recovery !== '{}') {
-    AndroidRetiro.confirmWidgetRecovery(recovery);
+  if (Object.hasOwn(saved,'focus') || recovery !== '{}' || (window.AndroidRetiro?.saveDiarySnapshot && snapshot !== raw)) {
+    const serialized = JSON.stringify(diary);
+    if (serialized !== raw) localStorage.setItem('retiroData',serialized);
+    else if (recovery !== '{}') AndroidRetiro.confirmWidgetRecovery(recovery);
+    if (serialized !== snapshot) saveSnapshot(serialized);
   }
   return diary;
 }
@@ -238,13 +261,18 @@ function hasPeriodGroups(list) {
   return list.some(h => h?.period && Object.hasOwn(Retiro.habitPeriods, h.period));
 }
 function periodFilterBar(list) {
-  if (!hasPeriodGroups(list)) return '';
+  if (!hasPeriodGroups(list)) { activePeriodFilter = 'all'; return ''; }
   const present = ['morning', 'afternoon', 'evening', 'any'].filter(k => list.some(h => habitPeriodKey(h) === k));
   if (activePeriodFilter !== 'all' && !present.includes(activePeriodFilter)) activePeriodFilter = 'all';
   const pills = [['all', 'Todos', ''], ...present.map(k => [k, periodMeta[k][0], periodMeta[k][1]])];
   return `<div class="period-filter" role="group" aria-label="Filtrar por período do dia">${pills.map(([k, label, glyph]) =>
-    `<button type="button" class="chip period-pill" data-act="periodFilter:${k}" aria-pressed="${activePeriodFilter === k}">${glyph ? icon(glyph) : ''}<span>${label}</span></button>`
+    `<button type="button" class="chip period-pill" data-act="periodFilter:${k}" aria-pressed="${activePeriodFilter === k}" title="${label}">${glyph ? icon(glyph) : ''}<span>${k === 'any' ? 'Livre' : label}</span></button>`
   ).join('')}</div>`;
+}
+function periodProgress(items) {
+  const {done,total} = Retiro.goalProgress(items);
+  if (!total) return '';
+  return `<small><progress max="${total}" value="${done}" aria-label="Metas diárias concluídas"></progress>${done} de ${total}</small>`;
 }
 function renderHabitCollection(list, renderCard, listClass, layout) {
   const layoutClass = layout === 'grid' ? ' is-grid' : layout === 'compact' ? ' is-compact' : '';
@@ -254,13 +282,11 @@ function renderHabitCollection(list, renderCard, listClass, layout) {
   const order = ['morning', 'afternoon', 'evening', 'any'];
   const buckets = new Map(order.map(k => [k, []]));
   for (const h of list) buckets.get(habitPeriodKey(h)).push(h);
-  const visible = activePeriodFilter === 'all' ? order : [activePeriodFilter];
-  return `<div class="period-groups">${visible.map(k => {
+  return `<div class="period-groups">${order.map(k => {
     const items = buckets.get(k);
     if (!items || !items.length) return '';
     const [label, glyph] = periodMeta[k];
-    const goals = Retiro.goalProgress(items);
-    return `<section class="period-group" data-period="${k}"><h3 class="period-head">${icon(glyph)}<span>${label}</span>${goals.total ? '<small>' + goals.done + '/' + goals.total + '</small>' : ''}</h3><div class="${listClass}${layoutClass}">${sortDiaryItems(items).map(renderCard).join('')}</div></section>`;
+    return `<section class="period-group" data-period="${k}" ${activePeriodFilter !== 'all' && activePeriodFilter !== k ? 'hidden' : ''}><h3 class="period-head">${icon(glyph)}<span>${label}</span>${periodProgress(items)}</h3><div class="${listClass}${layoutClass}">${sortDiaryItems(items).map(renderCard).join('')}</div></section>`;
   }).join('')}</div>`;
 }
 function periodField(selectedPeriod = '') {
@@ -281,11 +307,33 @@ function toast(message) {
   timer = setTimeout(() => $('#notice').textContent = '', 3300);
 }
 
+class DiarySaveError extends Error {}
+
+// Stop the current operation before any success feedback or sync is scheduled.
+function handleDiaryError(error) {
+  if (!(error instanceof DiarySaveError)) throw error;
+  const message = 'Não foi possível salvar. Confira o espaço livre no aparelho e tente novamente.';
+  const panel = document.querySelector('dialog[open]');
+  if (!panel) { toast(message); return; }
+  let alert = panel.querySelector('.save-error');
+  if (!alert) {
+    alert = document.createElement('p');
+    alert.className = 'save-error';
+    alert.setAttribute('role','alert');
+    (panel.querySelector('form') || panel).append(alert);
+  }
+  alert.textContent = message;
+  alert.scrollIntoView({block:'nearest'});
+}
+
 function store(next) {
   if (recoveryState) throw Error('Restaure seu diário antes de registrar.');
 
-  localStorage.setItem('retiroData', JSON.stringify(next));
+  const serialized = JSON.stringify(next);
+  try { localStorage.setItem('retiroData', serialized); }
+  catch (cause) { throw new DiarySaveError('Falha ao salvar o diário', {cause}); }
   data = next;
+  saveSnapshot(serialized);
   updateWidgets();
 }
 
@@ -420,8 +468,10 @@ function importWidgetTaps(refreshSnapshot) {
   if (!taps.length && !refreshSnapshot && !widgetRefreshPending) return;
   const next = Retiro.applyWidgetTaps(data, device, taps);
   if (next !== data) {
-    localStorage.setItem('retiroData', JSON.stringify(next));
+    const serialized = JSON.stringify(next);
+    localStorage.setItem('retiroData',serialized);
     data = next;
+    saveSnapshot(serialized);
     queueCloud();
     render();
   }
@@ -446,18 +496,18 @@ function write(key, value) {
     const seen = editingSeen ?? Retiro.contributions(data, id, date, habit.unit);
     storedValue = Object.keys(seen).length || habit.type === 'count'
       ? {total:value,seen,unit:habit.unit} : value;
-    editingSeen = undefined;
   }
   store(change(data, device, key, storedValue));
+  if (kind === 'log') editingSeen = undefined;
   queueCloud();
-  if (!habit || !refreshDiaryCard(habitId,date)) render();
+  if (!habit || !(refreshDiaryCard(habitId,date) || refreshTodayRow(habitId,date))) render();
   scheduleLocalSync();
 
   if (habit) {
     const afterList = habits(data, date);
     const updated = afterList.find(h => h.id === habitId);
     const afterGoals = Retiro.goalProgress(afterList);
-    const target = $('#voice-dialog').open ? $('#voice-status') : $('[data-habit="' + habitId + '"] .symbol');
+    const target = $('#voice-dialog').open ? $('#voice-status') : $('[data-habit="' + habitId + '"] :is(.symbol,.stats-symbol)');
     const effectKind = habitEffectKind(habit);
     const color = habitColorHex(habit);
 
@@ -507,7 +557,8 @@ function refreshDiaryCard(id, date) {
   const groupCount = group?.querySelector('.period-head small');
   if (groupCount) {
     const goals = Retiro.goalProgress(siblings);
-    groupCount.textContent = goals.done + '/' + goals.total;
+    groupCount.querySelector('progress').value = goals.done;
+    groupCount.lastChild.textContent = goals.done + ' de ' + goals.total;
   }
   const hero = $('.gl-hero, .st-hero');
   if (hero) {
@@ -766,10 +817,13 @@ function spaceDialog() {
 }
 
 function settingsScreen() {
+  const style = {prism:'Prisma', glass:'Glass', studio:'Studio'}[document.documentElement.dataset.style];
+  const layout = {list:'Lista',grid:'Grade',compact:'Compacto'}[diaryLayout()];
+  const mode = {light:'Claro',dark:'Escuro'}[localStorage.getItem('monk.theme')] || 'Sistema';
   return header('Ajustes') + '<div class="diary-settings">' +
-    optionCard('appearance', 'Aparência', 'sun', 'Temas, cor de destaque, layout e sons') +
+    optionCard('appearance', 'Aparência', 'sun', style + ' · ' + mode + ' · ' + layout) +
     optionCard('space', 'Meu espaço', perfectDayIcon(), spaceSummary()) +
-    optionCard('pairing', 'Sincronização e backup', 'sync') + '</div>';
+    optionCard('pairing', 'Sincronização e backup', 'sync', 'Vincular, exportar ou restaurar o diário') + '</div>';
 }
 
 function editRoutine() {
@@ -786,8 +840,33 @@ function editRoutine() {
   }).join('');
   const archived = Retiro.archived(data,today);
   const restore = archived.map(h => optionCard('unarchive:' + h.id,h.name,symbol(h),'Reativar hoje',h)).join('');
-  modal('Editar rotina', 'routine-editor', options + (restore ? '<h3>Arquivados</h3>' + restore : '') +
+  const search = roster.length + archived.length >= 6
+    ? '<input type="search" id="routine-search" aria-label="Buscar hábito" placeholder="Buscar hábito" autocomplete="off"><output id="routine-result" role="status"></output>' : '';
+  modal('Editar rotina', 'routine-editor', search + options + (restore ? '<h3>Arquivados</h3>' + restore : '') +
     btn('pick', 'Adicionar hábito', 'secondary', 'plus'));
+  const field = $('#routine-search');
+  if (!field) return;
+  const rows = [...field.form.querySelectorAll('.option-card')].map(button => ({
+    row:button.closest('.routine-row') || button, name:normalizeText(button.querySelector('strong').textContent)
+  }));
+  field.addEventListener('input', () => {
+    const query = normalizeText(field.value.trim());
+    field.form.classList.toggle('searching', Boolean(query));
+    let count = 0;
+    for (const {row,name} of rows) {
+      row.hidden = !name.includes(query);
+      if (!row.hidden) count++;
+    }
+    const heading = field.form.querySelector('h3');
+    if (heading) heading.hidden = !field.form.querySelector('[data-act^="unarchive:"]:not([hidden])');
+    $('#routine-result').textContent = !query ? '' : !count ? 'Nenhum hábito encontrado. Tente outro nome.' :
+      count === 1 ? '1 hábito' : count + ' hábitos';
+  });
+  field.form.addEventListener('submit', e => {
+    e.preventDefault();
+    const visible = rows.filter(item => !item.row.hidden);
+    if (visible.length === 1) visible[0].row.querySelector('[data-act^="edit:"]')?.click();
+  });
 }
 
 function correctable(h) {
@@ -820,129 +899,6 @@ const shortDate = d => {
   return hit;
 };
 const weekdays = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
-
-function todayRing(list) {
-  list = list.filter(h => !h.trackingOnly && !h.weeklyGoal);
-  if (!list.length) return '<span>Sem metas previstas</span>';
-  const done = list.filter(h => h.total >= h.goal).length;
-  const pct = Math.round(100 * done / list.length);
-  // For a large routine, a single completion arc stays legible at phone size.
-  const segments = list.length > 18 ? [{total:done, goal:list.length}] : list;
-  const step = 2 * Math.PI / segments.length;
-  const point = angle => [120 + 92 * Math.sin(angle), 120 - 92 * Math.cos(angle)];
-  const arcs = segments.map((h, i) => {
-    const gap = segments.length <= 8 ? .16 : Math.min(.075, step * .11);
-    const start = i * step + gap, end = (i + 1) * step - gap;
-    const arc = 'M' + point(start).join(' ') + ' A92 92 0 ' + (end - start > Math.PI ? 1 : 0) + ' 1 ' + point(end).join(' ');
-    const ratio = Math.min(1, h.total / h.goal);
-    const cat = h.id ? symbol(h) : 'spark';
-    const badge = h.id ? habitBadge(h) : '';
-    const [x, y] = point((start + end) / 2);
-    const glyph = h.id && segments.length <= 10
-      ? (badge ? `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" class="ring-badge">${esc(badge)}</text>` : `<svg x="${x-8}" y="${y-8}" width="16" height="16" viewBox="0 0 24 24" class="ring-glyph">${paths[cat]}</svg>`)
-      : '';
-    return `<g ${appearanceAttributes(h, cat)} stroke-linecap="${segments.length <= 8 ? 'round' : 'butt'}"><path class="ring-track" d="${arc}"/>
-      ${ratio > 0 ? `<path class="ring-fill" d="${arc}" pathLength="1" stroke-dasharray="${ratio} 1"/>` : ''}${glyph}</g>`;
-  }).join('');
-  return `<div class="stats-ring"><svg viewBox="0 0 240 240" aria-hidden="true">${arcs}</svg>
-    <div><strong>${pct}<small>%</small></strong><span>${done} de ${list.length} feitos</span></div></div>`;
-}
-
-function todayStats() {
-  const list = habits(data, today);
-  if (!list.length) return '<div class="stats-empty"><p>Nenhum hábito para hoje.</p>' + btn('pick', 'Adicionar hábito', 'secondary', 'plus') + '</div>';
-  const items = list.map(h => {
-    const cat = symbol(h);
-    const value = h.weeklyGoal ? weeklyLabel(h) : h.trackingOnly ? (h.total ? 'Ocorrência registrada' : 'Sem ocorrência') : h.type === 'count' ? number(h.total) + ' / ' + number(h.goal) + ' ' + esc(h.unit)
-      : h.total >= h.goal ? 'Feito' : 'Pendente';
-    return `<li data-habit="${h.id}" ${appearanceAttributes(h, cat)}><span class="stats-symbol" data-reorder-handle title="Arraste para reordenar ou segure e arraste à direita para editar">${habitGlyph(h)}</span>
-      <span class="stats-name">${esc(h.name)}</span><span class="stats-value">${value}</span>
-      ${h.trackingOnly ? '' : `<progress aria-label="Progresso de ${esc(h.name)}" value="${Math.min(h.weeklyDone ?? h.total,h.weeklyGoal ?? h.goal)}" max="${h.weeklyGoal ?? h.goal}"></progress>`}</li>`;
-  }).join('');
-  return `<div class="stats-today"><div class="stats-figure"><p>${fmt(today, {weekday:'long', day:'numeric', month:'long'})}</p>${todayRing(list)}</div>
-    <section><h2 class="stats-subtitle">Por hábito</h2><ul class="stats-list">${items}</ul></section></div>`;
-}
-
-function periodControl(period, title) {
-  return `<div class="history-period">${iconBtn('historyStep:previous', 'Período anterior', 'left')}
-    <strong aria-live="polite">${title}</strong>
-    <button type="button" class="iconbtn" data-act="historyStep:next" aria-label="Próximo período" ${period.next > today ? 'disabled' : ''}>${icon('right')}</button></div>`;
-}
-
-function heatSvg(row, circular, dates) {
-  const rx = circular ? 7 : 2;
-  const shapes = [];
-  for (let i = 0; i < row.days.length; i++) {
-    const state = row.days[i];
-    const col = Math.floor(i / 7);
-    const r = i % 7;
-    const x = col * 24 + 5;
-    const y = r * 18 + 2;
-    shapes.push(`<rect x="${x}" y="${y}" width="14" height="14" rx="${rx}" class="heat-cell ${state}"><title>${shortDate(dates[i])} · ${historyLabels[state]}</title></rect>`);
-    if (state === 'partial') {
-      shapes.push(circular
-        ? `<path class="heat-partial" d="M${x + 7} ${y}A7 7 0 0 0 ${x + 7} ${y + 14}Z"/>`
-        : `<path class="heat-partial" d="M${x} ${y + 2}A2 2 0 0 1 ${x + 2} ${y}H${x + 12}L${x} ${y + 12}Z"/>`);
-    } else if (state === 'inactive' && !circular) {
-      shapes.push(`<line x1="${x + 2}" y1="${y + 12}" x2="${x + 12}" y2="${y + 2}" class="heat-slash"/>`);
-    }
-  }
-  const summary = esc(row.name) + ' · ' + historyRowSummary(row);
-  return `<svg class="heat-svg" viewBox="0 0 288 126" role="img" aria-label="${summary}">${shapes.join('')}</svg>`;
-}
-
-function historyCards(period, layout) {
-  const {dates, rows} = Retiro.habitHistory(data, period, today);
-  if (!rows.length) return '<p class="empty">Nenhum hábito ativo neste período.</p>';
-  const states = new Set();
-  const labels = orderedWeekdays().map(d => '<span>' + d + '</span>').join('');
-  const circular = ['prism', 'glass', 'studio'].includes(document.documentElement.dataset.style);
-  const dateLabels = layout === 'heat' ? null : dates.map(shortDate);
-  const cards = rows.map(row => {
-    let chart;
-    if (layout === 'heat') {
-      for (const state of row.days) states.add(state);
-      chart = `<div class="stats-map"><div class="map-labels" aria-hidden="true">${labels}</div>${heatSvg(row, circular, dates)}</div>`;
-    } else {
-      const cells = row.days.map((state, i) => {
-        states.add(state);
-        const label = dateLabels[i] + ' · ' + historyLabels[state];
-        if (layout === 'month') {
-          const disabled = ['rest','inactive','future'].includes(state);
-          return `<button type="button" class="month-day" data-act="monthDay:${dates[i]}:${row.id}" aria-label="${esc(row.name)} · ${label}" title="${label}" ${disabled ? 'disabled' : ''}><span class="history-cell ${state}">${Number(dates[i].slice(-2))}</span></button>`;
-        }
-        return `<span class="history-cell ${state}" role="img" aria-label="${label}" title="${label}">${layout === 'week' && state === 'done' ? icon('check') : ''}</span>`;
-      }).join('');
-      if (layout === 'month') {
-        const pad = (new Date(period.start + 'T12:00:00').getDay() - weekStartDay() + 7) % 7;
-        chart = '<div class="week-labels">' + labels + '</div><div class="history-strip month-grid">' + '<span></span>'.repeat(pad) + cells + '</div>';
-      } else chart = (layout === 'week' ? `<div class="week-labels" aria-hidden="true">${labels}</div>` : '') + `<div class="history-strip">${cells}</div>`;
-    }
-    const cat = symbol(row);
-    return `<article data-habit="${row.id}" class="history-card stats-card stats-${layout}" ${appearanceAttributes(row, cat)}><div class="history-card-head"><span class="stats-symbol" data-reorder-handle title="Arraste para reordenar ou segure e arraste à direita para editar">${habitGlyph(row)}</span><h2>${esc(row.name)}</h2>
-      <small>${historyRowSummary(row)}</small></div>${chart}</article>`;
-  }).join('');
-  const legend = Object.entries(historyLabels).filter(([state]) => states.has(state)).map(([state, label]) =>
-    `<span><i class="history-cell ${state}" aria-hidden="true"></i>${label}</span>`).join('');
-  return `<div class="history-cards">${cards}</div><div class="history-legend">${legend}</div>`;
-}
-
-function overallScreen() {
-  const {current, best, done, eligible} = Retiro.overallStats(data, today);
-  const days = n => number(n) + (n === 1 ? ' dia' : ' dias');
-  const metrics = [['Sequência atual', days(current)], ['Melhor sequência', days(best)],
-    ['Metas atingidas', number(done)], ['Taxa de conclusão', eligible ? Math.round(done * 100 / eligible) + '%' : '—']];
-  const wStart = Retiro.weekStart(today, weekStartDay());
-  const period = showMonth ? Retiro.historyPeriod(historyDate, 'month', weekStartDay()) : {
-    start:offset(wStart, -77), end:offset(wStart, 6)
-  };
-  const title = showMonth ? fmt(period.start, {month:'long', year:'numeric'}) : 'Últimas 12 semanas';
-  return `<dl class="stats-metrics">${metrics.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>
-    <p class="stats-note">A sequência conta dias seguidos com todas as metas atingidas.</p>
-    <div class="stats-range"><h2 class="stats-subtitle">${showMonth ? 'Histórico mensal' : title}</h2>${btn('statsRange', showMonth ? 'Ver 12 semanas' : 'Consultar mês', 'text-button')}</div>
-    ${showMonth ? periodControl(period, title) : '<p class="stats-note">' + shortDate(period.start) + ' – ' + shortDate(today) + '</p>'}
-    ${historyCards(period, showMonth ? 'month' : 'heat')}`;
-}
 
 function historyScreen() {
   const switcher = [['today','Hoje'], ['week','Semana'], ['month','Mês'], ['overall','Geral']].map(([mode, label]) =>
@@ -1066,7 +1022,8 @@ function recoveryScreen() {
   $('nav').innerHTML='';
   $('#main').innerHTML=header('Recuperar diário') + '<section class="config"><p role="alert">Não foi possível ler o diário. A sincronização está suspensa e os dados originais foram preservados.</p>' +
     btn('exportDiary','Exportar original','secondary') +
-    (isMac ? btn('latestBackup','Usar última cópia válida','secondary') : '') +
+    (isMac ? btn('latestBackup','Usar última cópia válida','secondary') :
+      isAndroid && Object.keys(data).length ? btn('deviceBackup','Usar cópia do aparelho','secondary') : '') +
     btn('importDiary','Escolher outro arquivo','primary') + '</section>';
 }
 async function backupAction(exporting) {
@@ -1082,18 +1039,23 @@ async function backupAction(exporting) {
   }
 }
 function connection() {
+  const heading = header('Sincronizar', btn('backSettings','Ajustes','text-button','left'));
+  return heading + cloudControls() + localConnection();
+}
+
+function localConnection() {
   const state = '<p id="sync-state" class="status" role="status">' + esc(syncStatus) + '</p>';
   if (isMac) {
     const info = pairingInfo;
     const ips = (info?.addresses || []).filter(ip => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip));
-    return header('Sincronizar') + cloudControls() + `<section class="config"><h2>Conectar seu Galaxy</h2>
+    return `<section class="config"><h2>Conectar seu Galaxy</h2>
       <p>Conecte os aparelhos ao mesmo Wi-Fi. No Galaxy, abra Sincronizar e informe os dados deste Mac.</p>
       <dl class="pair-values"><dt>Endereço do Mac</dt><dd><code>${esc(info ? ips.join(' ou ') || 'Conecte o Mac ao Wi-Fi' : 'Buscando endereço…')}</code></dd>
       <dt>Código de pareamento</dt><dd><code>${esc(info?.secret || 'Aguardando código…')}</code></dd></dl>
       <p class="sub">Mantenha o Monk aberto no Mac durante a sincronização.</p>
       ${info?.error ? '<p class="status" role="alert">' + esc(info.error) + '</p>' : ''}${state}</section>`;
   }
-  return header('Sincronizar') + cloudControls() + '<section class="config"><h2>Conectar ao Mac</h2><p>Na mesma rede Wi-Fi, abra Sincronizar no Mac e insira os dados abaixo.</p><form id="pair-form"><label>Endereço do Mac<input name="host" placeholder="192.168.1.10" autocomplete="off" spellcheck="false" maxlength="15" required value="' + esc(pair?.host || '') + '"></label><label>Código de pareamento<input name="code" type="password" autocomplete="off" required maxlength="32" value="' + esc(pair?.code || '') + '"></label><div class="pair-actions"><button class="primary">Sincronizar agora</button></div></form>' + state + '</section>';
+  return '<section class="config"><h2>Conectar ao Mac</h2><p>Na mesma rede Wi-Fi, abra Sincronizar no Mac e insira os dados abaixo.</p><form id="pair-form"><label>Endereço do Mac<input name="host" placeholder="192.168.1.10" autocomplete="off" spellcheck="false" maxlength="15" required value="' + esc(pair?.host || '') + '"></label><label>Código de pareamento<input name="code" type="password" autocomplete="off" required maxlength="32" value="' + esc(pair?.code || '') + '"></label><div class="pair-actions"><button class="primary">Sincronizar agora</button></div></form>' + state + '</section>';
 }
 
 function toggleWeekHabitRow(previousId, nextId) {
@@ -1125,6 +1087,7 @@ function actionElement(action) {
 }
 
 function render() {
+  disconnectMaps();
   if (recoveryState) {recoveryScreen();return;}
   syncNotice();
   const focused = document.activeElement;
@@ -1140,8 +1103,20 @@ function render() {
     else item.removeAttribute('aria-current');
   }
   $('#main').innerHTML = tab === 'diary' ? diary() : tab === 'history' ? historyScreen() : tab === 'settings' ? settingsScreen() : connection();
-  if (tab === 'diary' && !Retiro.routine(data,today).length && selected === today && !Retiro.archived(data,today).length)
+  if (tab === 'history' && historyMode === 'overall' && !showMonth) observeMaps();
+  if (tab === 'diary' && selected === today && !Retiro.routine(data,today).length && !Retiro.archived(data,today).length) {
+    $('#main > section')?.classList?.add('first-use');
+    const empty = $('#main .empty, #main .gl-empty p, #main .st-empty p');
+    if (empty) empty.textContent = 'Escolha uma sugestão ou toque em + para criar seu primeiro hábito.';
     $('#main').insertAdjacentHTML('beforeend', suggestions());
+  }
+  if (tab === 'diary') {
+    const routine = $('#main [data-act="routine"]');
+    if (routine) {
+      routine.title = isMac ? 'Editar rotina (⌘K)' : 'Editar rotina (Ctrl+K)';
+      routine.setAttribute('aria-keyshortcuts',isMac ? 'Meta+k' : 'Control+k');
+    }
+  }
   if (tab === 'diary' && monthOrigin)
     $('#main').insertAdjacentHTML('afterbegin', btn('returnMonth','Voltar ao mês','text-button','left'));
   if (restore && !dialog.open) {
@@ -1194,6 +1169,7 @@ dialog.addEventListener('input', e => {
     group.querySelector('[data-no-icons]').hidden = Boolean(group.querySelector('.habit-choice:not([hidden])'));
     return;
   }
+  if (e.target.id === 'routine-search') return;
   const form = e.target.form;
   for (const field of form?.elements || []) field.setCustomValidity?.('');
   updateAppearancePreview(form);
@@ -1280,14 +1256,28 @@ function typeFields(suggestDefaults = true) {
   });
 }
 
-function openTotal(current) {
+function openTotal(current, date = selected) {
   const id = current.id;
   editingId = id;
-  editingDate = selected;
+  editingDate = date;
   editingUnit = current.unit;
   editingSeen = Retiro.contributions(data, id, editingDate, editingUnit);
-  modal(current.name, 'log-form', '<label>Total do dia em ' + esc(current.unit) + '<input type="number" name="total" min="0" max="1000000" step="0.001" autofocus required value="' + current.total + '"></label><p class="sub">Meta de ' + number(current.goal) + ' ' + esc(current.unit) + ' em ' + fmt(selected, {day: 'numeric', month: 'long'}) + '.</p>' + save);
+  modal(current.name, 'log-form', '<label>Total do dia em ' + esc(current.unit) + '<input type="number" name="total" min="0" max="1000000" step="0.001" autofocus required value="' + current.total + '"></label><p class="sub">Meta de ' + number(current.goal) + ' ' + esc(current.unit) + ' em ' + fmt(date, {day: 'numeric', month: 'long'}) + '.</p>' + save);
   $('#log-form input').select();
+}
+
+function registerHabit(current, date, action) {
+  const {id,name,unit,total,goal} = current;
+  if (action === 'log' || action === 'count') return openTotal(current,date);
+  editingSeen = undefined;
+  if (action !== 'dose') {
+    write('log/' + id + '/' + date, total >= goal ? 0 : goal);
+    return;
+  }
+  const amount = Retiro.doseAmount(current);
+  if (amount + total > 1000000) { toast('Limite diário atingido.'); return; }
+  write('voice/' + newId() + '/' + date, {id, unit, amount, cancelled:false});
+  toast(name + ' · ' + number(total + amount) + ' de ' + number(goal) + ' ' + unit + (total + amount >= goal ? ' · Meta atingida' : ''));
 }
 
 async function navigate(id) {
@@ -1305,7 +1295,11 @@ async function navigate(id) {
   if (id === 'sync' && window.MacRetiro) {
     try { pairingInfo = await MacRetiro.pairing(); }
     catch { pairingInfo = {error: 'Não foi possível obter os dados. Abra Sincronizar novamente.'}; }
-    if (tab === 'sync') render();
+    // Pairing can finish after the user has started typing a recovery code.
+    if (tab === 'sync') {
+      const section = $('#sync-state')?.closest('section');
+      if (section) section.outerHTML = localConnection();
+    }
   }
 }
 
@@ -1377,7 +1371,7 @@ function enableHabitHold(main) {
     if (!card || !main.contains(card)) return;
     const cards = [...card.parentElement.children].filter(el => el.hasAttribute('data-habit') &&
       (!window.getMonkCompletedBottom?.() || el.dataset.done === card.dataset.done));
-    if (event.target.closest('[data-act^="prismLess:"], [data-act^="prismMore:"], .gl-step, .st-step, .pr-step')) return;
+    if (event.target.closest('.today-action, [data-act^="prismLess:"], [data-act^="prismMore:"], .gl-step, .st-step, .pr-step')) return;
     const handle = event.target.closest('[data-reorder-handle]');
     press = {id:event.pointerId, x:event.clientX, y:event.clientY, startX:event.clientX, startY:event.clientY,
       heldAt:performance.now() + 350, card, cards, handle};
@@ -1432,7 +1426,8 @@ function enableHabitHold(main) {
     const ids = cards.map(el => el.dataset.habit);
     const from = cards.indexOf(card), to = cards.indexOf(target);
     ids.splice(to, 0, ...ids.splice(from, 1));
-    write('routineOrder', Retiro.reorderedRoutine(data, ids));
+    try { write('routineOrder', Retiro.reorderedRoutine(data, ids)); }
+    catch (error) { handleDiaryError(error); return; }
     toast('Ordem dos hábitos salva.');
   }, true);
   for (const type of ['pointercancel', 'lostpointercapture']) {
@@ -1458,7 +1453,22 @@ function enableHabitHold(main) {
 }
 enableHabitHold($('#main'));
 
+document.addEventListener('keydown', event => {
+  if (event.defaultPrevented || event.isComposing || event.repeat || event.altKey ||
+      !(event.ctrlKey || event.metaKey) || event.shiftKey || tab !== 'diary' || recoveryState ||
+      document.querySelector('dialog[open]') || event.target.closest('input,textarea,select,[contenteditable]')) return;
+  if (event.key.toLowerCase() !== 'k' || !actionElement('routine')) return;
+  event.preventDefault();
+  editRoutine();
+  $('#routine-search')?.focus();
+});
+
 document.addEventListener('click', e => {
+  try { handleAction(e); }
+  catch (error) { handleDiaryError(error); }
+});
+
+function handleAction(e) {
   const pickBadge = e.target.closest('[data-pick-badge]');
   if (pickBadge) {
     const form = pickBadge.closest('form');
@@ -1496,8 +1506,24 @@ document.addEventListener('click', e => {
   const button = e.target.closest('[data-act]');
   if (!button) return;
   const [action, id] = button.dataset.act.split(':');
+  if (action === 'todayEntry') {
+    // Never use the last date selected in the diary for a Today action.
+    if (day() !== today) { refresh(); return; }
+    const habit = habits(data,today).find(h => h.id === id);
+    if (habit) registerHabit(habit, today, Retiro.entryMode(habit));
+    return;
+  }
   const current = ['log', 'toggle', 'dose', 'prismLess', 'prismMore'].includes(action) ? habits(data, selected).find(h => h.id === id) : null;
 
+  if (action === 'retrySnapshot') {
+    saveSnapshot(JSON.stringify(data));
+    toast($('#snapshot-notice').hidden ? 'Cópia local atualizada.' : 'Confira o espaço livre e tente novamente.');
+    return;
+  }
+  if (action === 'deviceBackup') {
+    readBackup(JSON.stringify(data));
+    return;
+  }
   if (action === 'latestBackup') {
     void MacRetiro.latestBackup().then(raw=>raw ? readBackup(raw) : toast('Nenhuma cópia local válida. Escolha um arquivo.'))
       .catch(()=>toast('Não foi possível abrir a cópia.'));
@@ -1524,8 +1550,11 @@ document.addEventListener('click', e => {
     return;
   }
   if (action === 'periodFilter') {
+    if (activePeriodFilter === id) return;
     activePeriodFilter = id || 'all';
-    render();
+    for (const pill of button.parentElement.children) pill.setAttribute('aria-pressed', String(pill === button));
+    for (const group of document.querySelectorAll('.period-group'))
+      group.hidden = activePeriodFilter !== 'all' && group.dataset.period !== activePeriodFilter;
     return;
   }
   if ((action === 'prismLess' || action === 'prismMore') && current && correctable(current)) {
@@ -1615,6 +1644,7 @@ document.addEventListener('click', e => {
   }
   if (action === 'cloudSync') void syncCloud(true);
   if (action === 'exportDiary' || action === 'importDiary') void backupAction(action === 'exportDiary');
+  if (action === 'backSettings') { void navigate('settings'); actionElement('pairing')?.focus(); return; }
   if (action === 'pairing') {dialog.close(); void navigate('sync');}
   if (action === 'appearance') {dialog.close(); window.openMonkAppearance();}
   if (action === 'voice') void openVoice();
@@ -1663,15 +1693,7 @@ document.addEventListener('click', e => {
     if (dialog.open) dialog.close();
     toast('Hábito adicionado · ' + name);
   }
-  if (action === 'toggle') editingSeen = undefined;
-  if (action === 'toggle' && current) write('log/' + id + '/' + selected, current.total >= current.goal ? 0 : current.goal);
-  if (action === 'dose' && current && Retiro.entryMode(current) === 'dose') {
-    const amount = Retiro.doseAmount(current);
-    if (amount + current.total > 1000000) { toast('Limite diário atingido.'); return; }
-    write('voice/' + newId() + '/' + selected, {id, unit: current.unit, amount, cancelled: false});
-    toast(current.name + ' · ' + number(current.total + amount) + ' de ' + number(current.goal) + ' ' + current.unit + (current.total + amount >= current.goal ? ' · Meta atingida' : ''));
-  }
-  if (action === 'log' && current) openTotal(current);
+  if (current && ['toggle','dose','log'].includes(action)) registerHabit(current, selected, action);
   if (action === 'pause') {
     modal('Pausar hábito', 'pause-form', '<p>A partir de hoje, os dias de pausa não contam na taxa nem na sequência. Os registros ficam guardados. A rotina volta no dia seguinte à data escolhida.</p>' +
       '<label>Pausar até (inclusive)<input name="until" type="date" required min="' + today + '" value="' + offset(today,6) + '"></label>' +
@@ -1693,7 +1715,7 @@ document.addEventListener('click', e => {
   if (action === 'archive') {
     modal('Arquivar hábito?', 'archive-form', '<p>O hábito sairá da rotina de hoje em diante. Os registros de dias anteriores continuam no diário.</p><button class="primary">Arquivar</button>' + btn('close', 'Cancelar'));
   }
-});
+}
 
 document.addEventListener('change', e => {
   if (e.target.name === 'notify') void MonkReminders.toggle(e.target);
@@ -1725,9 +1747,13 @@ document.addEventListener('change', e => {
   if (e.target.id === 'history-date' && e.target.value && e.target.value <= today) { selected = e.target.value; if ($('#phone-calendar') && dialog.open) dialog.close(); render(); }
 });
 
-document.addEventListener('submit', async e => {
+document.addEventListener('submit', e => {
+  void submitForm(e).catch(handleDiaryError);
+});
+
+async function submitForm(e) {
   const f = e.target;
-  if (f.id === 'voice-quick-form') return;
+  if (f.id === 'voice-quick-form' || f.id === 'routine-editor') return;
   e.preventDefault();
   const v = Object.fromEntries(new FormData(f));
 
@@ -1759,7 +1785,10 @@ document.addEventListener('submit', async e => {
         if (recoveryState.raw!=null) localStorage.setItem('monk.original.'+Date.now(),recoveryState.raw);
         if (recoveryState.widget && !AndroidRetiro.isolateWidgetData()) throw Error('Falha ao preservar a fila.');
         if (isMac) restored=merge(await MacRetiro.restoreDiary(restored));
-        localStorage.setItem('retiroData',JSON.stringify(restored));
+        if (recoveryState.snapshot && !AndroidRetiro.isolateDiarySnapshot()) throw Error('Falha ao preservar a cópia.');
+        const serialized = JSON.stringify(restored);
+        localStorage.setItem('retiroData',serialized);
+        saveSnapshot(serialized);
         data=restored;
         recoveryState=null;
         importWidgetTaps(true);
@@ -1917,7 +1946,7 @@ document.addEventListener('submit', async e => {
     if (data[tomorrow]?.value) write(tomorrow,{...data[tomorrow].value,...update});
   }
   dialog.close();
-});
+}
 
 window.dismissRetiro = () => {
   if ($('#voice-dialog').open) { $('#voice-dialog').close(); return true; }
@@ -2024,6 +2053,12 @@ window.MacRetiro?.onReminder?.(event => {
   MacRetiro.ackReminder(event.session);
 });
 let widgetInitialized = false;
+$('#appearance').addEventListener('close', () => {
+  if (tab === 'settings') {
+    render();
+    actionElement('appearance')?.focus({preventScroll:true});
+  }
+});
 window.addEventListener('monk-style-change', () => { if (tab === 'diary' || tab === 'history') render(); });
 window.addEventListener('monk-prefs-change', () => { updateWidgets(); if (tab === 'diary') render(); });
 render();

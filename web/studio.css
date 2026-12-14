@@ -50,7 +50,7 @@
   --surface: #faf8f3;
   --sidebar: #ece9e1;
   --ink: #13151a;
-  --muted: #6c6a63;
+  --muted: #5c5a54;
   --rule: rgba(154, 146, 132, .22);
   --edge: rgba(120, 114, 102, .28);
   --soft: #eeeae1;
@@ -722,6 +722,7 @@
 /* Agenda Header & Floating Cobalt Action Badge */
 .st-agenda {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 9px;
   padding: 4px 2px 0;
@@ -1140,7 +1141,7 @@
   white-space: nowrap;
 }
 .st-delta[data-down="true"] {
-  color: var(--st-amber);
+  color: color-mix(in srgb, var(--st-amber) 62%, var(--ink));
   background: color-mix(in srgb, var(--st-amber) 14%, var(--surface));
   border-color: color-mix(in srgb, var(--st-amber) 28%, transparent);
 }
@@ -1223,7 +1224,7 @@
   box-shadow: 0 3px 9px color-mix(in srgb, var(--st-tone) 36%, transparent);
 }
 :root[data-style="studio"][data-theme="dark"] .st-week .mw-check.is-done {color: #0e1118}
-.st-week .mw-percent {color: var(--st-tone)}
+.st-week .mw-percent {color: color-mix(in srgb, var(--st-tone) 60%, var(--ink))}
 .st-week .mw-detail {border-top-color: var(--st-clay-edge)}
 .st-week .mw-detail svg {fill: var(--st-tone)}
 .st-week .ow-table :is(th, td) {border-bottom-color: var(--st-clay-edge)}

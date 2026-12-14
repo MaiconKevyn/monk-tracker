@@ -83,6 +83,7 @@ function openDiary(data, AndroidRetiro) {
     activeElement: {matches: () => false, dataset: {}, id: ''},
     hidden: false,
     querySelector(sel) {
+      if (sel === "dialog[open]") return null;
       if (!elements.has(sel)) elements.set(sel, stubEl());
       return elements.get(sel);
     },
@@ -119,6 +120,7 @@ function openDiary(data, AndroidRetiro) {
   vm.runInContext(read('web/prism.js'), win);
   vm.runInContext(read('web/glass.js'), win);
   vm.runInContext(read('web/studio.js'), win);
+  vm.runInContext(read('web/statistics.js'), win);
   vm.runInContext(read('web/app.js'), win);
   function tap(act) {
     const target = {dataset: {act}, closest: s => s === '[data-act]' ? target : null};
@@ -231,4 +233,76 @@ test('all themes support badges, day periods, 3 layouts, completed-bottom, and s
     const html = vm.runInContext('diary()', win);
     assert.ok(html.includes('data-perfect="lotus"'), `${style} missing custom perfect-day icon lotus`);
   }
+});
+
+test('Today actions never overwrite the day selected in the diary', () => {
+  const M = require('../web/model.js');
+  const today = M.day(), yesterday = M.offset(today, -1);
+  let initial = M.change({}, 'dev', 'habit/gym/' + yesterday, {name:'Treino',type:'check',unit:'vez',goal:1});
+  initial = M.change(initial, 'dev', 'habit/water/' + yesterday,
+    {name:'Água',type:'count',mode:'dose',doseMl:250,unit:'L',goal:2});
+  initial = M.change(initial, 'dev', 'log/gym/' + yesterday, 1);
+  const {win, tap, main, storage} = openDiary(initial);
+  vm.runInContext("selected = offset(today,-1); tab = 'history'; historyMode = 'today'; render()", win);
+  tap('todayEntry:gym');
+  assert.match(main.innerHTML, /data-act="todayEntry:gym"[^>]+aria-pressed="true"/);
+  tap('todayEntry:water');
+  tap('todayEntry:gym');
+  const saved = M.merge(JSON.parse(storage.get('retiroData')));
+  const totals = date => Object.fromEntries(M.habits(saved,date).map(h => [h.id,h.total]));
+  assert.deepEqual(totals(yesterday), {gym:1,water:0});
+  assert.deepEqual(totals(today), {gym:0,water:.25});
+  assert.equal(vm.runInContext('selected',win),yesterday);
+});
+
+test('a failed diary write leaves the check unchanged, reports the problem and permits retry', () => {
+  const M = require('../web/model.js');
+  const initial = M.change({},'dev','habit/gym/'+M.day(),{name:'Treino',type:'check',unit:'vez',goal:1});
+  const {win,tap,storage} = openDiary(initial);
+  const set = win.localStorage.setItem;
+  win.localStorage.setItem = () => {throw Error('quota');};
+  tap('toggle:gym');
+  assert.match(win.document.querySelector('#notice').textContent,/Não foi possível salvar/);
+  assert.equal(vm.runInContext('habits(data,today)[0].total',win),0);
+  assert.equal(storage.get('retiroData'),JSON.stringify(initial));
+  win.localStorage.setItem = set;
+  tap('toggle:gym');
+  assert.equal(vm.runInContext('habits(data,today)[0].total',win),1);
+});
+
+test('date reuse during merge still validates every record and each new day', () => {
+  const {merge} = require('../web/model.js');
+  const record = {n:1,device:'abc',value:1};
+  const valid = {'log/a/2024-02-29':record};
+  assert.throws(() => merge(valid,{'log/b/2024-02-29':{...record,value:-1}}));
+  assert.throws(() => merge(valid,{'log/b/2025-02-29':record}));
+  assert.equal(Object.keys(merge(valid,{'log/b/2024-02-29':record})).length,2);
+});
+
+test('Android reconciles an interrupted WebView write and retains the newest clock per record', () => {
+  const M = require('../web/model.js'), day = M.day();
+  const base = M.change({},'dev','habit/gym/'+day,{name:'Treino',type:'check',unit:'vez',goal:1});
+  const snapshot = M.change(base,'dev','log/gym/'+day,1);
+  const web = M.change(snapshot,'dev','log/gym/'+day,0);
+  for (const [local,expected] of [[{},1],[base,1],[web,0]]) {
+    let copy = JSON.stringify(snapshot);
+    const {storage,tap} = openDiary(local,{
+      readDiarySnapshot:()=>copy,
+      saveDiarySnapshot:value=>{copy=value;return true;}
+    });
+    const total = raw => M.habits(M.merge(JSON.parse(raw)),day)[0].total;
+    assert.equal(total(storage.get('retiroData')),expected);
+    assert.equal(total(copy),expected);
+    tap('toggle:gym');
+    assert.equal(total(copy),1-expected);
+    assert.equal(storage.get('retiroData'),copy);
+  }
+});
+
+test('a damaged native copy suspends writes without replacing the WebView diary', () => {
+  const initial = {['log/gym/'+require('../web/model.js').day()]:{device:'dev',n:1,value:1}};
+  const {main,storage} = openDiary(initial,{readDiarySnapshot:()=>'{',saveDiarySnapshot:()=>assert.fail()});
+  assert.match(main.innerHTML,/Recuperar diário/);
+  assert.match(main.innerHTML,/Usar cópia do aparelho/);
+  assert.equal(storage.get('retiroData'),JSON.stringify(initial));
 });

@@ -12,7 +12,7 @@
 .mw-ring svg {position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--mw-track);stroke-width:4}
 .mw-ring .mw-arc {stroke:#94b767;transform:rotate(-90deg);transform-origin:center}
 .mw-ring b {font-size:clamp(.77rem,2.7vw,1.1rem)}
-.mw-grid {display:grid;width:100%;grid-template-columns:minmax(0,1fr) repeat(7,minmax(0,.13fr)) minmax(32px,.21fr);align-items:center;gap:2px;padding:4px 6px;text-align:center}
+.mw-grid {display:grid;width:100%;grid-template-columns:minmax(0,1fr) repeat(7,minmax(0,.13fr)) minmax(max(32px,1.9rem),.21fr);align-items:center;gap:2px;padding:4px 6px;text-align:center}
 .mw-labels {margin:9px 0 4px}
 .mw-labels h2 {font:700 1rem/1.25 system-ui,sans-serif;text-align:left;color:inherit}
 .mw-labels small {font:650 clamp(.47rem,1.7vw,.73rem)/1 system-ui,sans-serif;text-transform:uppercase;color:var(--mw-dim)}
@@ -21,6 +21,7 @@
 .mw-row button {font-family:inherit;min-height:44px;color:inherit}
 .mw-row button:focus-visible {outline-offset:-3px}
 .mw-name {display:flex;align-items:center;text-align:left;gap:6px;min-width:0}
+.mw-name > span {min-width:0;overflow-wrap:anywhere}
 .mw-name b,.mw-name small {display:block}
 .mw-name b {font-size:clamp(.76rem,2.9vw,1rem);line-height:1.14;overflow-wrap:anywhere}
 .mw-name small {color:var(--mw-dim);font-size:.72rem}

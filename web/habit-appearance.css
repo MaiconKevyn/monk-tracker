@@ -232,10 +232,39 @@
 .period-head {
   display: flex; align-items: center; gap: 6px; margin: 0;
   font: 650 .78rem/1.2 system-ui, sans-serif;
-  text-transform: uppercase; letter-spacing: .05em; color: var(--muted);
+  letter-spacing: .01em; color: var(--ink);
 }
 .period-head svg {width: 14px; height: 14px; color: var(--accent)}
-.period-head small {margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600}
+.period-head small {
+  margin-left:auto; display:flex; align-items:center; gap:8px; color:var(--muted);
+  font:550 .78rem/1.3 system-ui,sans-serif; font-variant-numeric:tabular-nums;
+}
+.period-head progress {appearance:none; width:clamp(42px,14vw,86px); height:5px; border:0; border-radius:5px; overflow:hidden}
+.period-head progress::-webkit-progress-bar {background:var(--rule)}
+.period-head progress::-webkit-progress-value {background:var(--accent);border-radius:5px}
+.period-group[hidden],#routine-editor [hidden],#routine-result:empty {display:none}
+#routine-editor.searching .routine-row {grid-template-columns:1fr}
+#routine-editor.searching .routine-row .iconbtn {display:none}
+#routine-result {font-size:.88rem;color:var(--muted)}
+@media(max-width:540px) {
+  :root[data-style] .period-filter {
+    background:var(--soft);padding:3px;border-radius:var(--radius-control);gap:1px;
+    margin:2px 0 6px;min-width:0;
+  }
+  :root[data-style] .period-filter .period-pill {
+    flex:1 0 auto;justify-content:center;min-width:44px;padding:0 3px;min-height:40px;
+    border:0;background:transparent;color:var(--muted);box-shadow:none;font-size:.8rem;
+  }
+  :root[data-style] .period-filter .period-pill[aria-pressed="true"] {
+    background:var(--surface);color:var(--ink);font-weight:700;box-shadow:0 1px 3px #0002;
+  }
+  .period-filter .period-pill svg {display:none}
+}
+@media(max-width:380px) {
+  #routine-editor .routine-row .option-card {grid-template-columns:28px minmax(0,1fr);gap:7px;padding:10px 8px}
+  #routine-editor .routine-row .option-symbol {width:28px;height:30px}
+  #routine-editor .routine-row .option-card > svg {display:none}
+}
 
 /* Universal layout switcher (List / Grid / Compact) for standard themes */
 .diary-views {
@@ -269,7 +298,8 @@
 .pr-list.is-compact .pr-glyph .habit-badge {font-size: 1rem}
 .pr-list.is-compact .pr-copy {display: flex; align-items: baseline; justify-content: space-between; gap: 8px}
 .pr-list.is-compact .pr-copy strong {font-size: .9rem}
-.pr-list.is-compact .pr-copy small {margin: 0; white-space: nowrap}
+.pr-list.is-compact .pr-copy small {margin:0;overflow-wrap:anywhere}
+.pr-list.is-compact .pr-copy {flex-wrap:wrap;row-gap:2px}
 .pr-list.is-compact .pr-ring {width: 30px; height: 30px}
 .pr-list.is-compact .pr-step {inset: 0 48px 0 auto}
 .pr-list.is-compact .pr-step button {width: 32px; min-height: 34px}
@@ -323,14 +353,17 @@
 .pr-compare-btn {display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;color:var(--ink);font-weight:600;width:100%}
 .pr-compare-btn svg,.dose-total svg {width:16px;height:16px;flex:none}
 .week-range,.weekly-summary {font-size:.9rem;line-height:1.6;text-align:center;color:var(--ink)}
-:root[data-style] .stats-view .history-mode button {padding-inline:2px;overflow-wrap:anywhere}
+:root[data-style] .stats-view .history-mode button {min-width:0;padding-inline:2px;overflow-wrap:anywhere;flex:1 0 4.25rem}
+@container (max-width:17.75rem) {
+  :root[data-style] .stats-view .history-mode button {flex-basis:50%}
+}
 .stats-month .history-strip.month-grid {grid-auto-flow:row;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;contain-intrinsic-size:auto 220px}
 .stats-month .month-day {display:grid;place-items:center;min-width:0;min-height:44px;padding:0;color:var(--ink);font-size:.8rem}
 :root[data-style] .stats-view .month-day .history-cell {display:grid;place-items:center;width:min(100%,34px);height:auto;aspect-ratio:1;border-radius:50%;line-height:1}
 :root[data-style] .stats-view .month-day :is(.done,.weekly,.recorded) {color:var(--mark-ink)}
 :root[data-style] .stats-view .month-day :is(.partial,.weeklyPartial) {background:transparent;border:2px solid var(--mark);border-right-style:dotted}
 :root .stats-month .week-labels small {margin:0}
-[hidden][data-weekly],#sync-notice[hidden],.routine-days[hidden] {display:none!important}
+[hidden][data-weekly],#snapshot-notice[hidden],#sync-notice[hidden],.routine-days[hidden] {display:none!important}
 .quick-suggestions {display:flex;flex-wrap:wrap;gap:8px}
 .quick-suggestions button {font-size:.88rem;min-height:44px;flex:auto}
 #quick-add-form .quick-suggestions {flex-wrap:nowrap;overflow:auto;padding:4px;scrollbar-width:thin}
@@ -343,7 +376,7 @@
 #quick-add-form .quick-mode {display:flex;flex-wrap:wrap;gap:0 16px}
 #quick-add-form .quick-mode label {display:flex;align-items:center;min-height:44px;gap:6px;font-weight:500}
 #quick-add-form .quick-mode input {width:18px;height:18px;min-height:0;accent-color:var(--accent)}
-#sync-notice {position:fixed;z-index:6;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));background:var(--surface);border:1px solid var(--edge);color:var(--ink);border-radius:22px;padding:8px 16px;box-shadow:0 4px 18px #0002}
+#snapshot-notice,#sync-notice {position:fixed;z-index:6;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));background:var(--surface);border:1px solid var(--edge);color:var(--ink);border-radius:22px;padding:8px 16px;box-shadow:0 4px 18px #0002}
 :root[data-style] :is(.pr-list,.gl-list,.st-list) :is(.pr-step,.gl-step,.st-step) {
   gap:2px;display:flex;align-items:center;justify-content:center;
 }
@@ -383,9 +416,8 @@
   :root[data-style] :is(.diary-shortcuts,.pr-chips) button {padding-inline:8px;font-size:.8rem}
   :root[data-style] :is(.diary-shortcuts,.pr-chips) svg {display:none}
   :root[data-style] :is(.gl-agenda,.st-agenda,.pr-agenda) h2 {font-size:1rem}
-  :root[data-style] :is(.gl-add-btn,.st-add-btn) span {display:none}
-  :root[data-style] .period-filter {flex-wrap:nowrap;overflow-x:auto;min-width:0;max-width:100%;scrollbar-width:none}
-  :root[data-style] .period-filter button {flex:none}
+  :root[data-style] .gl-add-btn span {display:none}
+  :root[data-style="studio"] .st-add-badge {flex:none;padding-inline:10px}
   :root[data-style] .stats-view .history-mode {font-size:.85rem}
 }
 #habit-form .reminder,#quick-add-form .quick-mode {border:1px solid var(--edge);border-radius:16px;padding:8px 12px;min-width:0}
@@ -418,7 +450,7 @@
 :root[data-style] .stats-card .history-card-head small {white-space:normal;overflow-wrap:anywhere;max-width:13em;text-align:right}
 :root[data-style] .stats-card .history-card-head {grid-template-columns:auto minmax(0,1fr) minmax(0,auto)}
 :root[data-style] .stats-view .month-day :is(.done,.weekly,.recorded) {
-  background:color-mix(in srgb,var(--mark) 65%,#000);color:#fff;
+  background:color-mix(in srgb,var(--mark) 50%,#000);color:#fff;
 }
 @media(max-width:560px) {
   :root[data-style] .stats-card .history-card-head {grid-template-columns:auto minmax(0,1fr)}
@@ -446,9 +478,18 @@
 }
 @media(max-height:560px) and (max-width:740px) {
   :root[data-style] .pr-head small {display:none}
-  :root[data-style] .period-filter .period-pill {min-height:36px;height:36px;padding:0 9px;font-size:.8rem}
+  :root[data-style] .period-filter .period-pill {min-height:36px;height:auto;padding:0 4px;font-size:.8rem}
   :root[data-style] .is-grid :is(.pr-ring,.gl-ring,.st-ring) b {font-size:10px}
   :root[data-style] :is(.gl-hero-ring,.st-hero-ring) strong {font-size:11px}
 }
 
 #habit-form .reminder output:not(:empty) {display:block;font-size:.83rem;line-height:1.4;margin-block:6px;color:var(--ink)}
+
+:root[data-style] .first-use :is(.gl-count-pill,.st-count-pill,.pr-agenda > span) {display:none}
+.first-use + .quick-suggestions {margin-top:12px}
+:root[data-theme="dark"] .stats-view .month-day :is(.done,.weekly,.recorded) {
+  background:color-mix(in srgb,var(--mark) 74%,white);color:#111116;
+}
+.save-error {font-weight:600;color:var(--ink);padding:12px;border-left:3px solid var(--accent);background:var(--soft)}
+
+#snapshot-notice {top:calc(8px + env(safe-area-inset-top));bottom:auto;max-width:calc(100% - 24px)}

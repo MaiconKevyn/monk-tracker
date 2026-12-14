@@ -38,7 +38,7 @@
   const validDay = d => typeof d === 'string' && dayPattern.test(d) && d >= '1000-01-01' && offset(d, 0) === d;
   const signedAmount = n => typeof n === 'number' && amount(Math.abs(n));
 
-  function valid(key, record) {
+  function valid(key, record, verifiedDays) {
     if (!record || !Number.isSafeInteger(record.n) || record.n < 1 || !idPattern.test(record.device)) return false;
     const parts = key.split('/');
     const v = record.value;
@@ -51,7 +51,11 @@
       (v.mantra === undefined || text(v.mantra, 120)) &&
       (v.perfectIcon === undefined || Object.hasOwn(perfectIcons, v.perfectIcon)) &&
       (v.weekStart === undefined || v.weekStart === 0 || v.weekStart === 1));
-    if (parts.length !== 3 || !idPattern.test(parts[1]) || !validDay(parts[2])) return false;
+    if (parts.length !== 3 || !idPattern.test(parts[1])) return false;
+    if (!verifiedDays?.has(parts[2])) {
+      if (!validDay(parts[2])) return false;
+      verifiedDays?.add(parts[2]);
+    }
     if (parts[0] === 'voice') return v && typeof v.id === 'string' && idPattern.test(v.id) &&
       (v.afterFloor === undefined || (Array.isArray(v.afterFloor) && v.afterFloor.every(s => typeof s === 'string' && idPattern.test(s)))) &&
       text(v.unit,24) && signedAmount(v.amount) && v.amount !== 0 && (!v.floor || v.amount > 0) && typeof v.cancelled === 'boolean' && (v.floor===undefined || v.floor===true);
@@ -97,12 +101,14 @@
   const indexOf = map => indexes.get(map) || buildIndex(map);
   function merge(...maps) {
     const result = Object.create(null);
+    // Many habits share each date. Validate its calendar arithmetic once per import.
+    const verifiedDays = new Set();
     for (const map of maps) {
       if (!map || Array.isArray(map) || typeof map !== 'object') throw Error('Dados inválidos');
       for (const [key, rec] of Object.entries(map)) {
         // A pre-0.18 client can still sync its retired challenge register.
         if (key === 'focus') continue;
-        if (!valid(key, rec)) throw Error('Registro inválido');
+        if (!valid(key, rec, verifiedDays)) throw Error('Registro inválido');
         const old = result[key];
         if (!old || rec.n > old.n || (rec.n === old.n && rec.device > old.device)) result[key] = rec;
       }

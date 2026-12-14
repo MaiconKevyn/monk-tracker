@@ -73,6 +73,7 @@ public class MainActivity extends Activity {
         Map.entry("assets/feedback/aurora.wav", "audio/wav"),
         Map.entry("cloud.js", "application/javascript"),
         Map.entry("reminders.js", "application/javascript"),
+        Map.entry("statistics.js", "application/javascript"),
         Map.entry("app.js", "application/javascript"),
         Map.entry("model.js", "application/javascript"),
         Map.entry("icons.js", "application/javascript"),
@@ -546,6 +547,15 @@ public class MainActivity extends Activity {
                 out.write(raw.getBytes(StandardCharsets.UTF_8));
             } catch (IOException e) { backupResult("error", ""); return; }
             pickDiary(true);
+        }
+        @JavascriptInterface public String readDiarySnapshot() {
+            return DiarySnapshot.read(MainActivity.this);
+        }
+        @JavascriptInterface public boolean saveDiarySnapshot(String json) {
+            return DiarySnapshot.save(MainActivity.this, json);
+        }
+        @JavascriptInterface public boolean isolateDiarySnapshot() {
+            return DiarySnapshot.isolate(MainActivity.this);
         }
         @JavascriptInterface public String widgetTaps() { return WidgetStore.pending(MainActivity.this); }
         @JavascriptInterface public boolean isolateWidgetData() { return WidgetStore.isolateWidgetData(MainActivity.this); }
