@@ -16,6 +16,7 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.util.SizeF;
 import android.view.View;
 import android.widget.RemoteViews;
 import java.time.LocalDate;
@@ -128,23 +129,26 @@ public class HabitRingsWidget extends AppWidgetProvider {
         ComponentName component = new ComponentName(c, HabitRingsWidget.class);
         if (manager.getAppWidgetIds(component).length == 0) return;
 
-        RemoteViews views = new RemoteViews(c.getPackageName(), R.layout.habit_rings_widget);
+        RemoteViews compact = new RemoteViews(c.getPackageName(), R.layout.habit_rings_widget_short);
+        RemoteViews cards = new RemoteViews(c.getPackageName(), R.layout.habit_rings_widget);
+        RemoteViews[] layouts = {compact, cards};
         PendingIntent openApp = PendingIntent.getActivity(
                 c, 4, new Intent(c, MainActivity.class),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        views.setOnClickPendingIntent(R.id.rings_root, openApp);
 
         WidgetTheme theme = WidgetTheme.current(c);
         int trackColor = theme.track;
         int defaultAccent = theme.accent;
         boolean dark = theme.dark;
 
-        WidgetTheme.tintBg(views, R.id.rings_root, theme.bg);
-        WidgetTheme.tintIcon(views, R.id.rings_cycle_icon, theme.accent);
-        views.setTextColor(R.id.rings_title, theme.ink);
-        views.setTextColor(R.id.rings_period, theme.muted);
-        views.setTextColor(R.id.rings_sub, theme.muted);
-        views.setTextColor(R.id.rings_empty, theme.muted);
+        for (RemoteViews views : layouts) {
+            views.setOnClickPendingIntent(R.id.rings_root, openApp);
+            WidgetTheme.tintBg(views, R.id.rings_root, theme.bg);
+            WidgetTheme.tintIcon(views, R.id.rings_cycle_icon, theme.accent);
+            views.setTextColor(R.id.rings_title, theme.ink);
+            views.setTextColor(R.id.rings_sub, theme.muted);
+            views.setTextColor(R.id.rings_empty, theme.ink);
+        }
 
         try {
             JSONObject cfg = new JSONObject(WidgetStore.snapshot(c, "rings"));
@@ -158,42 +162,41 @@ public class HabitRingsWidget extends AppWidgetProvider {
                 items = active;
             }
 
-            if (items == null || items.length() == 0) {
-                views.setViewVisibility(R.id.rings_empty, View.VISIBLE);
-                views.setViewVisibility(R.id.rings_grid, View.GONE);
-                views.setTextViewText(R.id.rings_sub, "0 METAS");
-            } else {
-                views.setViewVisibility(R.id.rings_empty, View.GONE);
-                views.setViewVisibility(R.id.rings_grid, View.VISIBLE);
-
-                int shownCount = Math.min(SLOT_IDS.length, items.length());
+            int count = items == null ? 0 : Math.min(SLOT_IDS.length, items.length());
+            cards.setViewVisibility(R.id.rings_row_1, count > 2 ? View.VISIBLE : View.GONE);
+            for (RemoteViews views : layouts) {
+                views.setViewVisibility(R.id.rings_empty, count == 0 ? View.VISIBLE : View.GONE);
+                views.setViewVisibility(R.id.rings_grid, count == 0 ? View.GONE : View.VISIBLE);
+                views.setViewVisibility(R.id.rings_sub, count == 0 ? View.GONE : View.VISIBLE);
+                views.setTextViewText(R.id.rings_sub, c.getString(R.string.rings_summary, week.done + "/" + week.eligible));
                 for (int i = 0; i < SLOT_IDS.length; i++) {
-                    if (i < shownCount) {
-                        JSONObject item = items.getJSONObject(i);
-                        int total = week.sameWeek ? item.optInt("total", 7) : item.optInt("scheduled", item.optInt("total", 7));
-                        int delta = week.deltas.getOrDefault(item.getString("id"), 0);
-                        int done = Math.max(0, Math.min(total, (week.sameWeek ? item.optInt("done") : 0) + delta));
-                        String label = item.optString("label", item.optString("name", ""));
-                        String fullName = item.optString("name", label);
-                        String iconKey = item.optString("icon", "spark");
-                        String badge = item.optString("badge", "");
-
-                        String tint = item.optString(dark ? "darkColor" : "lightColor");
-                        int accentColor = tint.matches("#[0-9a-fA-F]{6}") ? Color.parseColor(tint) : defaultAccent;
-                        views.setViewVisibility(SLOT_IDS[i], View.VISIBLE);
-                        views.setImageViewBitmap(IMG_IDS[i], renderRing(c, done, total, iconKey, badge, trackColor, accentColor));
-                        views.setTextViewText(LABEL_IDS[i], label);
-                        views.setTextColor(LABEL_IDS[i], theme.muted);
-                        views.setTextViewText(COUNT_IDS[i], done + "/" + total);
-                        views.setTextColor(COUNT_IDS[i], theme.ink);
-                        views.setContentDescription(SLOT_IDS[i], fullName + ": " + done + " de " + total + " dias esta semana");
-                    } else {
-                        views.setViewVisibility(SLOT_IDS[i], View.GONE);
-                    }
+                    views.setViewVisibility(SLOT_IDS[i], i < count ? View.VISIBLE : View.GONE);
                 }
-                views.setTextViewText(R.id.rings_sub, week.done + "/" + week.eligible + " METAS");
             }
-            manager.updateAppWidget(component, views);
+
+            for (int i = 0; i < count; i++) {
+                JSONObject item = items.getJSONObject(i);
+                int total = week.sameWeek ? item.optInt("total", 7) : item.optInt("scheduled", item.optInt("total", 7));
+                int delta = week.deltas.getOrDefault(item.getString("id"), 0);
+                int done = Math.max(0, Math.min(total, (week.sameWeek ? item.optInt("done") : 0) + delta));
+                String label = item.optString("label", item.optString("name", ""));
+                String fullName = item.optString("name", label);
+                String tint = item.optString(dark ? "darkColor" : "lightColor");
+                int accentColor = tint.matches("#[0-9a-fA-F]{6}") ? Color.parseColor(tint) : defaultAccent;
+                Bitmap ring = renderRing(c, done, total, item.optString("icon", "spark"),
+                        item.optString("badge", ""), trackColor, accentColor);
+                WidgetTheme.tintBg(cards, SLOT_IDS[i], theme.card);
+                for (RemoteViews views : layouts) {
+                    views.setImageViewBitmap(IMG_IDS[i], ring);
+                    views.setTextViewText(LABEL_IDS[i], views == cards ? fullName : label);
+                    views.setTextColor(LABEL_IDS[i], theme.ink);
+                    views.setTextViewText(COUNT_IDS[i], done + "/" + total);
+                    views.setTextColor(COUNT_IDS[i], theme.ink);
+                    views.setContentDescription(SLOT_IDS[i], fullName + ": " + done + " de " + total + " dias esta semana");
+                }
+            }
+            manager.updateAppWidget(component, new RemoteViews(Map.of(
+                    new SizeF(250, 110), compact, new SizeF(250, 224), cards)));
         } catch (JSONException e) {
             throw new IllegalStateException(e);
         }

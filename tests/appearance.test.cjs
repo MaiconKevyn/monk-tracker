@@ -587,3 +587,13 @@ test('synth preview schedules a chord without a sample and respects mute, zero v
   preview.click({currentTarget:preview});
   assert.equal(starts.length,2);
 });
+
+test('compact ring labels keep complete words and graphemes after removing routine prefixes', () => {
+  const {win} = openDiary({});
+  assert.equal(win.widgetShortLabel('Beber água'), 'Água');
+  assert.equal(win.widgetShortLabel('Ir à academia'), 'Academia');
+  assert.equal(win.widgetShortLabel('Escrever no diário'), 'Diário');
+  for (const name of ['Caminhar no parque', 'Jogar bola 🏀 no parque', 'Caminhadas 👨‍👩‍👧‍👦 de manhã', 'Caminhada 🏔️ em família']) {
+    assert.equal(win.widgetShortLabel(name), name);
+  }
+});

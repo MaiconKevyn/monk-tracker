@@ -337,8 +337,8 @@ function widgetShortLabel(name) {
   const clean = String(name || '').trim()
     .replace(/^(beber|ir [aà]s?|ler um(?:a)?|seguir a|fazer|estudar|escrever no|praticar)\s+/i, '')
     .replace(/^dia\s+/i, '');
-  const text = clean || String(name || '').trim();
-  return text.length > 12 ? text.slice(0, 12).trim() : text;
+  // The widget fits names to its actual width. A fixed UTF-16 cut can split emoji.
+  return clean.replace(/^[a-zà-öø-ÿ]/, c => c.toUpperCase()) || String(name || '').trim();
 }
 
 let lastCalendar;
