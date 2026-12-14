@@ -76,7 +76,11 @@ Pairing uses an encrypted connection at the application level (AES-GCM) over loc
 
 ## Enable voice logging (optional)
 
-On Android, add a habit to your routine before recording it. For example, after adding **Seguir a dieta**, say *“segui a dieta hoje”* to check it off. Tap the microphone widget, allow microphone access if prompted, and speak when **Ouvindo…** appears. Pause after speaking to save a clear command automatically. The speaker button toggles spoken receipts for this device. Receipts use an installed Portuguese voice. Choose **Digitar comando** to type instead, or **Desfazer** to undo the last voice entry. With no Gemini key, Monk uses the Android speech recognizer if available.
+On Android, add a habit to your routine before recording it. For example, after adding **Seguir a dieta**, say *“segui a dieta hoje”* to check it off. Tap the microphone widget, allow microphone access if prompted, and speak when **Ouvindo…** appears. Pause after speaking to save a clear command automatically. The speaker button toggles spoken receipts for this device. Receipts use an installed Portuguese voice. Choose **Digitar comando** to type instead. On the current day, press **⌘J** on Mac or **Ctrl+J** with an Android keyboard to type without opening the microphone. Enter submits the text, and Shift+Enter adds a line. **Desfazer** reverses the last entry and selects the original typed command for editing. Text is interpreted locally. The resulting diary entries follow your existing sync settings.
+
+For example, type *“Bebi 1,5 L de água e estudei inglês por vinte e cinco minutos.”* Use *“mais”* for a second distinct serving, such as *“Bebi 500 ml de água e mais 250 ml.”* Check the receipt before closing. The local parser recognizes a limited set of Portuguese phrases and may miss a habit in a complex sentence.
+
+With no Gemini key, Monk uses the Android speech recognizer if available.
 
 Voice logging sends up to 15 seconds of audio and your active habit definitions to Gemini 3.1 Flash-Lite. The app validates the returned actions before updating the diary. It keeps the recording in memory. Google’s handling of the request depends on the API tier. [Gemini API terms](https://ai.google.dev/gemini-api/terms)
 

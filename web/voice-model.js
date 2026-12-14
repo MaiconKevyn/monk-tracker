@@ -146,11 +146,11 @@
     meio: 0.5, meia: 0.5, um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5,
     seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, treze: 13, catorze: 14,
     quatorze: 14, quinze: 15, dezesseis: 16, dezessete: 17, dezoito: 18, dezenove: 19,
-    vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, sessenta: 60, cem: 100,
-    duzentos: 200, duzentas: 200, trezentos: 300, quatrocentos: 400, quinhentos: 500, quinhentas: 500
+    vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, sessenta: 60, setenta: 70, oitenta: 80, noventa: 90, cem: 100, cento: 100,
+    duzentos: 200, duzentas: 200, trezentos: 300, quatrocentos: 400, quinhentos: 500, quinhentas: 500, seiscentos: 600, setecentos: 700, oitocentos: 800, novecentos: 900, mil: 1000
   };
   const synonyms = {
-    agua: ['agua', 'hidrata', 'bebi', 'tomei', 'copo', 'garrafa', 'litro', 'ml'],
+    agua: ['agua', 'hidratacao'],
     leitura: ['leitura', 'ler', 'li', 'livro', 'pagina', 'paginas'],
     academia: ['academia', 'treino', 'treinei', 'malhei', 'musculacao', 'exercicio'],
     caminhada: ['caminhada', 'caminhar', 'caminhei', 'andei', 'andar', 'passo', 'passos'],
@@ -159,7 +159,7 @@
     meditar: ['meditar', 'meditei', 'meditacao', 'respirar', 'respirei'],
     escrever: ['diario', 'escrever', 'escrevi', 'journal', 'anotar', 'anotei']
   };
-  const stopWords = new Set(['de', 'da', 'do', 'das', 'dos', 'no', 'na', 'nos', 'nas', 'em', 'um', 'uma', 'a', 'o', 'ao', 'para', 'pra', 'por', 'hoje', 'eu', 'ja', 'meu', 'minha', 'como', 'dar', 'da', 'check', 'marcar', 'marca', 'registre', 'registrar', 'feito', 'conclui', 'completei', 'fiz']);
+  const stopWords = new Set(['de', 'da', 'do', 'das', 'dos', 'no', 'na', 'nos', 'nas', 'em', 'um', 'uma', 'a', 'o', 'ao', 'para', 'pra', 'por', 'hoje', 'eu', 'ja', 'meu', 'minha', 'como', 'dar', 'da', 'check', 'marcar', 'marca', 'registre', 'registrar', 'feito', 'conclui', 'completei', 'fiz', 'beber', 'tomar', 'seguir']);
 
   function extractNumberAndUnit(clause) {
     const clean = normalize(clause);
@@ -181,7 +181,7 @@
     // Word number + unit: "dez paginas", "dois copos", "trinta minutos"
     const tokens = clean.split(/[^a-z0-9]+/).filter(Boolean);
     for (let i = 0; i < tokens.length; i++) {
-      const num = wordNumbers[tokens[i]];
+      const num = Object.hasOwn(wordNumbers,tokens[i]) ? wordNumbers[tokens[i]] : undefined;
       if (num !== undefined && tokens[i + 1]) {
         const next = tokens[i + 1];
         if (units.has(next) || /^copos?$|^doses?$/.test(next)) {
@@ -195,123 +195,115 @@
     return null;
   }
 
-  function scoreHabit(clause, h) {
-    const clean = normalize(clause);
-    const words = new Set(clean.split(/[^a-z0-9]+/).filter(Boolean));
-    const nameNorm = normalize(h.name);
-    let score = 0;
-    if (clean.includes(nameNorm)) score += 10;
-    const nameTokens = nameNorm.split(/[^a-z0-9]+/).filter(w => w.length > 2 && !stopWords.has(w));
-    for (const token of nameTokens) {
-      if (words.has(token)) score += 5;
-      else if (token.length >= 4 && clean.includes(token.slice(0, Math.max(4, token.length - 1)))) score += 3;
+  // Fold "duzentos e trinta e cinco" before splitting independent actions at "e".
+  function spokenNumbers(text) {
+    const tokens = text.split(/\s+/);
+    const value = i => Object.hasOwn(wordNumbers, tokens[i]) ? wordNumbers[tokens[i]] : 0;
+    const result = [];
+    for (let i = 0; i < tokens.length; i++) {
+      let n = value(i);
+      if (n < 20) { result.push(tokens[i]); continue; }
+      if (n >= 100 && tokens[i+1] === 'e' && value(i+2) >= 1 && value(i+2) < 100) {
+        n += value(i+2);
+        i += 2;
+      }
+      if (n % 100 >= 20 && n % 10 === 0 && tokens[i+1] === 'e' && value(i+2) >= 1 && value(i+2) < 10) {
+        n += value(i+2);
+        i += 2;
+      }
+      result.push(n);
     }
-    const synList = synonyms[h.id] || [];
-    for (const syn of synList) {
+    return result.join(' ');
+  }
+
+  function scoreHabit(clean, words, qty, h) {
+    const name = normalize(h.name);
+    const exact = (' ' + clean + ' ').includes(' ' + name + ' ');
+    let score = exact ? 10 : 0;
+    for (const token of name.split(/[^a-z0-9]+/)) {
+      if (token.length > 2 && !stopWords.has(token) && words.has(token)) score += 5;
+    }
+    const aliases = Object.hasOwn(synonyms,h.id) ? synonyms[h.id] : [];
+    for (const syn of aliases) {
       if (syn.includes(' ') ? clean.includes(syn) : words.has(syn)) score += 4;
     }
-    // Bonus if unit in clause matches habit unit family
-    const qty = extractNumberAndUnit(clause);
-    if (qty && qty.unit) {
-      const uFrom = units.get(qty.unit);
-      const uTo = units.get(normalize(h.unit));
-      if (uFrom && uTo && uFrom.family === uTo.family) score += 2;
-      if (/^copos?$|^doses?$/.test(qty.unit) && model.entryMode(h) === 'dose') score += 4;
+    // Units can disambiguate a named habit. A drink verb or volume alone must
+    // not turn a different beverage into water. Keep shorthand like "500 ml".
+    const volume = units.get(qty?.unit)?.family === 'volume';
+    const serving = /^(copos?|doses?)$/.test(qty?.unit);
+    if (model.entryMode(h) === 'dose' && (volume || serving) &&
+        /^(?:(?:bebi|tomei|registre|anote|mais)\s+)*(?:[\d.,]+|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|mei[oa])\s*(?:ml|mililitros?|l|litros?|copos?|doses?)(?: e mei[oa])?$/.test(clean)) score += 4;
+    if (score && qty?.unit) {
+      const from = units.get(qty.unit), to = units.get(normalize(h.unit));
+      if (from && from.family === to?.family) score += 2;
+      if (serving && model.entryMode(h) === 'dose') score += 4;
     }
     return score;
   }
 
   function parseText(transcript, list) {
     const raw = String(transcript || '').trim();
-    if (!raw) return {status: 'ignore', transcript: '', actions: [], message: 'Não ouvi a frase.'};
-    const norm = normalize(raw);
-    // Split multi-habit clauses while protecting "e meio" / "e meia"
-    const protectedText = raw.replace(/\be\s+(mei[oa])\b/gi, '__E__$1');
-    const clauses = protectedText
-      .split(/(?:,|;|\.|(?:\s+e\s+)|(?:\s+tambem\s+))/i)
-      .map(s => s.replace(/__E__/g, 'e ').trim())
-      .filter(Boolean);
+    const decline = (status,message) => ({status, transcript:raw, actions:[], message});
+    if (!raw) return decline('ignore','Não ouvi a frase.');
+    if (raw.length > 1000) return decline('clarify','Use uma frase mais curta.');
+    if (raw.includes('?')) return decline('clarify','Confirme o que foi realizado hoje.');
+    if (/\b[1-9]\d{0,2}\.\d{3}\b/.test(raw)) return decline('clarify','Use vírgula para decimais ou escreva o número sem separador de milhar.');
+    const text = spokenNumbers(normalize(raw).replace(/(\d),(?=\d)/g,'$1.'));
+    const actions = new Map();
+    let skip = false;
+    for (const part of text.split(/([!?;]|\.(?!\d)|,|\s+mas\s+|\s+tambem\s+|\s+e\s+(?!mei[oa]\b))/)) {
+      const c = part.trim();
+      if (!c || c === 'e' || c === 'tambem' || c === ',') continue;
+      if (/^([.!?;]|mas)$/.test(c)) { skip = false; continue; }
+      if (/\bhoje\b/.test(c)) skip = false;
+      if (/\b(vou|vamos|irei|amanha|ontem|anteontem|quero|pretendo|planejo|preciso|devo|gostaria)\b/.test(c)) skip = true;
+      if (skip) continue;
+      if (/\bou\b/.test(c) || /(?:^|\s)-\d/.test(c) || /\d[.,]\d+[.,]\d/.test(c))
+        return decline('clarify','Informe uma quantidade por hábito.');
+      const negated = /\b(nao|nunca|nem|sem)\b/.test(c);
+      const words = new Set(c.split(/[^a-z0-9]+/).filter(Boolean));
+      const qty = extractNumberAndUnit(c);
+      const matches = list.map(h => ({h, score:scoreHabit(c,words,qty,h)}))
+        .filter(x => x.score > 0).sort((a,b) => b.score-a.score);
+      if (!matches.length) continue;
+      if (matches[1]?.score === matches[0].score)
+        return decline('clarify','Qual hábito você quis registrar, ' + matches[0].h.name + ' ou ' + matches[1].h.name + '?');
+      const h = matches[0].h;
+      const mode = model.entryMode(h);
+      if (mode === 'avoid') {
+        if (/\bnao (?:consegui|pude|evitei|deixei|passei)\b/.test(c)) continue;
+        if (!negated && !/\b(evitei|check|cumpri|conclui|completei|marque|marcar)\b/.test(c)) continue;
+      } else if (negated) continue;
 
-    const actions = [];
-    const usedIds = new Set();
-    let ambiguous = null;
-
-    for (const clause of clauses) {
-      const c = normalize(clause);
-      // Skip future intentions or yesterday
-      if (/\b(vou|irei|amanha|ontem|depois vou)\b/.test(c)) continue;
-      const hasNegation = /\b(nao|nunca|nem)\b/.test(c);
-
-      const scored = list
-        .map(h => ({h, score: scoreHabit(clause, h)}))
-        .filter(x => x.score > 0)
-        .sort((a, b) => b.score - a.score);
-
-      if (!scored.length) continue;
-      if (scored.length > 1 && scored[0].score === scored[1].score) {
-        ambiguous = 'Qual hábito você quis registrar: ' + scored[0].h.name + ' ou ' + scored[1].h.name + '?';
-        continue;
-      }
-      const best = scored[0].h;
-      const mode = model.entryMode(best);
-
-      // Negation handling: confirms avoid habits, ignores non-avoid habits
-      if (hasNegation) {
-        if (best.type === 'avoid') {
-          if (!usedIds.has(best.id)) {
-            usedIds.add(best.id);
-            actions.push({intent: 'complete', habitId: best.id, amount: 1, unit: best.unit});
-          }
-        }
-        continue;
-      }
-
-      if (usedIds.has(best.id)) continue;
-
+      const habitId = h.id;
+      let next;
       if (mode === 'check' || mode === 'avoid') {
-        usedIds.add(best.id);
-        actions.push({intent: 'complete', habitId: best.id, amount: 1, unit: best.unit});
-        continue;
-      }
-
-      const qty = extractNumberAndUnit(clause);
-      if (mode === 'dose') {
-        if (qty && /^copos?$|^doses?$/.test(qty.unit)) {
-          usedIds.add(best.id);
-          actions.push({intent: 'add', habitId: best.id, amount: qty.amount * (best.doseMl ?? 500), unit: 'ml'});
-        } else if (qty && qty.unit) {
-          usedIds.add(best.id);
-          actions.push({intent: 'add', habitId: best.id, amount: qty.amount, unit: qty.unit});
-        } else if (qty && !qty.unit) {
-          // Bare number like "agua 500" -> ml if >= 50, else habit unit
-          const inferredUnit = qty.amount >= 50 ? 'ml' : best.unit;
-          usedIds.add(best.id);
-          actions.push({intent: 'add', habitId: best.id, amount: qty.amount, unit: inferredUnit});
-        } else {
-          // "bebi agua" / "tomei agua" / "uma agua" -> 1 configured dose!
-          usedIds.add(best.id);
-          actions.push({intent: 'add', habitId: best.id, amount: best.doseMl ?? 500, unit: 'ml'});
-        }
-        continue;
-      }
-
-      // target or count
-      if (qty) {
-        usedIds.add(best.id);
-        actions.push({intent: 'add', habitId: best.id, amount: qty.amount, unit: qty.unit || best.unit});
+        next = {intent:'complete',habitId,amount:1,unit:h.unit};
+      } else if (mode === 'dose') {
+        const serving = !qty || /^(copos?|doses?)$/.test(qty.unit);
+        const amount = serving ? (qty?.amount ?? 1) * (h.doseMl ?? 500) : qty.amount;
+        const unit = serving ? 'ml' : qty.unit || (amount >= 50 ? 'ml' : h.unit);
+        next = {intent:'add',habitId,amount,unit};
+      } else if (qty) {
+        next = {intent:'add',habitId,amount:qty.amount,unit:qty.unit || h.unit};
       } else {
-        usedIds.add(best.id);
-        actions.push({intent: 'complete', habitId: best.id, amount: best.goal, unit: best.unit});
+        next = {intent:'complete',habitId,amount:h.goal,unit:h.unit};
       }
-    }
 
-    if (ambiguous) {
-      return {status: 'clarify', transcript: raw, actions: [], message: ambiguous};
+      const prior = actions.get(habitId);
+      if (prior) {
+        if (prior.intent === 'complete' && next.intent === 'complete') continue;
+        if (prior.intent !== 'add' || next.intent !== 'add' || !words.has('mais'))
+          return decline('clarify','Você mencionou ' + h.name + ' mais de uma vez. Informe o total ou use “mais” para somar.');
+        try {
+          next.amount = action(prior,list).amount + action(next,list).amount;
+          next.unit = h.unit;
+        } catch (error) { return decline('clarify',error.message); }
+      }
+      actions.set(habitId,next);
     }
-    if (!actions.length) {
-      return {status: 'ignore', transcript: raw, actions: [], message: 'Não identifiquei um hábito ativo em: "' + raw + '".'};
-    }
-    return {status: 'ok', transcript: raw, actions, message: 'OK'};
+    if (!actions.size) return decline('ignore','Não identifiquei um hábito realizado hoje.');
+    return {status:'ok',transcript:raw,actions:[...actions.values()],message:'OK'};
   }
 
   function spokenReceipt(items, list) {

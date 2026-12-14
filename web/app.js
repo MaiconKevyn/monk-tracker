@@ -1097,6 +1097,10 @@ function render(focusAction = null) {
     $('#main').insertAdjacentHTML('beforeend', suggestions());
   }
   if (tab === 'diary') {
+    const voice = $('#main [data-act="voice"]');
+    if (voice) {
+      voice.title = isMac ? 'Falar · ⌘J para digitar' : 'Falar · Ctrl+J para digitar';
+    }
     const routine = $('#main [data-act="routine"]');
     if (routine) {
       routine.title = isMac ? 'Editar rotina (⌘K)' : 'Editar rotina (Ctrl+K)';
@@ -1456,6 +1460,11 @@ document.addEventListener('keydown', event => {
   if (event.defaultPrevented || event.isComposing || event.repeat || event.altKey ||
       !(event.ctrlKey || event.metaKey) || event.shiftKey || tab !== 'diary' || recoveryState ||
       document.querySelector('dialog[open]') || event.target.closest('input,textarea,select,[contenteditable]')) return;
+  if (event.key.toLowerCase() === 'j' && actionElement('voice')) {
+    event.preventDefault();
+    openVoice(false, true);
+    return;
+  }
   if (event.key.toLowerCase() !== 'k' || !actionElement('routine')) return;
   event.preventDefault();
   editRoutine();

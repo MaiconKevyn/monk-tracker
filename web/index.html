@@ -23,7 +23,7 @@
     <button type="button" id="voice-close" class="iconbtn" aria-label="Fechar" title="Fechar"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12m0-12L6 18"/></svg></button>
   </header>
   <div class="voice-stage">
-    <canvas id="voice-orb" class="voice-orb-canvas" width="440" height="440" role="button" tabindex="0" aria-label="Entidade de voz"></canvas>
+    <canvas id="voice-orb" class="voice-orb-canvas" width="440" height="440" role="button" tabindex="0" aria-label="Gravar por voz"></canvas>
   </div>
   <p id="voice-status" role="status"></p>
   <p id="voice-hint">Fale naturalmente. Uma pausa encerra o registro.</p>
@@ -33,9 +33,10 @@
     <button type="button" id="voice-undo" class="secondary" hidden>Desfazer</button>
     <button type="button" id="voice-submit" class="primary">Gravar</button>
   </div>
-  <details id="voice-type"><summary>Digitar comando</summary>
+  <details id="voice-type"><summary><span>Digitar comando</span><span>Voltar à voz</span></summary>
     <form id="voice-quick-form" class="voice-quick-form">
-      <input id="voice-quick-input" type="text" placeholder="Ex.: Bebi 500 ml de água" autocomplete="off" aria-label="Comando por texto">
+      <textarea id="voice-quick-input" rows="2" maxlength="1000" placeholder="Ex.: Bebi 500 ml de água" autocomplete="off" enterkeyhint="send" aria-label="Comando por texto" aria-describedby="voice-local"></textarea>
+      <small id="voice-local">O texto é interpretado neste aparelho.</small>
       <button type="submit" class="secondary">Registrar</button>
     </form>
   </details>

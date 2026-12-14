@@ -166,3 +166,57 @@ test('pearl voice orb is wired in index.html, Android assets, and degrades clean
     globalThis.document = prevDoc;
   }
 });
+
+const localVoice = require('../web/voice-model.js');
+const commands = [
+  {...water, total:0, mode:'dose', doseMl:400}, {...gym,total:0},
+  {id:'ingles',name:'Estudar inglês',type:'count',mode:'count',unit:'min',goal:30,total:0},
+  {id:'jogos',name:'Dia sem videogame',type:'avoid',unit:'dia',goal:1,total:0},
+  {id:'leitura',name:'Ler um livro',type:'count',mode:'target',unit:'páginas',goal:10,total:0}
+];
+function interpret(text, list=commands) {
+  const decision=localVoice.parseText(text,list);
+  if(decision.status!=='ok')return {};
+  const items=localVoice.prepare(decision,list,list);
+  return Object.fromEntries(items.filter(item=>item.event).map(item=>[item.habitId,item.event.amount]));
+}
+
+test('preserva decimais e numerais compostos antes de separar ações',()=>{
+  assert.deepEqual(interpret('Bebi 1,5 L de água, treinei e estudei inglês por vinte e cinco minutos'),
+    {agua:1.5,academia:1,ingles:25});
+  assert.deepEqual(interpret('0.75 L de água e 1,5 h de inglês'),{agua:.75,ingles:90});
+  assert.deepEqual(interpret('Bebi quatrocentos e vinte e cinco ml de água'),{agua:.425});
+  assert.deepEqual(interpret('Li vinte e duas páginas e tomei meio copo de água'),{leitura:10,agua:.2});
+  assert.deepEqual(interpret('um litro e meio de água e uma hora e meia de inglês'),{agua:1.5,ingles:90});
+});
+test('distingue intenções, outras datas, negação e abstinência',()=>{
+  for(const text of ['Ontem treinei e li um livro','Quero ir à academia','Amanhã vou ler e beber água',
+    'Sem academia hoje','Joguei videogame','Não consegui evitar o videogame','Treinei?'])
+    assert.deepEqual(interpret(text),{},text);
+  assert.deepEqual(interpret('Não joguei e não fui à academia'),{jogos:1});
+  assert.deepEqual(interpret('Passei o dia sem videogame'),{jogos:1});
+  assert.deepEqual(interpret('Ontem treinei e hoje bebi água'),{agua:.4});
+  assert.deepEqual(interpret('Não fui à academia, mas estudei meia hora de inglês'),{ingles:30});
+});
+test('não deduz água de outra bebida, nem de um verbo isolado',()=>{
+  for(const text of ['Bebi um suco','Tomei o remédio','Bebi 200 ml de chá','um copo de leite'])
+    assert.deepEqual(interpret(text),{},text);
+  assert.deepEqual(interpret('Tomei 500 ml e fui à academia'),{agua:.5,academia:1});
+  assert.deepEqual(interpret('Beber café',[{...commands[0],name:'Beber água'}]),{});
+  const milk={...commands[0],id:'leite',name:'Beber leite'};
+  assert.deepEqual(interpret('bebi 200 ml de leite',[...commands,milk]),{leite:.2});
+  assert.equal(localVoice.parseText('500 ml',[...commands,milk]).status,'clarify');
+});
+test('soma doses distintas explicitamente e recusa duplicações ou valores duvidosos',()=>{
+  assert.deepEqual(interpret('1 litro de água e mais 200 ml'),{agua:1.2});
+  assert.deepEqual(interpret('dois copos de água e mais uma dose'),{agua:1.2});
+  for(const text of ['Bebi 500 ml de água e bebi 500 ml de água','treinei e bebi 1 ou 2 copos de água',
+    'bebi 1.500 ml de água','água -250 ml','água 2.1.0 L'])
+    assert.equal(localVoice.parseText(text,commands).status,'clarify',text);
+});
+test('não mistura a quantidade de um hábito com outro que tem nome semelhante',()=>{
+  const a={id:'meditar',name:'Meditar',type:'count',goal:5,unit:'min',mode:'count',total:0};
+  const b={...a,id:'medir',name:'Medir pulso'};
+  assert.deepEqual(interpret('Meditar 10 min',[a,b]),{meditar:10});
+  assert.deepEqual(interpret('medicina',[a,b]),{});
+});
