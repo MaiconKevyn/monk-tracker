@@ -405,11 +405,16 @@
   :root[data-style] :is(.pr-list,.gl-list,.st-list):not(.is-grid) :is(.pr-step,.gl-step,.st-step) {position:static;justify-content:flex-end;padding:0 10px 4px}
   :root[data-style] :is(.pr-list,.gl-list,.st-list):not(.is-grid) .dose-total {margin-right:auto}
 }
+/* Keep a three-digit percentage inside the stroke when the text scale changes. */
+:root[data-style] :is(.gl-hero-ring,.st-hero-ring) {
+  --ring-size:min(3.25rem,96px);
+  width:var(--ring-size);height:var(--ring-size);flex:0 0 var(--ring-size);container-type:inline-size
+}
+:root[data-style] :is(.gl-hero-ring,.st-hero-ring) strong {font-size:23cqi}
 @media(max-width:375px), (max-height:680px) {
   :root[data-style] :is(.gl-diary,.st-diary,.pr-diary) {gap:10px}
   :root[data-style] :is(.gl-hero,.st-hero) {min-height:0;padding:12px 14px;gap:8px}
-  :root[data-style] :is(.gl-hero-ring,.st-hero-ring) {width:62px;height:62px;flex-basis:62px}
-  :root[data-style] :is(.gl-hero-ring-label,.st-hero-ring-label) {font-size:1rem}
+  :root[data-style] :is(.gl-hero-ring,.st-hero-ring) {--ring-size:min(3.875rem,96px)}
   :root[data-style] :is(.gl-hero,.st-hero,.pr-head) h1 {font-size:1.4rem;margin-block:2px}
   :root[data-style] .diary-tools {flex-direction:row;gap:4px;flex-wrap:wrap}
   :root[data-style] :is(.gl-views,.st-views,.pr-views) button {min-width:32px;width:32px}
@@ -438,7 +443,7 @@
   :root[data-platform="mac"] main {padding-top:8px}
   :root[data-style] :is(.gl-diary,.st-diary,.pr-diary) {gap:6px}
   :root[data-style] :is(.gl-hero,.st-hero) {padding:6px 12px}
-  :root[data-style] :is(.gl-hero-ring,.st-hero-ring) {width:52px;height:52px;flex-basis:52px}
+  :root[data-style] :is(.gl-hero-ring,.st-hero-ring) {--ring-size:min(3.25rem,96px)}
   :root[data-style] :is(.gl-hero-top,.st-hero-top) {gap:4px}
   :root[data-style] :is(.gl-eyebrow,.st-eyebrow,.st-window-dots) {display:none}
   :root[data-style] :is(.gl-diary,.st-diary,.pr-diary) .period-head {margin:0;padding-block:2px}
@@ -472,15 +477,13 @@
   :root[data-style] .is-grid .dose-total svg {display:none}
   :root[data-style] .is-grid :is(.gl-progress,.st-progress) {display:none}
   :root[data-style] .is-grid :is(.pr-copy,.gl-copy,.st-copy) strong {font-size:1rem;line-height:1.15}
-  :root[data-style] :is(.gl-hero-ring,.st-hero-ring) {width:42px;height:42px;flex-basis:42px}
-  :root[data-style] :is(.gl-hero-ring-label,.st-hero-ring-label) {font-size:.75rem}
+  :root[data-style] :is(.gl-hero-ring,.st-hero-ring) {--ring-size:min(2.875rem,96px)}
   :root[data-style] :is(.gl-hero,.st-hero,.pr-head) h1 {font-size:1.15rem}
 }
 @media(max-height:560px) and (max-width:740px) {
   :root[data-style] .pr-head small {display:none}
   :root[data-style] .period-filter .period-pill {min-height:36px;height:auto;padding:0 4px;font-size:.8rem}
   :root[data-style] .is-grid :is(.pr-ring,.gl-ring,.st-ring) b {font-size:10px}
-  :root[data-style] :is(.gl-hero-ring,.st-hero-ring) strong {font-size:11px}
 }
 
 #habit-form .reminder output:not(:empty) {display:block;font-size:.83rem;line-height:1.4;margin-block:6px;color:var(--ink)}
@@ -493,3 +496,18 @@
 .save-error {font-weight:600;color:var(--ink);padding:12px;border-left:3px solid var(--accent);background:var(--soft)}
 
 #snapshot-notice {top:calc(8px + env(safe-area-inset-top));bottom:auto;max-width:calc(100% - 24px)}
+
+/* Opening the week is a separate action alongside the three layout choices. */
+:root[data-style] :is(.gl-views,.st-views,.pr-views) :is([data-act="diaryWeek"],[data-act="toggleCalendar"]) {
+  width:48px;min-width:48px;height:48px;min-height:48px;
+  color:var(--ink);background:var(--soft);box-shadow:none
+}
+:root[data-style] :is(.gl-views,.st-views,.pr-views) [aria-expanded="true"] {
+  background:var(--selected);color:var(--selectedInk)
+}
+:root[data-style] :is(.gl-views,.st-views,.pr-views) [aria-expanded] svg {width:19px;height:19px}
+:root[data-style] :is(.gl-views,.st-views,.pr-views) button[aria-expanded] {
+  padding:6px;margin-block:-6px;background-clip:content-box
+}
+:root[data-style] .gl-views button[aria-expanded] {padding:8px;margin-block:-8px}
+:root[data-style] .st-views button[aria-expanded] {padding:7px;margin-block:-7px}

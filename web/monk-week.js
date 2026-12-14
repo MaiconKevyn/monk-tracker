@@ -134,3 +134,62 @@ function dailyProgress(report) {
     return {ratio,eligible,isToday:d === today,label,dayName:names[i]};
   });
 }
+
+// Only day buttons consume these keys. Unmodified Tab and Enter retain their native behavior.
+function diaryDayForKey(date, key, startDay, today) {
+  let next;
+  switch (key) {
+    case 'ArrowLeft': next = Retiro.offset(date, -1); break;
+    case 'ArrowRight': next = Retiro.offset(date, 1); break;
+    case 'ArrowUp': next = Retiro.offset(date, -7); break;
+    case 'ArrowDown': next = Retiro.offset(date, 7); break;
+    case 'Home': next = Retiro.weekStart(date, startDay); break;
+    case 'End': next = Retiro.offset(Retiro.weekStart(date, startDay), 6); break;
+    default: return null;
+  }
+  if (next < '1000-01-01') return '1000-01-01';
+  return next > today ? today : next;
+}
+
+function diaryDayButton(style, d, done, total, partial) {
+  const prism = style === 'pr';
+  const prefix = prism ? '' : style + '-';
+  const complete = done > 0 && done === total;
+  const progress = complete ? ' · Todas as metas atingidas' :
+    (done || partial) ? ' · Progresso parcial · ' + done + ' de ' + total + ' metas atingidas' : '';
+  const label = fmt(d, {dateStyle:'full'}) + progress;
+  // Only animate a transition from a visible dot to a completed day.
+  const ignite = complete && document.querySelector(`#diary-week [data-act="day:${d}"] .day-dot`);
+  const mark = complete ? perfectMark(ignite) : `<i class="day-dot ${(done || partial) ? 'partial' : d === today ? 'today-ring' : ''}"></i>`;
+  const weekday = `<small>${fmt(d, {weekday:'short'}).replace('.', '')}</small>`;
+  const number = `<b>${Number(d.slice(-2))}</b>`;
+  return `<button type="button" class="${prefix}day" aria-pressed="${d === selected}" data-act="day:${d}"
+    ${d === today ? 'aria-current="date"' : ''} ${d > today || d < '1000-01-01' ? 'disabled' : ''} aria-label="${label}" title="${label}">
+    ${prism ? number + weekday : weekday + number}
+    <span class="day-status" aria-hidden="true">${mark}</span></button>`;
+}
+
+function diaryWeekStrip(style) {
+  const prism = style === 'pr';
+  const prefix = prism ? '' : style + '-';
+  const panel = prism ? 'diary-calendar' : style === 'gl' ? 'gl-strip gl-panel' : 'st-strip st-clay';
+  const period = Retiro.historyPeriod(selected, 'week', weekStartDay());
+  const {dates, rows} = Retiro.habitHistory(data, period, today);
+  const buttons = dates.map((d, i) => {
+    const states = rows.map(row => row.days[i]).filter(Retiro.isGoalDay);
+    const done = states.filter(state => state === 'done').length;
+    return diaryDayButton(style, d, done, states.length, states.includes('partial'));
+  }).join('');
+  const month = fmt(selected, {month:'long', year:'numeric'}).replace(' de ', ' ');
+  const title = month[0].toUpperCase() + month.slice(1);
+  const short = title.slice(0, 3) + ' ' + selected.slice(0, 4);
+  return `<section id="diary-week" data-week-style="${style}" class="${panel}" aria-label="Semana de ${fmt(period.start, {dateStyle:'long'})}">
+    <div class="${prism ? 'calendar-head' : prefix + 'strip-head'}">
+      <button type="button" class="${prism ? 'calendar-month' : prefix + 'month-btn'}" data-act="calendar" aria-label="Escolher data · ${month}" aria-haspopup="dialog">
+        ${icon('calendar')}<span class="month-long">${title}</span><span class="month-short">${short}</span>
+      </button>
+      <div class="week-arrows">${diaryWeekNavigation(period)}</div>
+    </div>
+    <div class="${prefix}days">${buttons}</div>
+  </section>`;
+}

@@ -578,17 +578,6 @@
   background: transparent;
 }
 :root[data-style="glass"] .gl-month-btn svg {width: 15px; height: 15px; color: var(--accent)}
-.gl-strip-nav {display: flex; align-items: center; gap: 4px}
-:root[data-style="glass"] .gl-strip-nav .iconbtn {
-  min-width: 32px;
-  min-height: 32px;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-}
 .gl-days {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -623,14 +612,11 @@
   font-variant-numeric: tabular-nums;
 }
 :root[data-style="glass"] .gl-day[aria-pressed="true"] {
-  background: var(--gl-primary-bg);
+  background: var(--custom-accent-l, #1765b6);
   border-color: rgba(255, 255, 255, .36);
-  color: var(--actionInk);
+  color: #fff;
   box-shadow: var(--gl-primary-shadow);
 }
-:root[data-style="glass"] .gl-day[aria-pressed="true"] small {color: var(--actionInk); opacity: .88}
-:root[data-style="glass"] .gl-day[aria-pressed="true"] .day-dot.today-ring {background: var(--actionInk); opacity: .9}
-:root[data-style="glass"] .gl-day[aria-pressed="true"] .day-dot.partial {border-color: var(--actionInk)}
 :root[data-style="glass"] .gl-day:disabled {opacity: .42}
 
 /* Agenda Section Header */
@@ -1356,3 +1342,5 @@
 }
 
 :root[data-style="glass"] .text-button {color:color-mix(in srgb,var(--accent) 68%,var(--ink))}
+
+#diary-week.gl-strip .iconbtn {background:transparent;border-color:transparent;box-shadow:none;color:var(--ink)}

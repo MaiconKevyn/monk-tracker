@@ -73,7 +73,7 @@ function openDiary(data, AndroidRetiro) {
   const stubEl = () => ({
     innerHTML: '', textContent: '', value: '', open: false, hidden: false,
     children: [], childElementCount: 0, dataset: {},
-    addEventListener() {}, setAttribute() {}, removeAttribute() {},
+    addEventListener() {}, setAttribute() {}, removeAttribute() {}, insertAdjacentHTML() {},
     querySelector: () => null, querySelectorAll: () => [], contains: () => false,
     focus() {}, close() {}, showModal() {}
   });
@@ -305,4 +305,55 @@ test('a damaged native copy suspends writes without replacing the WebView diary'
   assert.match(main.innerHTML,/Recuperar diário/);
   assert.match(main.innerHTML,/Usar cópia do aparelho/);
   assert.equal(storage.get('retiroData'),JSON.stringify(initial));
+});
+
+test('diary keyboard navigation respects week preferences, leap days, year boundaries and today', () => {
+  const {win} = openDiary({});
+  const next = (d, key, start = 1) => win.diaryDayForKey(d, key, start, '2026-12-12');
+  assert.equal(next('2024-03-01','ArrowLeft'), '2024-02-29');
+  assert.equal(next('2025-12-31','ArrowRight'), '2026-01-01');
+  assert.equal(next('2026-01-01','ArrowUp'), '2025-12-25');
+  assert.equal(next('2026-12-06','ArrowDown'), '2026-12-12');
+  assert.equal(next('2026-12-12','ArrowRight'), '2026-12-12');
+  assert.equal(next('2026-12-02','Home'), '2026-11-30');
+  assert.equal(next('2026-12-02','Home',0), '2026-11-29');
+  assert.equal(next('2026-12-02','End',0), '2026-12-05');
+  assert.equal(next('2026-12-10','End'), '2026-12-12');
+  assert.equal(next('1000-01-01','Home'), '1000-01-01');
+  for (const key of ['Tab','Enter','Escape',' ']) assert.equal(next('2026-12-01',key), null);
+});
+
+test('all calendars describe daily progress and retain the selected week across theme changes', () => {
+  const model = require('../web/model.js');
+  let d = model.change({},'a','habit/gym/2026-11-28',{name:'Treino',type:'check',unit:'vez',goal:1});
+  d = model.change(d,'a','habit/book/2026-11-28',{name:'Ler',type:'check',unit:'vez',goal:1});
+  d = model.change(d,'a','log/book/2026-12-03',1);
+  const {win,rootEl,storage} = openDiary(d);
+  const initial = storage.get('retiroData');
+  vm.runInContext("today = '2026-12-04'; selected = '2026-12-03'; calendarOpen = true;", win);
+  for (const style of ['prism','glass','studio']) {
+    rootEl.dataset.style = style;
+    const html = vm.runInContext('diary()',win);
+    assert.equal((html.match(/aria-current="date"/g)||[]).length,1);
+    assert.equal((html.match(/data-act="day:/g)||[]).length,7);
+    assert.match(html,/data-act="day:2026-12-03"[^>]*1 de 2 metas atingidas/);
+    assert.match(html,/data-act="day:2026-12-05"[^>]*disabled/);
+    assert.match(html,/aria-controls="diary-week"/);
+    assert.match(html,/Semana de 30 de novembro de 2026/);
+  }
+  assert.equal(storage.get('retiroData'),initial);
+});
+
+test('dates outside the diary format cannot enter the calendar, including its first partial week', () => {
+  const {win} = openDiary({});
+  vm.runInContext("today = selected = '2026-12-04'; calendarOpen = true;", win);
+  for (const date of ['0999-12-31','2026-02-29','0000-00-00','']) {
+    win.selectDiaryDay(date);
+    assert.equal(vm.runInContext('selected',win),'2026-12-04');
+  }
+  win.selectDiaryDay('1000-01-01');
+  const html = vm.runInContext('diary()',win);
+  assert.equal((html.match(/data-act="day:/g)||[]).length,7);
+  assert.match(html,/data-act="day:0999-12-31"[^>]*disabled/);
+  assert.doesNotMatch(html,/data-act="week:-7"/);
 });

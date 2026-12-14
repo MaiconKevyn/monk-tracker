@@ -584,11 +584,11 @@ function refreshDiaryCard(id, date) {
       if (pct) svg.insertAdjacentHTML('beforeend', `<circle class="${prefix}-hero-arc" cx="48" cy="48" r="39" pathLength="100" stroke-dasharray="${pct} 100"/>`);
     }
   }
-  const strip = $('.diary-calendar, .gl-strip, .st-strip');
+  const strip = $('#diary-week');
   if (strip) {
-    template.innerHTML = strip.matches('.gl-strip') ? glassWeekStrip() : strip.matches('.st-strip') ? studioWeekStrip() : week();
-    const selector = '[data-act="day:' + date + '"]';
-    strip.querySelector(selector)?.replaceWith(template.content.querySelector(selector));
+    const partial = list.some(h => !h.weeklyGoal && !h.trackingOnly && h.total > 0 && h.total < h.goal);
+    template.innerHTML = diaryDayButton(strip.dataset.weekStyle, date, done, total, partial);
+    strip.querySelector('[data-act="day:' + date + '"]')?.replaceWith(template.content.firstElementChild);
   }
   return true;
 }
@@ -657,43 +657,29 @@ function parseQuickHabit(raw) {
 
 function diaryWeekNavigation(period) {
   const backToToday = selected === today ? '' : iconBtn('diaryToday', 'Voltar para hoje', 'calendarToday');
-  const previous = iconBtn('week:-7', 'Semana anterior', 'left');
+  const previous = period.start <= '1000-01-01'
+    ? '<button type="button" class="iconbtn" disabled aria-label="Semana anterior">' + icon('left') + '</button>'
+    : iconBtn('week:-7', 'Semana anterior', 'left');
   const next = period.next > today
     ? '<button type="button" class="iconbtn" disabled aria-label="Próxima semana">' + icon('right') + '</button>'
     : iconBtn('week:7', 'Próxima semana', 'right');
   return backToToday + previous + next;
 }
 
-function week() {
-  const period = Retiro.historyPeriod(selected, 'week', weekStartDay());
-  const {dates, rows} = Retiro.habitHistory(data, period, today);
-  const buttons = dates.map((d, i) => {
-    const states = rows.map(row => row.days[i]).filter(Retiro.isGoalDay);
-    let dot = '';
-    if (states.length && states.every(state => state === 'done')) dot = 'done';
-    else if (states.some(state => state === 'done' || state === 'partial')) dot = 'partial';
-    else if (d === today) dot = 'today-ring';
-    const complete = dot === 'done';
-    const label = fmt(d, {dateStyle:'full'}) + (complete ? ' · Todas as metas atingidas' : '');
-    // A visible day just changed. Opening or revisiting a completed week stays quiet.
-    const ignite = complete && document.querySelector(`.diary-calendar [data-act="day:${d}"] .day-dot`);
-    const mark = complete ? perfectMark(ignite) : `<i class="day-dot ${dot}"></i>`;
-    return `<button type="button" class="day" aria-pressed="${d === selected}" data-act="day:${d}"
-      ${d > today ? 'disabled' : ''} aria-label="${label}" title="${label}">
-      <b>${Number(d.slice(-2))}</b><small>${fmt(d, {weekday:'short'}).replace('.', '')}</small>
-      <span class="day-status" aria-hidden="true">${mark}</span></button>`;
-  }).join('');
-  const month = fmt(selected, {month:'long', year:'numeric'}).replace(' de ', ' ');
-  return '<section class="diary-calendar"><div class="calendar-head"><h1 tabindex="-1">' +
-    btn('calendar', esc(month[0].toUpperCase() + month.slice(1)), 'calendar-month', 'calendar', 'Escolher data · ' + month) +
-    '</h1>' + diaryWeekNavigation(period) +
-    '</div><div class="days">' + buttons + '</div></section>';
+function selectDiaryDay(date, focusDay = false) {
+  if (!Retiro.validDay(date)) return;
+  selected = date > today ? today : date;
+  if (dialog.open && $('#phone-calendar')) {
+    modalOrigin = 'day:' + selected;
+    dialog.close();
+  }
+  render(focusDay ? 'day:' + selected : null);
 }
 
 function phoneCalendar() {
   const run = streak(data, selected);
   const sequence = run ? '<p class="sub">' + run + (run === 1 ? ' dia de sequência' : ' dias de sequência') + '</p>' : '';
-  modal('Escolher dia', 'phone-calendar', '<label>Ir para a data<input type="date" id="history-date" max="' +
+  modal('Escolher dia', 'phone-calendar', '<label>Ir para a data<input type="date" id="history-date" min="1000-01-01" max="' +
     today + '" value="' + selected + '"></label>' + sequence +
     (selected !== today ? btn('day:' + today, 'Voltar para hoje', 'secondary') : ''));
 }
@@ -1086,12 +1072,12 @@ function actionElement(action) {
   return action ? document.querySelector('[data-act="' + CSS.escape(action) + '"]') : null;
 }
 
-function render() {
+function render(focusAction = null) {
   disconnectMaps();
   if (recoveryState) {recoveryScreen();return;}
   syncNotice();
   const focused = document.activeElement;
-  const restore = $('#main').contains(focused) ? focused.dataset.act : null;
+  const restore = focusAction || ($('#main').contains(focused) ? focused.dataset.act : null);
   const wasHeading = focused.matches('h1');
   if (!$('nav').childElementCount) {
     $('nav').innerHTML = nav.map(([id, name, glyph], i) =>
@@ -1120,7 +1106,8 @@ function render() {
   if (tab === 'diary' && monthOrigin)
     $('#main').insertAdjacentHTML('afterbegin', btn('returnMonth','Voltar ao mês','text-button','left'));
   if (restore && !dialog.open) {
-    const replacement = actionElement(restore);
+    const replacement = actionElement(restore) ||
+      (restore.startsWith('week:') && actionElement('day:' + selected));
     (replacement && !replacement.disabled ? replacement : $('nav [aria-current]')).focus({preventScroll: true});
   }
   if (wasHeading) $('#main h1').focus({preventScroll: true});
@@ -1453,6 +1440,18 @@ function enableHabitHold(main) {
 }
 enableHabitHold($('#main'));
 
+$('#main').addEventListener('keydown', event => {
+  if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+  const button = event.target.closest('[data-week-style] button[data-act^="day:"]');
+  if (!button) return;
+  const date = button.dataset.act.slice(4);
+  const next = diaryDayForKey(date, event.key, weekStartDay(), today);
+  if (!next) return;
+  event.preventDefault();
+  if (next !== selected) selectDiaryDay(next, true);
+  else actionElement('day:' + selected)?.focus();
+});
+
 document.addEventListener('keydown', event => {
   if (event.defaultPrevented || event.isComposing || event.repeat || event.altKey ||
       !(event.ctrlKey || event.metaKey) || event.shiftKey || tab !== 'diary' || recoveryState ||
@@ -1651,16 +1650,13 @@ function handleAction(e) {
   if (action === 'nav') { monthOrigin = null; void navigate(id); }
   if (action === 'diaryToday') {
     if (day() !== today) refresh();
-    selected = today;
-    render();
-    actionElement('day:' + today)?.focus({preventScroll: true});
+    selectDiaryDay(today, true);
     return;
   }
   if (action === 'day' || action === 'week') {
-    selected = action === 'day' ? id : offset(selected, Number(id));
-    if (selected > today) selected = today;
-    if (dialog.open && $('#phone-calendar')) dialog.close();
-    render();
+    const date = action === 'day' ? id : offset(selected, Number(id));
+    selectDiaryDay(date < '1000-01-01' ? '1000-01-01' : date);
+    return;
   }
   if (action === 'new') {
     const quick = $('#quick-add-form');
@@ -1744,7 +1740,7 @@ document.addEventListener('change', e => {
   if (e.target.matches('#habit-form select[name="type"]')) {
     typeFields();
   }
-  if (e.target.id === 'history-date' && e.target.value && e.target.value <= today) { selected = e.target.value; if ($('#phone-calendar') && dialog.open) dialog.close(); render(); }
+  if (e.target.id === 'history-date' && e.target.value && e.target.validity.valid) selectDiaryDay(e.target.value, true);
 });
 
 document.addEventListener('submit', e => {

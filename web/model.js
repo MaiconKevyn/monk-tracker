@@ -192,7 +192,7 @@
   }
   function offset(d, delta) {
     const date = new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10) + delta));
-    return date.getUTCFullYear() + '-' + String(date.getUTCMonth()+1).padStart(2,'0') + '-' + String(date.getUTCDate()).padStart(2,'0');
+    return String(date.getUTCFullYear()).padStart(4, '0') + '-' + String(date.getUTCMonth()+1).padStart(2,'0') + '-' + String(date.getUTCDate()).padStart(2,'0');
   }
   function convert(n, from, to) {
     if (!from || from === to) return n;

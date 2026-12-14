@@ -1,37 +1,5 @@
 'use strict';
 
-function studioWeekStrip() {
-  const startDay = typeof weekStartDay === 'function' ? weekStartDay() : 1;
-  const period = Retiro.historyPeriod(selected, 'week', startDay);
-  const {dates, rows} = Retiro.habitHistory(data, period, today);
-  const buttons = dates.map((d, i) => {
-    const states = rows.map(row => row.days[i]).filter(Retiro.isGoalDay);
-    let dot = '';
-    if (states.length && states.every(state => state === 'done')) dot = 'done';
-    else if (states.some(state => state === 'done' || state === 'partial')) dot = 'partial';
-    else if (d === today) dot = 'today-ring';
-    const complete = dot === 'done';
-    const label = fmt(d, {dateStyle: 'full'}) + (complete ? ' · Todas as metas atingidas' : '');
-    const ignite = complete && document.querySelector(`.st-strip [data-act="day:${d}"] .day-dot`);
-    const mark = complete
-      ? (typeof perfectMark === 'function' ? perfectMark(ignite) : `<span class="day-flame${ignite ? ' ignite' : ''}">${icon('flame')}</span>`)
-      : `<i class="day-dot ${dot}"></i>`;
-    return `<button type="button" class="st-day" aria-pressed="${d === selected}" data-act="day:${d}"
-      ${d > today ? 'disabled' : ''} aria-label="${label}" title="${label}">
-      <small>${fmt(d, {weekday: 'short'}).replace('.', '')}</small>
-      <b>${Number(d.slice(-2))}</b>
-      <span class="day-status" aria-hidden="true">${mark}</span></button>`;
-  }).join('');
-  const month = fmt(selected, {month: 'long', year: 'numeric'}).replace(' de ', ' ');
-  return `<section id="st-diary-week" class="st-strip st-clay" aria-label="Semana atual">
-    <div class="st-strip-head">
-      <button type="button" class="st-month-btn" data-act="calendar" aria-label="Escolher data · ${esc(month)}">${icon('calendar')}<span>${esc(month[0].toUpperCase() + month.slice(1))}</span></button>
-      <div class="st-strip-nav">${diaryWeekNavigation(period)}</div>
-    </div>
-    <div class="st-days">${buttons}</div>
-  </section>`;
-}
-
 function studioHabit(h) {
   const mode = Retiro.entryMode(h);
   const measured = mode === 'dose' || mode === 'count';
@@ -107,10 +75,10 @@ function studioDiary(list) {
       </div>
       <div class="st-views" role="group" aria-label="Visualização do diário">
         ${layoutButtons('studioLayout', layout)}
-        <button type="button" data-act="diaryWeek" aria-label="Calendário" title="Calendário" aria-expanded="${calendarOpen}" aria-controls="st-diary-week">${icon('calendar')}</button>
+        <button type="button" data-act="diaryWeek" aria-label="Calendário" title="Calendário" aria-expanded="${calendarOpen}"${calendarOpen ? ' aria-controls="diary-week"' : ''}>${icon('calendar')}</button>
       </div>
     </div>
-    ${calendarOpen ? studioWeekStrip() : ''}
+    ${calendarOpen ? diaryWeekStrip('st') : ''}
     <div class="st-agenda">
       <h2>${heading}</h2>
       <span class="st-count-pill" aria-label="Metas do dia">${goals.total ? goals.done + '/' + goals.total : 'Sem metas'}</span>

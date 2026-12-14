@@ -44,3 +44,28 @@
 .ow-table :is(th,td) {padding:5px 2px;border-bottom:1px solid var(--mw-line);text-align:right;overflow-wrap:anywhere}
 .ow-table th:first-child {text-align:left;width:46%}
 .mw-check.is-recorded {color:var(--ink);background:var(--soft)}
+
+/* Keep the month and all three controls accessible at narrow widths and large text sizes. */
+#diary-week {container-type:inline-size}
+#diary-week > :first-child {gap:4px;flex-wrap:wrap}
+#diary-week [data-act="calendar"] {min-height:48px;min-width:0;max-width:100%;overflow-wrap:anywhere}
+#diary-week .week-arrows {display:flex;align-items:center;margin-left:auto;gap:3px}
+#diary-week .week-arrows .iconbtn {
+  width:48px;height:48px;min-width:48px;min-height:48px;padding:0;
+  display:grid;place-items:center;border-radius:50%
+}
+#diary-week :is(.week-arrows svg,[data-act="calendar"] svg) {flex:none;width:18px;height:18px}
+#diary-week .month-short {display:none}
+#diary-week [data-act^="day:"] {height:auto;min-height:48px;padding-inline:0}
+#diary-week [data-act^="day:"] b {font-size:clamp(14px,.92rem,7.8cqi)}
+#diary-week [data-act^="day:"] small {font-size:clamp(10px,.68rem,3.4cqi);opacity:1}
+#diary-week [data-act^="day:"][aria-pressed="true"] small {color:inherit}
+#diary-week .day-dot.today-ring {background:currentColor;opacity:1}
+#diary-week .day-dot.partial {border-color:currentColor}
+#diary-week button:focus-visible {outline:2px solid currentColor;outline-offset:-3px}
+@container (width < 22rem) {
+  #diary-week .month-long {display:none}
+  #diary-week .month-short {display:inline}
+  #diary-week [data-act="calendar"] {padding-inline:6px;gap:5px}
+  #diary-week .week-arrows {gap:1px}
+}

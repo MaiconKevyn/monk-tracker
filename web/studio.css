@@ -665,14 +665,6 @@
   box-shadow: var(--st-well-shadow);
 }
 :root[data-style="studio"] .st-month-btn svg {width: 15px; height: 15px; color: var(--accent)}
-.st-strip-nav {display: flex; align-items: center; gap: 6px}
-:root[data-style="studio"] .st-strip-nav .iconbtn {
-  min-width: 34px;
-  min-height: 34px;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-}
 .st-days {
   position: relative;
   display: grid;
@@ -708,15 +700,12 @@
   font-variant-numeric: tabular-nums;
 }
 :root[data-style="studio"] .st-day[aria-pressed="true"] {
-  background: var(--st-aura-bg);
+  background: var(--custom-accent-l, #3659c0);
   border-color: rgba(255, 255, 255, .42);
   color: #ffffff;
   box-shadow: 0 10px 20px rgba(62, 118, 246, .30), inset 0 1px 0 rgba(255, 255, 255, .45);
   transform: translateY(-1px);
 }
-:root[data-style="studio"] .st-day[aria-pressed="true"] small {color: rgba(255, 255, 255, .86)}
-:root[data-style="studio"] .st-day[aria-pressed="true"] .day-dot.today-ring {background: #ffffff; opacity: .95}
-:root[data-style="studio"] .st-day[aria-pressed="true"] .day-dot.partial {border-color: #ffffff}
 :root[data-style="studio"] .st-day:disabled {opacity: .40}
 
 /* Agenda Header & Floating Cobalt Action Badge */

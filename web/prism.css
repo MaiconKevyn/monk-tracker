@@ -125,3 +125,12 @@
 :root[data-style="prism"] .stats-view .heat-cell.inactive {fill:transparent;stroke:var(--edge);stroke-dasharray:1.5 2}
 :root[data-style="prism"] .stats-view .heat-cell.rest {fill:transparent;stroke:var(--edge);stroke-dasharray:3 2}
 :root[data-style="prism"] .stats-view .heat-cell.future {fill:transparent;stroke:var(--muted);stroke-dasharray:3 2;opacity:.55}
+
+:root[data-style="prism"][data-theme="dark"]:not([data-accent]) .diary-calendar {
+  --calendar:#46367c;--calendar-end:#322956
+}
+#diary-week.diary-calendar {color:white}
+#diary-week.diary-calendar .iconbtn {
+  color:inherit;border:0;background:rgb(0 0 0 / .16)
+}
+#diary-week.diary-calendar .day[aria-pressed="true"] {background:white;color:var(--calendar)}

@@ -8,8 +8,8 @@ android {
         applicationId 'app.retiro.habitos'
         minSdk 31
         targetSdk 35
-        versionCode 50
-        versionName '0.35.0'
+        versionCode 51
+        versionName '0.35.1'
     }
 
     sourceSets.main.assets.srcDirs = ['../../web']

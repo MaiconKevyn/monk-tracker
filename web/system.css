@@ -458,11 +458,10 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 
 .diary-calendar {padding:9px 14px 11px;border-radius:14px;background:linear-gradient(105deg,var(--calendar),var(--calendar-end));color:#fbfaf4}
 .calendar-head,.agenda-head,.daily-footer {display:flex;align-items:center;gap:6px}
-.calendar-head {margin-bottom:6px}
-.calendar-head h1 {margin:0 auto 0 0;min-width:0;font:600 .98rem/1.2 system-ui,sans-serif;letter-spacing:-.02em}
-.calendar-month {display:flex;align-items:center;gap:7px;min-height:30px;padding:0;text-align:left;color:inherit;font:inherit}
+.calendar-head {justify-content:space-between;margin-bottom:6px}
+.calendar-month {display:flex;align-items:center;gap:7px;padding:0;text-align:left;color:inherit;font:650 .98rem/1.2 system-ui,sans-serif;letter-spacing:-.02em}
 .calendar-month svg {width:16px;height:16px}
-.diary-calendar .iconbtn {background:transparent;border:0;box-shadow:none;color:inherit;width:32px;min-width:0;min-height:32px;padding:6px}
+
 .diary-calendar .iconbtn:disabled {opacity:.45}
 :root .diary-calendar .days {grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(3px,1vw,7px);margin:0;padding:0;border:0;overflow:visible}
 :root .diary-calendar .day {display:grid;align-content:center;justify-items:center;min-width:0;width:100%;height:46px;gap:1px;border:0;border-radius:14px;color:#fff;background:#ffffff13;box-shadow:none;font-family:system-ui,sans-serif}
@@ -508,7 +507,6 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 :root[data-platform="android"] nav [aria-current="page"] svg {color:var(--ink);background:transparent;stroke-width:2.5}
 :root[data-platform="android"] nav [aria-current="page"] .home-door {stroke:var(--surface)}
 :root[data-platform="android"] nav [aria-current="page"][data-act="nav:diary"] svg {fill:currentColor}
-:root[data-platform="android"] .calendar-head h1 {font-size:.98rem}
 @media(hover:hover) {
   .daily-card:hover .daily-tile {background:color-mix(in srgb,var(--card-tone) 43%,var(--surface))}
 }
