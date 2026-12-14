@@ -320,17 +320,23 @@ function handleDiaryError(error) {
     alert = document.createElement('p');
     alert.className = 'save-error';
     alert.setAttribute('role','alert');
-    (panel.querySelector('form') || panel).append(alert);
+    const submit = panel.querySelector('#habit-form button[type="submit"]');
+    if (submit) submit.before(alert);
+    else (panel.querySelector('form') || panel).append(alert);
   }
   alert.textContent = message;
   alert.scrollIntoView({block:'nearest'});
 }
 
-function store(next) {
+function store(next, reminder) {
   if (recoveryState) throw Error('Restaure seu diário antes de registrar.');
 
   const serialized = JSON.stringify(next);
-  try { localStorage.setItem('retiroData', serialized); }
+  try {
+    const commit = () => localStorage.setItem('retiroData', serialized);
+    if (reminder) MonkReminders.save(reminder.form, reminder.id, commit);
+    else commit();
+  }
   catch (cause) { throw new DiarySaveError('Falha ao salvar o diário', {cause}); }
   data = next;
   saveSnapshot(serialized);
@@ -398,11 +404,12 @@ function publishAndroidWidgets(date, accepted) {
   function widgetWeek(roster,date) {
     const items = sortDiaryItems(roster).map(h => {
       const mode = Retiro.entryMode(h);
+      const reminder = window.MonkReminders?.timeFor(h.id);
       return {
         id: h.id, name: h.name, mode, unit: h.unit, total: h.total, goal: h.goal,
         ...(h.pausedUntil ? {pausedUntil:h.pausedUntil} : {}),
         ...(h.weeklyGoal ? {weeklyGoal:h.weeklyGoal,weeklyDone:h.weeklyDone,weekEnd:Retiro.historyPeriod(date,'week',weekStartDay()).end} : {}),
-        ...(window.MonkReminders?.timeFor(h.id) ? {reminder:MonkReminders.timeFor(h.id)} : {}),
+        ...(reminder ? {reminder} : {}),
         trackingOnly: !!h.trackingOnly, done: h.total >= h.goal, doseMl: mode === 'dose' ? (h.doseMl ?? 500) : 0,
         amount: mode === 'dose' ? Retiro.doseAmount(h) : h.goal,
         ...widgetAppearance(h)
@@ -485,7 +492,7 @@ function habitColorHex(h) {
   return getComputedStyle(document.documentElement).getPropertyValue('--habit-' + color + (dark ? '-dark' : '-light')).trim();
 }
 
-function write(key, value) {
+function write(key, value, reminderForm) {
   const [kind, id, date] = key.split('/');
   const habitId = kind === 'voice' ? value.id : id;
   const beforeList = ['log', 'voice'].includes(kind) ? habits(data, date) : [];
@@ -497,7 +504,7 @@ function write(key, value) {
     storedValue = Object.keys(seen).length || habit.type === 'count'
       ? {total:value,seen,unit:habit.unit} : value;
   }
-  store(change(data, device, key, storedValue));
+  store(change(data, device, key, storedValue), reminderForm && {form:reminderForm,id});
   if (kind === 'log') editingSeen = undefined;
   queueCloud();
   if (!habit || !(refreshDiaryCard(habitId,date) || refreshTodayRow(habitId,date))) render();
@@ -1897,7 +1904,8 @@ async function submitForm(e) {
   if (v.name !== undefined && !v.name.trim()) { fieldError(f.elements.name, 'Escreva um nome.'); return; }
   if (f.id === 'habit-form') {
     if (f.elements.notify?.checked && f.elements.reminder.disabled) {
-      toast('Confirme a permissão de notificações antes de salvar.');
+      f.querySelector('.reminder small').textContent = 'Confirme a permissão ou desmarque o lembrete para salvar.';
+      f.elements.notify.focus();
       return;
     }
     const frequency = readFrequency(f);
@@ -1925,12 +1933,10 @@ async function submitForm(e) {
     else if (old?.convertVolume && old.unit===next.unit) next.convertVolume=true;
     if (old && old.unit !== next.unit && Retiro.convert(1,old.unit,next.unit) === null) {
       if (!window.confirm('As unidades são diferentes. Manter os registros de hoje e aplicar a mudança amanhã?')) return;
-      window.MonkReminders?.save(f,editingId);
-      write('habit/' + editingId + '/' + offset(today,1),next);
+      write('habit/' + editingId + '/' + offset(today,1),next,f);
       toast('Mudança agendada para amanhã.');
     } else {
-      window.MonkReminders?.save(f,editingId);
-      write('habit/' + editingId + '/' + today,next);
+      write('habit/' + editingId + '/' + today,next,f);
     }
   }
   if (f.id === 'log-form') {

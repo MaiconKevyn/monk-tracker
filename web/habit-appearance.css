@@ -425,8 +425,9 @@
   :root[data-style="studio"] .st-add-badge {flex:none;padding-inline:10px}
   :root[data-style] .stats-view .history-mode {font-size:.85rem}
 }
+#habit-form .reminder,#habit-form .save-error {overflow-wrap:anywhere}
 #habit-form .reminder,#quick-add-form .quick-mode {border:1px solid var(--edge);border-radius:16px;padding:8px 12px;min-width:0}
-#habit-form .reminder label:first-child {display:flex;align-items:center;gap:10px;min-height:44px}
+#habit-form .reminder label:first-child {display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer}
 #habit-form .reminder [hidden] {display:none}
 #habit-form .reminder [type=checkbox] {width:20px;height:20px;min-height:0;accent-color:var(--accent)}
 #habit-form .reminder small {display:block;font-size:.82rem;line-height:1.4;margin:6px 0;color:var(--muted)}
