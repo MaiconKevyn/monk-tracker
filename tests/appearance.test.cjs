@@ -357,3 +357,42 @@ test('dates outside the diary format cannot enter the calendar, including its fi
   assert.match(html,/data-act="day:0999-12-31"[^>]*disabled/);
   assert.doesNotMatch(html,/data-act="week:-7"/);
 });
+
+test('quick creation interprets compact durations, decimals and Brazilian step counts', () => {
+  const {win} = openDiary({});
+  for (const [name,goal,unit,mode] of [
+    ['Estudar 1h30',90,'min','count'],['Yoga 1 hora e 5 minutos',65,'min','count'],
+    ['Pausa 0h45',45,'min','count'],['Caminhar 5.000 passos',5000,'passos','count'],
+    ['Correr 2,5 km',2.5,'km','count'],['Correr 0.125 km',0.125,'km','count'],
+    ['Ler 30 páginas',30,'páginas','count'],['Beber 1,5 L de água',1.5,'L','dose'],
+    ['Treinar 10 repetições',10,'repetições','count'],['Água',3,'L','dose']
+  ]) {
+    const {habit} = win.parseQuickHabit(name);
+    assert.deepEqual([habit.goal,habit.unit,habit.mode],[goal,unit,mode],name);
+  }
+});
+
+test('quick creation reports invalid amounts and leaves ordinary check and avoidance habits alone', () => {
+  const {win} = openDiary({});
+  for (const name of ['Meditar 0 min','Caminhar -5 km','Correr −3 km','Estudar 1h78',
+    'Beber 0,0002 L de água','Correr 1000001 km','Treinar 1.2.3 km']) {
+    const result = win.parseQuickHabit(name);
+    assert.ok(result.error,name);
+    assert.equal(result.habit,undefined);
+  }
+  assert.equal(win.parseQuickHabit('Sem videogame').habit.type,'avoid');
+  assert.equal(win.parseQuickHabit('Conversar com a família').habit.type,'check');
+});
+
+test('direct and typed suggestions agree and matching active or archived names are excluded', () => {
+  const M = require('../web/model');
+  let d = M.change({},'test','habit/x/'+M.day(), {name:'Ler um livro',type:'check',unit:'vez',goal:1});
+  d = M.change(d,'test','habit/y/'+M.day(), {name:'Beber AGUA',type:'check',unit:'vez',goal:1,archived:true});
+  const {win}=openDiary(d);
+  assert.doesNotMatch(win.suggestions(9),/preset:(leitura|agua)/);
+  assert.equal(win.parseQuickHabit('Ler um livro').id,'leitura');
+  assert.equal(win.parseQuickHabit('Ler um livro').habit.mode,'target');
+  assert.equal(win.matchingHabit(win.parseQuickHabit('Água')).id,'y');
+  assert.equal(win.matchingHabit(win.parseQuickHabit('Ler um livro')).id,'x');
+  assert.equal(vm.runInContext('presets.every(p=>JSON.stringify(presetHabit(p))===JSON.stringify(parseQuickHabit(p[1])))',win),true);
+});

@@ -16,6 +16,10 @@ In **Diário**, use the period bar to focus on part of your day. **Livre** inclu
 
 **Estatísticas** has four views. **Hoje** shows current progress. Tap the circle to check or undo, the plus to add a serving or the pencil to correct a counter. These actions always apply to today, even when the diary is showing another date. **Semana** compares equivalent days of an ongoing week and full weeks in the past. **Mês** opens a monthly calendar. Select an active date to update the habit, then choose **Voltar ao mês**. **Geral** shows lifetime totals, streaks, and a 12-week calendar for each habit. Choose **Consultar mês** to revisit earlier months. Under **Aparência**, each device can use **Prisma**, **Glass**, or **Studio** in light or dark mode, customize the app accent color, pick an independent sound pack, switch between **Lista**, **Grade**, and **Compacto** in any theme, and optionally move completed habits to the bottom. Tap a daily goal to check it off, or use the plus and minus buttons to adjust water and other counters.
 
+## Add a habit quickly
+
+On today's diary, tap **+** or use **⌘N** on Mac or **Ctrl+N** with an Android keyboard. With the name empty, the suggestions show their goals and add a habit in one tap. Type a custom goal such as *Ler 25 páginas*, *Caminhar 5.000 passos* or *Estudar 1h30* (90 min). Check the preview, choose how to log progress, and press Enter to add. Clear the field to see suggestions again. For a custom unit or a local reminder use **Mais opções**.
+
 ## Counting, pauses, and local reminders
 
 - **Adicionar** interprets a quantity such as *Ler 10 páginas*. Choose **Somar páginas** for partial and extra amounts or **Marcar como feito** for a single check. Existing habits keep their entry mode. Tap the water total to correct it. Tap the rest of the card to add a dose. Liters and milliliters convert together, including previous corrections. A change between unrelated units can start tomorrow.

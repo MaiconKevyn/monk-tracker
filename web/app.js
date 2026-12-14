@@ -160,7 +160,7 @@ function appearanceAttributes(h, glyph) {
 
 const quickBadges = ['🔥', '💧', '📚', '🏋️', '🧘', '🎸', '🐶', '💊', '💻', '🌱', '☕', '🎯'];
 
-function appearancePicker(appearance = {}, baseIcon = 'spark') {
+function appearanceChoices(appearance) {
   const choices = (name, catalog, selected) => Object.entries(catalog).map(([key, label]) => {
     const swatch = name === 'color';
     const glyph = swatch ? '<i aria-hidden="true"></i>' : icon(key || 'refresh');
@@ -175,6 +175,10 @@ function appearancePicker(appearance = {}, baseIcon = 'spark') {
       ${search}<div class="habit-choices">${choices(name, {'':auto, ...catalog}, selected)}</div>
       ${search ? '<small data-no-icons role="status" hidden>Nenhum ícone encontrado.</small>' : ''}</fieldset>`;
   };
+  return group('icon', 'Ícone', Retiro.habitIcons, 'Automático') + group('color', 'Cor', Retiro.habitColors, 'Automática');
+}
+
+function appearancePicker(appearance = {}, baseIcon = 'spark', deferChoices = false) {
   const badge = Retiro.validBadge(appearance?.badge) ? appearance.badge.trim() : '';
   const badgeField = `<fieldset class="badge-field"><legend>Emoji ou monograma · <output data-choice-label="badge">${badge ? esc(badge) : 'Desativado'}</output></legend>
     <div class="badge-input-row"><input name="badge" maxlength="16" value="${esc(badge)}" placeholder="Ex.: 🎸, 🐶, AB" autocomplete="off" aria-label="Emoji ou monograma (até 2 caracteres)">
@@ -183,7 +187,7 @@ function appearancePicker(appearance = {}, baseIcon = 'spark') {
   const glyph = Object.hasOwn(Retiro.habitIcons, appearance.icon) ? appearance.icon : baseIcon;
   const previewGlyph = badge ? `<span class="habit-badge" aria-hidden="true">${esc(badge)}</span>` : icon(glyph);
   return `<details class="habit-appearance"><summary>Ícone, emoji e cor <span class="habit-preview" ${appearanceAttributes({appearance}, glyph)}>${previewGlyph}</span></summary>` +
-    badgeField + group('icon', 'Ícone', Retiro.habitIcons, 'Automático') + group('color', 'Cor', Retiro.habitColors, 'Automática') + '</details>';
+    badgeField + (deferChoices ? '' : appearanceChoices(appearance)) + '</details>';
 }
 
 function readAppearance(form) {
@@ -523,6 +527,7 @@ function write(key, value, reminderForm) {
       MonkFeedback.complete(target, {habitKind: effectKind, allDone: completedAll, color});
       if (kind === 'log') toast(completedAll ? 'Rotina do dia 100% concluída!' : 'Meta atingida · ' + habit.name);
     } else if (updated && updated.total < habit.total) {
+      MonkFeedback.clear?.();
       toast(correctable(updated) ? updated.name + ' · ' + number(updated.total) + ' ' + updated.unit
         : 'Desmarcado · ' + updated.name);
     } else if (updated && updated.total > habit.total) {
@@ -624,42 +629,52 @@ function optionCard(action, label, glyph, description = '', habit) {
     ${description ? '<small>' + esc(description) + '</small>' : ''}</span>${icon('right')}</button>`;
 }
 
-// Parse smart 1-line quick-add input like "Ler 15 páginas", "Beber água", "Caminhar 30 min", "Meditar"
+function presetHabit([id, name, type, goal, unit, icon, mode, doseMl]) {
+  const habit = {name, type, goal, unit, icon};
+  if (type === 'count') habit.mode = mode;
+  if (doseMl) habit.doseMl = doseMl;
+  return {id,habit};
+}
+
+function quickMeasurement(name) {
+  // Read mixed durations before looking for a single unit, including compact 1h30.
+  const duration = name.match(/(?<![\d.,])([+−-]?\s*\d+)\s*(?:h|horas?)\s*(?:e\s+)?(\d+)\s*(?:min(?:utos?)?)?\b/i);
+  const quantity = duration || name.match(/([+−-]?\s*\d+(?:[.,]\d+)*)\s*(ml|l|litros?|min(?:utos?)?|h|horas?|km|m|páginas?|paginas?|pág|vez(?:es)?|passos?|repetições|repeticoes)\b/i);
+  if (!quantity) return null;
+  const raw = quantity[1].replace(/\s/g,'');
+  const grouped = !duration && /^(passos?|repeti|vez|p[aá]g)/i.test(quantity[2]) && /^[1-9]\d{0,2}(?:\.\d{3})+$/.test(raw);
+  const amount = Number(grouped ? raw.replaceAll('.', '') : raw.replace(',', '.'));
+  if (duration && Number(duration[2]) >= 60) return {error:'Use de 0 a 59 minutos depois das horas. Ex.: 1h30.'};
+  const goal = duration ? amount * 60 + Number(duration[2]) : amount;
+  if (amount < 0 || !Number.isFinite(goal) || goal < 0.001 || goal > 1000000 || Math.round(goal * 1000) / 1000 !== goal)
+    return {error:'Use uma meta de 0,001 a 1.000.000 com até três casas decimais.'};
+  let unit = duration ? 'min' : quantity[2].toLowerCase();
+  if (/^l(itros?)?$/.test(unit)) unit = 'L';
+  else if (/^min/.test(unit)) unit = 'min';
+  else if (/^p[aá]g/.test(unit)) unit = 'páginas';
+  else if (/^rep/.test(unit)) unit = 'repetições';
+  return {goal, unit};
+}
+
 function parseQuickHabit(raw) {
   const name = raw.trim();
   const norm = normalizeText(name);
-  // Match known preset name directly
-  const exactPreset = presets.find(p => normalizeText(p[1]) === norm || norm === p[0]);
-  if (exactPreset) {
-    const [id, pName, type, goal, unit, glyph, mode, doseMl] = exactPreset;
-    const obj = {name: pName, type, goal, unit, icon: glyph};
-    if (mode === 'dose' || mode === 'target' || mode === 'count') obj.mode = mode;
-    if (doseMl) obj.doseMl = doseMl;
-    return {id, habit: obj};
+  const preset = presets.find(p => normalizeText(p[1]) === norm || norm === p[0]);
+  if (preset) return presetHabit(preset);
+  const id = newId();
+  if (/^(sem |evitar |parar de )/.test(norm))
+    return {id, habit:{name, type:'avoid', goal:1, unit:'dia', icon:'pause'}};
+  const icon = inferIcon(name);
+  const measure = quickMeasurement(name);
+  if (measure?.error) return measure;
+  if (measure || (icon === 'water' && /\bagua\b/.test(norm))) {
+    const {goal,unit} = measure || {goal:3,unit:'L'};
+    const water = icon === 'water' && Retiro.volumeScale(unit) > 0;
+    const habit = {name, type:'count', goal, unit, icon, mode:water ? 'dose' : 'count'};
+    if (water) habit.doseMl = 500;
+    return {id,habit};
   }
-  const iconName = inferIcon(name);
-  if (/^(sem |evitar |parar de )/.test(norm)) {
-    return {id: newId(), habit: {name, type: 'avoid', goal: 1, unit: 'dia', icon: 'pause'}};
-  }
-  // Check for embedded goal + unit like "Ler 15 páginas" or "Correr 5 km" or "Água 3 L"
-  const m = name.match(/(\d+(?:[.,]\d+)?)\s*(ml|l|litros?|min(?:utos?)?|h|horas?|km|m|páginas?|paginas?|pág\.?|vezes?)\b/i);
-  if (m) {
-    const goal = Number(m[1].replace(',', '.'));
-    let unit = m[2];
-    if (/^l(itros?)?$/i.test(unit)) unit = 'L';
-    else if (/^min/i.test(unit)) unit = 'min';
-    else if (/^p[aá]g/i.test(unit)) unit = 'páginas';
-    if (goal > 0 && goal <= 1000000) {
-      const isWater = iconName === 'water' && Retiro.volumeScale(unit) > 0;
-      const habit = {name, type: 'count', goal, unit, icon: iconName, mode: isWater ? 'dose' : 'count'};
-      if (isWater) habit.doseMl = 500;
-      return {id: newId(), habit};
-    }
-  }
-  if (iconName === 'water' && /\bagua\b/.test(norm)) {
-    return {id: newId(), habit: {name, type: 'count', goal: 3, unit: 'L', icon: 'water', mode: 'dose', doseMl: 500}};
-  }
-  return {id: newId(), habit: {name, type: 'check', goal: 1, unit: 'vez', icon: iconName}};
+  return {id, habit:{name, type:'check', goal:1, unit:'vez', icon}};
 }
 
 function diaryWeekNavigation(period) {
@@ -738,39 +753,104 @@ function withFrequency(habit, frequency) {
 }
 
 function suggestions(limit = 3) {
-  const known = new Set([...Retiro.routine(data,today), ...Retiro.archived(data,today)].map(h => h.id));
-  const choices = presets.filter(p => !known.has(p[0])).slice(0,limit);
+  const known = [...Retiro.routine(data,today), ...Retiro.archived(data,today)];
+  const ids = new Set(known.map(h => h.id));
+  const names = new Set(known.map(h => normalizeText(h.name.trim())));
+  const choices = presets.filter(([id,name]) => !ids.has(id) && !names.has(normalizeText(name))).slice(0,limit);
   if (!choices.length) return '';
-  return '<div class="quick-suggestions">' + choices.map(([id,name,,, ,glyph]) =>
-    btn('preset:' + id, name, 'secondary', glyph)).join('') + '</div>';
+  const buttons = choices.map(([id,name,type,goal,unit,glyph]) => {
+    const detail = type === 'count' ? number(goal) + ' ' + unit : '';
+    const label = name + (detail ? ' · ' + detail : '');
+    return btn('preset:' + id, '<strong>' + name + '</strong>' +
+      (detail ? '<small>' + detail + '</small>' : ''), 'quick-preset', glyph, 'Adicionar ' + label);
+  });
+  return '<div class="quick-suggestions" role="group" aria-label="Sugestões de hábitos">' + buttons.join('') + '</div>';
 }
 
 function addHabitDialog() {
+  const ideas = suggestions(presets.length);
   modal('Adicionar hábito', 'quick-add-form',
-    '<label>Novo hábito<input autofocus name="quick" maxlength="80" placeholder="Ex.: Ler 10 páginas" autocomplete="off"></label>' +
-    '<div id="interpretation" aria-live="polite"></div><button class="primary" type="submit">Adicionar</button>' +
-    suggestions(9) + '<details><summary>Período, frequência e aparência</summary>' +
-    periodField('') + frequencyFields() + appearancePicker() + '</details>' +
+    '<label>Novo hábito<input autofocus name="quick" maxlength="80" placeholder="Ex.: Ler 10 páginas" autocomplete="off" aria-describedby="interpretation"></label>' +
+    '<div id="interpretation" aria-live="polite"></div><button class="primary" type="submit" disabled>Adicionar</button>' +
+    (ideas ? '<section class="quick-ideas"><h3>Adicionar com um toque</h3>' + ideas + '</section>' : '') +
+    '<details class="quick-options"><summary>Período, frequência e aparência</summary>' +
+    periodField('') + frequencyFields() + appearancePicker({}, 'spark', true) + '</details>' +
     btn('new', 'Mais opções', 'text-button', 'pen'));
-  $('#quick-add-form input').focus();
+  const form = $('#quick-add-form');
+  // Most additions never open the icon and color catalog. Mount it once per form.
+  const picker = form.querySelector('.habit-appearance');
+  picker.addEventListener('toggle', function loadChoices() {
+    if (!picker.open) return;
+    picker.insertAdjacentHTML('beforeend', appearanceChoices({}));
+    picker.removeEventListener('toggle', loadChoices);
+  });
+  if (form.querySelectorAll('.quick-preset').length <= 3) form.querySelector('.quick-options').open = true;
+  form.elements.quick.focus();
 }
 
 function quickHabit(form) {
   const result = parseQuickHabit(form.elements.quick.value);
-  const choice = form.elements.quickMode?.value;
+  if (result.error) return result;
+  const choice = form.elements.quickMode?.value || form.dataset.chosenMode;
   if (choice && ['count','target'].includes(result.habit.mode)) result.habit.mode = choice;
   return result;
+}
+
+function validateBadge(form) {
+  const field = form.elements.namedItem('badge');
+  const value = field?.value.trim();
+  if (!value || Retiro.validBadge(value)) return true;
+  for (const details of form.querySelectorAll('details')) if (details.contains(field)) details.open = true;
+  fieldError(field, 'Use 1 emoji ou até 2 caracteres (sem símbolos especiais).');
+  return false;
+}
+
+function matchingHabit({id,habit}) {
+  const name = normalizeText(habit.name);
+  const same = h => h.id === id || normalizeText(h.name.trim()) === name;
+  return Retiro.routine(data,today).find(same) || Retiro.archived(data,today).find(same);
+}
+
+function openExisting(existing,form,frequency) {
+  if (existing.archived || !Retiro.definition(data,existing.id,today)) {
+    editRoutine();
+    toast('Esse hábito está arquivado. Toque nele para reativar.');
+    return;
+  }
+  const draft = form.elements.frequency.value === 'daily' ? {...existing} : withFrequency(existing, frequency);
+  const period = form.elements.period.value;
+  if (Object.hasOwn(Retiro.habitPeriods, period)) draft.period = period;
+  draft.appearance = {...existing.appearance, ...readAppearance(form)};
+  edit(draft);
 }
 
 function previewQuick(form) {
   const input = form.elements.quick.value.trim();
   const result = $('#interpretation');
-  if (!input) { result.textContent = ''; return; }
-  const {habit} = parseQuickHabit(input);
-  const mode = form.elements.quickMode?.value || habit.mode;
+  const ideas = form.querySelector('.quick-ideas');
+  if (ideas && ideas.hidden !== Boolean(input)) ideas.hidden = Boolean(input);
+  const options = form.querySelector('.quick-options');
+  if (input && !options.open) {
+    options.dataset.automatic = 'true';
+    options.open = true;
+  } else if (!input && options.dataset.automatic) {
+    options.open = false;
+    delete options.dataset.automatic;
+  }
+  const submit = form.querySelector('[type=submit]');
+  if (submit.disabled !== !input) submit.disabled = !input;
+  if (!input) {
+    delete form.dataset.chosenMode;
+    result.textContent = '';
+    return;
+  }
+  const {habit,error} = parseQuickHabit(input);
+  if (error) { result.textContent = error; return; }
+  const mode = form.dataset.chosenMode || habit.mode;
   const tracking = form.elements.frequency.value === 'tracking';
   if (tracking || habit.type !== 'count') {
-    result.textContent = tracking ? 'Apenas registrar · sem meta' : habit.type === 'avoid' ? 'Evitar no dia' : 'Marcar como feito';
+    const hint = tracking ? 'Apenas registrar · sem meta' : habit.type === 'avoid' ? 'Evitar no dia' : 'Marcar como feito';
+    if (result.textContent !== hint) result.textContent = hint;
   } else {
     const target = 'Meta de ' + number(habit.goal) + ' ' + esc(habit.unit);
     result.innerHTML = habit.mode === 'dose' ? target + ' · doses de ' + habit.doseMl + ' ml' :
@@ -780,6 +860,7 @@ function previewQuick(form) {
   }
 }
 document.addEventListener('input', event => {
+  if (event.target.name === 'quickMode') event.target.form.dataset.chosenMode = event.target.value;
   if (event.target.name === 'quick') previewQuick(event.target.form);
 });
 
@@ -1104,6 +1185,11 @@ function render(focusAction = null) {
     $('#main').insertAdjacentHTML('beforeend', suggestions());
   }
   if (tab === 'diary') {
+    const add = $('#main [data-act="pick"]');
+    if (add) {
+      add.title = isMac ? 'Adicionar hábito · ⌘N' : 'Adicionar hábito · Ctrl+N';
+      add.setAttribute('aria-keyshortcuts',isMac ? 'Meta+n' : 'Control+n');
+    }
     const voice = $('#main [data-act="voice"]');
     if (voice) {
       voice.title = isMac ? 'Falar · ⌘J para digitar' : 'Falar · Ctrl+J para digitar';
@@ -1139,6 +1225,9 @@ function updateAppearancePreview(form) {
   const type = form.elements.namedItem('type')?.value;
   const base = form.id === 'habit-form' && editingBaseIcon;
   const glyph = appearance.icon || base || (type === 'dose' ? 'water' : inferIcon(name, type));
+  const identity = JSON.stringify([glyph,appearance.badge,appearance.color]);
+  if (preview.dataset.identity === identity && form.elements.quick && document.activeElement === form.elements.quick) return;
+  preview.dataset.identity = identity;
   preview.innerHTML = appearance.badge ? `<span class="habit-badge" aria-hidden="true">${esc(appearance.badge)}</span>` : icon(glyph);
   if (appearance.color) preview.dataset.habitColor = appearance.color;
   else delete preview.dataset.habitColor;
@@ -1174,7 +1263,10 @@ dialog.addEventListener('input', e => {
 });
 
 function modal(title, form, body) {
-  if (!dialog.open) modalOrigin = document.activeElement.dataset.act;
+  if (!dialog.open) {
+    MonkFeedback.clear?.();
+    modalOrigin = document.activeElement.dataset.act;
+  }
   $('#panel').innerHTML = '<div class="modal-head"><h2 id="modal-title">' + esc(title) + '</h2>' + iconBtn('close', 'Fechar', 'close') + '</div><form id="' + form + '">' + body + '</form>';
   if (!dialog.open) dialog.showModal();
   if (form === 'archive-form') dialog.querySelector('form [data-act="close"]').focus();
@@ -1467,6 +1559,12 @@ document.addEventListener('keydown', event => {
   if (event.defaultPrevented || event.isComposing || event.repeat || event.altKey ||
       !(event.ctrlKey || event.metaKey) || event.shiftKey || tab !== 'diary' || recoveryState ||
       document.querySelector('dialog[open]') || event.target.closest('input,textarea,select,[contenteditable]')) return;
+  if (event.key.toLowerCase() === 'n' && actionElement('pick')) {
+    event.preventDefault();
+    actionElement('pick').focus({preventScroll:true});
+    addHabitDialog();
+    return;
+  }
   if (event.key.toLowerCase() === 'j' && actionElement('voice')) {
     event.preventDefault();
     openVoice(false, true);
@@ -1566,6 +1664,7 @@ function handleAction(e) {
   }
   if (action === 'periodFilter') {
     if (activePeriodFilter === id) return;
+    MonkFeedback.clear?.();
     activePeriodFilter = id || 'all';
     for (const pill of button.parentElement.children) pill.setAttribute('aria-pressed', String(pill === button));
     for (const group of document.querySelectorAll('.period-group'))
@@ -1679,9 +1778,13 @@ function handleAction(e) {
     const name = quick?.elements.quick.value.trim();
     const frequency = readFrequency(quick);
     if (!frequency) return;
-    const draft = withFrequency(name ? quickHabit(quick).habit : {}, frequency);
-    const period = quick?.elements.namedItem?.('period')?.value;
-    edit(null, {...draft, ...(Object.hasOwn(Retiro.habitPeriods, period) ? {period} : {}), appearance: readAppearance(quick)});
+    if (quick && !validateBadge(quick)) return;
+    const parsed = name ? quickHabit(quick) : {habit:{}};
+    if (parsed.error) { fieldError(quick.elements.quick, parsed.error); return; }
+    const draft = applyAppearance(withFrequency(parsed.habit, frequency), quick);
+    const existing = name && matchingHabit(parsed);
+    if (existing) { openExisting(existing, quick, frequency); return; }
+    edit(null, {...draft,id:parsed.id});
   }
   if (action === 'edit') edit(Retiro.routine(data, today).find(h => h.id === id));
   if (action === 'close') dialog.close();
@@ -1692,11 +1795,10 @@ function handleAction(e) {
   }
   if (action === 'preset') {
     if (Retiro.definition(data,id,today) || Retiro.archived(data,today).some(h => h.id === id)) { editRoutine(); return; }
-    const [, name, type, goal, unit, glyph, mode, doseMl] = presets.find(p => p[0] === id);
-    const record = {name, type, goal, unit, icon: glyph};
-    if (['target', 'dose', 'count'].includes(mode)) record.mode = mode;
-    if (doseMl) record.doseMl = doseMl;
-    const form = $('#quick-add-form');
+    const {habit:record} = presetHabit(presets.find(p => p[0] === id));
+    const {name,icon:glyph} = record;
+    const form = button.closest('#quick-add-form');
+    if (form && !validateBadge(form)) return;
     const frequency = readFrequency(form);
     if (!frequency) return;
     write('habit/' + id + '/' + today, applyAppearance(withFrequency(record, frequency), form));
@@ -1832,36 +1934,18 @@ async function submitForm(e) {
     return;
   }
 
-  if (f.id === 'quick-add-form' || f.id === 'habit-form') {
-    const badgeInput = f.elements.namedItem?.('badge');
-    const rawBadge = badgeInput?.value?.trim() || '';
-    if (rawBadge && !Retiro.validBadge(rawBadge)) {
-      fieldError(badgeInput, 'Use 1 emoji ou até 2 caracteres (sem símbolos especiais).');
-      return;
-    }
-  }
+  if ((f.id === 'quick-add-form' || f.id === 'habit-form') && !validateBadge(f)) return;
 
   if (f.id === 'quick-add-form') {
     const raw = String(v.quick || '').trim();
     if (!raw) { f.elements.quick.focus(); return; }
     const frequency = readFrequency(f);
     if (!frequency) return;
-    const {id, habit} = quickHabit(f);
-    const sameHabit = h => h.id === id || normalizeText(h.name) === normalizeText(habit.name);
-    const existing = Retiro.routine(data,today).find(sameHabit);
-    if (!existing && Retiro.archived(data,today).some(sameHabit)) {
-      editRoutine();
-      toast('Esse hábito está arquivado. Toque nele para reativar.');
-      return;
-    }
-    if (existing) {
-      const period = f.elements.namedItem?.('period')?.value;
-      const draft = v.frequency === 'daily' ? {...existing} : withFrequency(existing, frequency);
-      if (Object.hasOwn(Retiro.habitPeriods, period)) draft.period = period;
-      draft.appearance = {...existing.appearance, ...readAppearance(f)};
-      edit(draft);
-      return;
-    }
+    const parsed = quickHabit(f);
+    if (parsed.error) { fieldError(f.elements.quick,parsed.error); return; }
+    const {id,habit} = parsed;
+    const existing = matchingHabit(parsed);
+    if (existing) { openExisting(existing,f,frequency); return; }
     const created = applyAppearance(withFrequency(habit, frequency), f);
     write('habit/' + id + '/' + today, created);
     const addedRow = $('[data-habit="' + id + '"] .symbol');

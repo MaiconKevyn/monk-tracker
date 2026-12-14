@@ -23,6 +23,8 @@
 #fx-layer {
   position:fixed; inset:0; pointer-events:none; z-index:999; overflow:hidden;
 }
+/* Delayed particles are invisible until their first animated frame. */
+.fx-item, .fx-sweep {opacity:0}
 .fx-item {
   position:absolute; pointer-events:none; will-change:transform,opacity;
   --fx-color:var(--accent);

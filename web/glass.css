@@ -513,7 +513,11 @@
   transform: rotate(-90deg);
   transform-origin: center;
   filter: drop-shadow(0 0 6px var(--gl-glow));
-  transition: stroke-dasharray .35s cubic-bezier(.22, .85, .32, 1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-effects="on"] .gl-hero-arc {
+    transition: stroke-dasharray var(--motion-complete) var(--motion-curve);
+  }
 }
 .gl-hero-ring-label {
   font-size: .78rem;
@@ -833,7 +837,6 @@
 
 @media (hover: hover) and (pointer: fine) {
   .gl-habit:hover {
-    transform: translateY(-1px);
     background: var(--gl-surface-hover);
     border-color: color-mix(in srgb, var(--gl-tone) 36%, var(--gl-border));
   }
@@ -1295,8 +1298,8 @@
   background-size: 100% 100%;
   background-position: 0 0;
 }
-:root[data-style="glass"][data-effects="off"] .gl-habit:hover {
-  transform: none;
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root[data-effects="on"] .gl-habit:hover {transform:translateY(-1px)}
 }
 
 /* Mobile WebView GPU budget: keep frosted blur on the fixed dock and dialogs,

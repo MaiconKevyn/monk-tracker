@@ -24,6 +24,8 @@
   let audioCtx;
   let lastSound = -Infinity;
   let fxLayer;
+  const particles = new Set();
+  let progressId, progressTime;
 
   function ensureLayer() {
     if (fxLayer && fxLayer.isConnected) return fxLayer;
@@ -35,7 +37,10 @@
   }
 
   function clearLayer() {
-    if (fxLayer) fxLayer.replaceChildren();
+    progressId = null;
+    for (const animation of particles) animation.cancel();
+    particles.clear();
+    if (fxLayer?.childElementCount) fxLayer.replaceChildren();
   }
 
   function stopSound() {
@@ -156,7 +161,9 @@
     const last = kind === 'enter'
       ? (tall ? {opacity: 1} : {transform: 'none', opacity: 1})
       : {transform: 'none', opacity: 1};
-    activeMotions.get(element)?.cancel();
+    for (const [target, motion] of activeMotions) {
+      if (!target.isConnected || target === element) motion.cancel();
+    }
     const animation = element.animate([first, last], {duration, easing: curve});
     activeMotions.set(element, animation);
     const clear = () => {
@@ -225,8 +232,11 @@
 
   function runAnim(el, keyframes, options) {
     const a = el.animate(keyframes, options);
-    a.onfinish = () => el.remove();
-    a.oncancel = () => el.remove();
+    particles.add(a);
+    a.onfinish = a.oncancel = () => {
+      particles.delete(a);
+      el.remove();
+    };
   }
 
   function spawnRowSweep(row, style, habitKind, customColor = '') {
@@ -256,9 +266,18 @@
   function spawnHabitBurst(element, habitKind = 'spark', intensity = 'complete', explicitColor = '') {
     if (!canAnimate()) return;
     const style = root.dataset.style || 'prism';
-    const anchor = element?.isConnected ? element : document.querySelector('main');
-    if (!anchor) return;
+    const anchor = element;
+    if (!anchor?.isConnected) return;
     const rect = anchor.getBoundingClientRect();
+    if (!rect.width || !rect.height || rect.bottom <= 0 || rect.top >= innerHeight ||
+        rect.right <= 0 || rect.left >= innerWidth) return;
+    // A rapid series of taps updates every total but shares the same burst.
+    const id = intensity === 'progress' && anchor.closest('[data-habit]')?.dataset.habit;
+    const now = performance.now();
+    if (id && id === progressId && now - progressTime < 160 && particles.size) return;
+    clearLayer();
+    progressId = id;
+    progressTime = now;
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
     const customColor = resolveHabitColor(anchor, explicitColor);
@@ -499,7 +518,8 @@
   });
 
   window.MonkFeedback = {
-    enter(element) { animate(element, 'enter'); },
+    clear: cancelMotion,
+    enter(element) { cancelMotion(); animate(element, 'enter'); },
     progress(element, opts = {}) {
       if (document.hidden) return;
       const habitKind = opts.habitKind || 'water';

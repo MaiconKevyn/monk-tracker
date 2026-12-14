@@ -394,9 +394,8 @@
   box-shadow: var(--st-cta-shadow);
   font-weight: 660;
 }
-:root[data-style="studio"] .primary:not(:disabled):hover {
-  filter: brightness(1.08);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  :root[data-style="studio"] .primary:not(:disabled):hover {filter:brightness(1.08)}
 }
 :root[data-style="studio"] :is(.secondary, .iconbtn, .chip, .type-card, .icon-pick) {
   background: var(--st-clay-strong);
@@ -581,7 +580,11 @@
   transform: rotate(-90deg);
   transform-origin: center;
   filter: drop-shadow(0 0 8px rgba(255, 255, 255, .45));
-  transition: stroke-dasharray .35s cubic-bezier(.22, .85, .32, 1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-effects="on"] .st-hero-arc {
+    transition: stroke-dasharray var(--motion-complete) var(--motion-curve);
+  }
 }
 .st-hero-ring-label {
   font-size: .78rem;
@@ -704,7 +707,6 @@
   border-color: rgba(255, 255, 255, .42);
   color: #ffffff;
   box-shadow: 0 10px 20px rgba(62, 118, 246, .30), inset 0 1px 0 rgba(255, 255, 255, .45);
-  transform: translateY(-1px);
 }
 :root[data-style="studio"] .st-day:disabled {opacity: .40}
 
@@ -985,7 +987,6 @@
 
 @media (hover: hover) and (pointer: fine) {
   .st-habit:hover {
-    transform: translateY(-2px);
     background: var(--st-clay-hover);
     box-shadow: var(--st-clay-shadow-lg);
   }
@@ -1449,9 +1450,9 @@
 :root[data-style="studio"][data-effects="off"] .st-strip::before {
   display: none;
 }
-:root[data-style="studio"][data-effects="off"] .st-habit:hover,
-:root[data-style="studio"][data-effects="off"] .primary:hover {
-  transform: none;
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root[data-effects="on"] .st-habit:hover {transform:translateY(-2px)}
+  :root[data-style="studio"][data-effects="on"] .primary:not(:disabled):hover {transform:translateY(-1px)}
 }
 
 /* Mobile WebView GPU budget: streamline multi-layer shadows and SVG filters while scrolling. */
