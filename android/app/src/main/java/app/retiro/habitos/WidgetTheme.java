@@ -1,5 +1,6 @@
 package app.retiro.habitos;
 
+import android.animation.ArgbEvaluator;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
@@ -8,6 +9,8 @@ import android.graphics.Color;
 import android.widget.RemoteViews;
 
 final class WidgetTheme {
+    private static final ArgbEvaluator TINT_BLEND = new ArgbEvaluator();
+
     final String style;
     final boolean dark;
     final int bg;
@@ -125,6 +128,18 @@ final class WidgetTheme {
                             0xFFF6F5F8, 0xFFFFFFFF, 0xFFEAE3FA, 0xFFEEECF3,
                             0xFFDBD8E1, 0xFF6444BD, 0xFFFFFFFF, 0xFF24222A, 0xFF625F6C);
         }
+    }
+
+    // Retain the chosen accent unless the filled and empty parts look too similar.
+    int progressTint() {
+        float background = Color.luminance(track) + 0.05f;
+        int tint = accent;
+        for (int step = 1; step <= 10; step++) {
+            float foreground = Color.luminance(tint) + 0.05f;
+            if (Math.max(background, foreground) >= 3 * Math.min(background, foreground)) return tint;
+            tint = (int) TINT_BLEND.evaluate(step / 10f, accent, ink);
+        }
+        return ink;
     }
 
     static void tintBg(RemoteViews views, int viewId, int color) {

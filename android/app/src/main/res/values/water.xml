@@ -1,6 +1,10 @@
 <resources>
     <string name="water_name">Monk · Água</string>
-    <string name="water_setup">Ative o hábito de água no diário</string>
-    <string name="water_preview">Água · +500 ml</string>
+    <string name="water_setup">Ativar no Diário</string>
+    <string name="water_empty">Água</string>
+    <string name="water_preview">+500 ml</string>
     <string name="water_preview_total">0 / 3 L</string>
+    <string name="water_dose">+%1$s ml</string>
+    <string name="water_description">%1$s. Adicionar %2$s ml. %3$s de %4$s %5$s.</string>
+    <string name="water_setup_description">Abrir o Diário para configurar um hábito de água</string>
 </resources>

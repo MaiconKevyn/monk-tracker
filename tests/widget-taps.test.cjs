@@ -20,3 +20,20 @@ test('widget taps preserve their order and can be replayed after a save before a
   const cleared = applyWidgetTaps(saved, 'phone', [event('uncheck/undo2', 'treino', 0, 'vez', {uncheck:true})]);
   assert.deepEqual(habits(cleared, day).map(h => h.total), [0.6, 0]);
 });
+
+test('water widget keeps the saved serving unit when replaying a batch after an upgrade', () => {
+  const day = '2026-12-14';
+  for (const [unit, goal, amount] of [['L', 3, 0.5], ['litros', 3, 0.5], ['ml', 3000, 500], ['mililitros', 3000, 500]]) {
+    const diary = change({}, 'phone', 'habit/agua/' + day, {
+      name: 'Beber água', type: 'count', mode: 'dose', doseMl: 500, unit, goal
+    });
+    const taps = Array.from({length: 10}, (_, i) => ({
+      key: 'voice/water' + i + '/' + day, day, id: 'agua', amount, unit
+    }));
+    const saved = applyWidgetTaps(diary, 'phone', taps);
+    const [water] = habits(saved, day);
+    assert.equal(water.total, 10 * amount);
+    assert.equal(water.unit, unit);
+    assert.deepEqual(applyWidgetTaps(saved, 'phone', taps), saved);
+  }
+});
