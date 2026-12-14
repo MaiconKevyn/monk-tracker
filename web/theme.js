@@ -10,6 +10,26 @@
   const accents = ['blue', 'teal', 'green', 'amber', 'orange', 'rose', 'violet', 'red', 'coral', 'gold', 'mint', 'indigo'];
   const layouts = ['list', 'grid', 'compact'];
 
+  function savePreference(key, value) {
+    const error = document.querySelector('#preference-error');
+    try {
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    } catch {
+      const message = 'Não foi possível salvar a preferência. Tente novamente.';
+      if (document.querySelector('#appearance').open) {
+        error.textContent = message;
+        error.hidden = false;
+        error.scrollIntoView({block:'nearest'});
+      } else window.toast?.(message);
+      syncAppearanceInputs();
+      return false;
+    }
+    error.hidden = true;
+    return true;
+  }
+  window.saveMonkPreference = savePreference;
+
   function getLayout() {
     const saved = localStorage.getItem(layoutKey);
     if (layouts.includes(saved)) return saved;
@@ -19,7 +39,7 @@
   }
   function setLayout(value) {
     if (!layouts.includes(value)) return;
-    localStorage.setItem(layoutKey, value);
+    if (!savePreference(layoutKey, value)) return;
     document.documentElement.dataset.layout = value;
     syncAppearanceInputs();
     window.dispatchEvent(new CustomEvent('monk-prefs-change', {detail: {layout: value}}));
@@ -28,7 +48,7 @@
     return localStorage.getItem(completedBottomKey) === 'on';
   }
   function setCompletedBottom(enabled) {
-    localStorage.setItem(completedBottomKey, enabled ? 'on' : 'off');
+    if (!savePreference(completedBottomKey, enabled ? 'on' : 'off')) return;
     syncAppearanceInputs();
     window.dispatchEvent(new CustomEvent('monk-prefs-change', {detail: {completedBottom: Boolean(enabled)}}));
   }
@@ -101,41 +121,64 @@
   apply();
   document.addEventListener('DOMContentLoaded', () => {
     const dialog = document.querySelector('#appearance');
-    if (window.AndroidRetiro) {
-      const advanced = document.createElement('details');
-      const summary = document.createElement('summary');
-      const widgets = dialog.querySelector('#android-widgets-box');
-      summary.textContent = window.AndroidRetiro.canPinWidget?.() ? 'Sons, efeitos e widgets' : 'Sons e efeitos';
-      const effects = dialog.querySelector('.feedback-options');
-      effects.before(advanced);
-      advanced.append(summary, effects, widgets);
+    const title = document.querySelector('#appearance-title');
+    const done = document.querySelector('#close-appearance');
+    const error = document.querySelector('#preference-error');
+    const widgetLink = document.querySelector('[data-panel-link="widgets"]');
+    let returnLink = null;
+
+    function showPanel(name, focus) {
+      for (const panel of dialog.querySelectorAll('[data-panel]')) {
+        panel.hidden = panel.dataset.panel !== name;
+        if (!panel.hidden) title.textContent = panel.dataset.title;
+      }
+      error.hidden = true;
+      done.textContent = returnLink ? 'Voltar à aparência' : 'Concluir';
+      if (!dialog.open) dialog.showModal();
+      dialog.scrollTop = 0;
+      if (focus) focus.focus();
+      else if (name === 'feedback') document.querySelector('#feedback-sound').focus({preventScroll:true});
+      else title.focus({preventScroll:true});
     }
-    window.openMonkAppearance = () => {
-      const widgetBox = document.querySelector('#android-widgets-box');
-      if (widgetBox) widgetBox.hidden = !window.AndroidRetiro?.canPinWidget?.();
-      dialog.showModal();
-      dialog.querySelector('input[name="style"]:checked')?.focus();
+
+    window.openMonkAppearance = (name = 'appearance') => {
+      widgetLink.hidden = !window.AndroidRetiro?.canPinWidget?.();
+      if (name === 'widgets' && widgetLink.hidden) name = 'appearance';
+      returnLink = null;
+      dialog.dataset.origin = name;
+      showPanel(name, name === 'appearance' && dialog.querySelector('input[name="style"]:checked'));
     };
-    document.querySelector('#close-appearance')?.addEventListener('click', () => dialog.close());
+    function goBack() {
+      if (!returnLink) return false;
+      const link = returnLink;
+      returnLink = null;
+      showPanel('appearance', link);
+      return true;
+    }
+    window.dismissMonkAppearance = () => {
+      if (!goBack()) dialog.close();
+    };
+    dialog.addEventListener('cancel', event => {
+      if (goBack()) event.preventDefault();
+    });
+    done?.addEventListener('click', window.dismissMonkAppearance);
     document.querySelector('#close-appearance-x')?.addEventListener('click', () => dialog.close());
     dialog.addEventListener('change', event => {
       const {name, value, id, checked} = event.target;
       if (name === 'style' && styles.includes(value)) {
-        localStorage.setItem(styleKey, value);
+        if (!savePreference(styleKey, value)) return;
         apply();
         window.dispatchEvent(new CustomEvent('monk-style-change', {detail: value}));
         window.MonkFeedback?.preview?.(event.target.closest('label'), 'spark');
         return;
       }
       if (name === 'theme') {
-        if (modes.includes(value)) localStorage.setItem(modeKey, value);
-        else localStorage.removeItem(modeKey);
+        if (!savePreference(modeKey, modes.includes(value) ? value : null)) return;
         apply();
         return;
       }
       if (name === 'accent') {
-        if (accents.includes(value)) localStorage.setItem(accentKey, value);
-        else localStorage.removeItem(accentKey);
+        if (!savePreference(accentKey, accents.includes(value) ? value : null)) return;
         apply();
         window.MonkFeedback?.preview?.(event.target.closest('label'), 'spark', {
           color: value ? getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() : ''
@@ -151,6 +194,12 @@
       }
     });
     dialog.addEventListener('click', event => {
+      const link = event.target.closest('[data-panel-link]');
+      if (link) {
+        returnLink = link;
+        showPanel(link.dataset.panelLink);
+        return;
+      }
       const pinBtn = event.target.closest('[data-pin-widget]');
       if (!pinBtn) return;
       const kind = pinBtn.dataset.pinWidget;

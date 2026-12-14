@@ -493,3 +493,97 @@ test('quantity details use the original unit and never sum incompatible units', 
   assert.match(main.innerHTML,/0 \/ 3.000 ml/);
   assert.doesNotMatch(main.innerHTML,/Total da semana/);
 });
+
+test('settings link to the shared sound controls and only offer widgets on supported launchers', () => {
+  for (const canPin of [undefined, false, true]) {
+    const android = canPin === undefined ? undefined : {canPinWidget: () => canPin, widgetTaps: () => '[]'};
+    const {win, storage, main, tap} = openDiary({}, android);
+    const panels = [];
+    win.openMonkAppearance = panel => panels.push(panel);
+    vm.runInContext("tab='settings';render()",win);
+    assert.match(main.innerHTML,/data-act="feedback"/);
+    assert.match(main.innerHTML,/Som desligado · Efeitos ligados/);
+    assert.equal(main.innerHTML.includes('data-act="widgets"'), Boolean(canPin));
+    tap('feedback');
+    tap('appearance');
+    if (canPin) tap('widgets');
+    assert.deepEqual(panels,canPin ? ['feedback','appearance','widgets'] : ['feedback','appearance']);
+    storage.set('monk.sound','on');
+    storage.set('monk.volume','0');
+    storage.set('monk.effects','off');
+    vm.runInContext('render()',win);
+    assert.match(main.innerHTML,/Volume 0% · Efeitos desligados/);
+    assert.equal(storage.get('retiroData'),'{}');
+  }
+});
+
+test('profile preview shows literal draft text and leaves the saved diary unchanged', () => {
+  const {win,storage} = openDiary({});
+  const title = {}, caption = {};
+  const preview = {querySelector: name => name === 'strong' ? title : caption};
+  const form = {elements:{spaceName:{value:'  Érica 林 👩🏽‍🚀 '},mantra:{value:' <b>Um dia de cada vez</b> '}},querySelector:()=>preview};
+  win.updateSpacePreview(form);
+  assert.equal(preview.hidden,false);
+  assert.ok(title.textContent.endsWith(', Érica 林 👩🏽‍🚀'));
+  assert.equal(caption.textContent,'<b>Um dia de cada vez</b>');
+  form.elements.mantra.value = form.elements.spaceName.value = ' ';
+  win.updateSpacePreview(form);
+  assert.equal(preview.hidden,true);
+  assert.equal(storage.get('retiroData'),'{}');
+});
+
+test('failed preference writes preserve saved values and show an error until retry succeeds', () => {
+  const saved = new Map([['monk.style','prism'],['monk.effects','on']]);
+  const error = {hidden:true,scrollIntoView(){}};
+  let full = true;
+  const win = {addEventListener(){}};
+  vm.runInNewContext(read('web/theme.js'), {
+    document: {readyState:'loading',documentElement:{dataset:{}},addEventListener(){},
+      querySelector: s => s === '#preference-error' ? error : {open:true}},
+    window:win, matchMedia:()=>({matches:false,addEventListener(){}}),
+    localStorage:{getItem:k=>saved.get(k)??null,setItem:(k,v)=>{if(full)throw Error('quota');saved.set(k,v)},removeItem:k=>saved.delete(k)}
+  });
+  assert.equal(win.saveMonkPreference('monk.effects','off'),false);
+  assert.equal(saved.get('monk.effects'),'on');
+  assert.equal(error.hidden,false);
+  full=false;
+  assert.equal(win.saveMonkPreference('monk.effects','off'),true);
+  assert.equal(saved.get('monk.effects'),'off');
+  assert.equal(error.hidden,true);
+  assert.equal(win.saveMonkPreference('monk.effects',null),true);
+  assert.equal(saved.has('monk.effects'),false);
+});
+
+test('synth preview schedules a chord without a sample and respects mute, zero volume and reduced motion', () => {
+  const starts = [];
+  class AudioContext {
+    currentTime = 1;
+    createGain() {
+      return {connect() {},gain:{setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}}};
+    }
+    createOscillator() {
+      return {connect(){},frequency:{setValueAtTime(){}},start(t){starts.push(t)},stop(){}};
+    }
+  }
+  const saved = new Map([['monk.soundPack','synth'],['monk.sound','on']]);
+  const elements = new Map();
+  const get = key => {
+    if (!elements.has(key)) elements.set(key,{setAttribute(){},addEventListener(type,fn){this[type]=fn}});
+    return elements.get(key);
+  };
+  let time = 0;
+  vm.runInNewContext(read('web/feedback.js'), {
+    document:{documentElement:{dataset:{}},querySelector:get,addEventListener(){}},
+    window:{AudioContext},localStorage:{getItem:k=>saved.get(k)??null},
+    matchMedia:()=>({matches:true,addEventListener(){}}),performance:{now:()=>time+=500}
+  });
+  const preview = get('#preview-sound');
+  preview.click({currentTarget:preview});
+  assert.deepEqual(starts,[1,1.04]);
+  get('#feedback-sound').checked=false;
+  preview.click({currentTarget:preview});
+  get('#feedback-sound').checked=true;
+  get('#feedback-volume').value=0;
+  preview.click({currentTarget:preview});
+  assert.equal(starts.length,2);
+});

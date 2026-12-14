@@ -214,10 +214,9 @@ function perfectMark(ignite = false) {
   const kind = perfectDayIcon();
   return `<span class="day-flame${ignite ? ' ignite' : ''}" data-perfect="${kind}">${icon(kind)}</span>`;
 }
-function spaceGreeting() {
+function spaceGreeting({name, mantra} = currentSpace()) {
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
-  const {name, mantra} = currentSpace();
   return {greeting, fullGreeting: name ? `${greeting}, ${name}` : greeting, name, mantra};
 }
 function diaryLayout() {
@@ -860,6 +859,15 @@ function spaceSummary() {
   return parts.join(' · ');
 }
 
+function updateSpacePreview(form) {
+  const name = form.elements.spaceName.value.trim();
+  const mantra = form.elements.mantra.value.trim();
+  const preview = form.querySelector('.space-preview');
+  preview.hidden = !name && !mantra;
+  preview.querySelector('strong').textContent = spaceGreeting({name, mantra}).fullGreeting;
+  preview.querySelector('p').textContent = mantra;
+}
+
 function spaceDialog() {
   const s = currentSpace();
   const choices = Object.entries(Retiro.perfectIcons).map(([key, label]) =>
@@ -870,11 +878,20 @@ function spaceDialog() {
   modal('Meu espaço', 'space-form',
     '<label>Seu nome<input name="spaceName" maxlength="40" value="' + esc(s.name) + '" placeholder="Ex.: Maicon" autocomplete="off"></label>' +
     '<label>Mantra ou frase pessoal<input name="mantra" maxlength="120" value="' + esc(s.mantra) + '" placeholder="Ex.: Um passo por dia, sem pressa." autocomplete="off"></label>' +
+    '<div class="space-preview" hidden><small>Prévia do Diário</small><strong></strong><p></p></div>' +
     '<fieldset class="perfect-icon-picker"><legend>Ícone de dia perfeito · <output data-choice-label="perfectIcon">' + esc(Retiro.perfectIcons[s.perfectIcon]) + '</output></legend>' +
     '<div class="habit-choices">' + choices + '</div></fieldset>' +
     '<label>Início da semana<select name="weekStart"><option value="1"' + (s.weekStart === 1 ? ' selected' : '') + '>Segunda-feira</option>' +
     '<option value="0"' + (s.weekStart === 0 ? ' selected' : '') + '>Domingo</option></select></label>' +
     save);
+  updateSpacePreview($('#space-form'));
+}
+
+function feedbackSummary() {
+  const sound = localStorage.getItem('monk.sound') === 'on';
+  const volume = localStorage.getItem('monk.volume') ?? '40';
+  const effects = localStorage.getItem('monk.effects') !== 'off';
+  return (sound ? 'Volume ' + volume + '%' : 'Som desligado') + ' · Efeitos ' + (effects ? 'ligados' : 'desligados');
 }
 
 function settingsScreen() {
@@ -883,7 +900,9 @@ function settingsScreen() {
   const mode = {light:'Claro',dark:'Escuro'}[localStorage.getItem('monk.theme')] || 'Sistema';
   return header('Ajustes') + '<div class="diary-settings">' +
     optionCard('appearance', 'Aparência', 'sun', style + ' · ' + mode + ' · ' + layout) +
+    optionCard('feedback', 'Sons e efeitos', 'headphones', feedbackSummary()) +
     optionCard('space', 'Meu espaço', perfectDayIcon(), spaceSummary()) +
+    (window.AndroidRetiro?.canPinWidget?.() ? optionCard('widgets', 'Widgets', 'widget', 'Atalhos na tela inicial') : '') +
     optionCard('pairing', 'Sincronização e backup', 'sync', 'Vincular, exportar ou restaurar o diário') + '</div>';
 }
 
@@ -1260,7 +1279,8 @@ dialog.addEventListener('input', e => {
   if (e.target.id === 'routine-search') return;
   const form = e.target.form;
   for (const field of form?.elements || []) field.setCustomValidity?.('');
-  updateAppearancePreview(form);
+  if (form?.id === 'space-form') updateSpacePreview(form);
+  else updateAppearancePreview(form);
 });
 
 function modal(title, form, body) {
@@ -1781,7 +1801,11 @@ function handleAction(e) {
   if (action === 'exportDiary' || action === 'importDiary') void backupAction(action === 'exportDiary');
   if (action === 'backSettings') { void navigate('settings'); actionElement('pairing')?.focus(); return; }
   if (action === 'pairing') {dialog.close(); void navigate('sync');}
-  if (action === 'appearance') {dialog.close(); window.openMonkAppearance();}
+  if (['appearance', 'feedback', 'widgets'].includes(action)) {
+    dialog.close();
+    window.openMonkAppearance(action);
+    return;
+  }
   if (action === 'voice') void openVoice();
   if (action === 'nav') { monthOrigin = null; void navigate(id); }
   if (action === 'diaryToday') {
@@ -2064,7 +2088,7 @@ async function submitForm(e) {
 
 window.dismissRetiro = () => {
   if ($('#voice-dialog').open) { $('#voice-dialog').close(); return true; }
-  if ($('#appearance').open) { $('#appearance').close(); return true; }
+  if ($('#appearance').open) { window.dismissMonkAppearance(); return true; }
   if (dialog.open) { dialog.close(); return true; }
   if (tab !== 'diary') { void navigate(tab === 'sync' ? 'settings' : 'diary'); return true; }
   return false;
@@ -2170,7 +2194,7 @@ let widgetInitialized = false;
 $('#appearance').addEventListener('close', () => {
   if (tab === 'settings') {
     render();
-    actionElement('appearance')?.focus({preventScroll:true});
+    actionElement($('#appearance').dataset.origin)?.focus({preventScroll:true});
   }
 });
 window.addEventListener('monk-style-change', () => { if (tab === 'diary' || tab === 'history') render(); });

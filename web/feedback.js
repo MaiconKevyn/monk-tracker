@@ -105,6 +105,11 @@
       else if (habitKind === 'book' || habitKind === 'study') tone(698.46, 0.05, 0.18, 'triangle', 880, 0.5);
       else if (habitKind === 'sun') tone(587.33, 0.04, 0.22, 'sine', 880, 0.55);
       else if (habitKind === 'pause') tone(493.88, 0.03, 0.20, 'triangle', null, 0.48);
+      else if (activeSoundPack() === 'synth') {
+        // The preview and custom icons have no category tone or recorded sample.
+        tone(523.25, 0, 0.25, 'sine', null, 0.42);
+        tone(659.25, 0.04, 0.24, 'sine', null, 0.35);
+      }
     } catch {
       // Ignore Web Audio failures on restricted platforms.
     }
@@ -464,44 +469,48 @@
     if (audio) audio.volume = Number(volume.value) / 100;
   }
 
-  sound.checked = localStorage.getItem('monk.sound') === 'on';
-  if (soundPack) {
+  function syncFeedbackInputs() {
+    sound.checked = localStorage.getItem('monk.sound') === 'on';
     const savedPack = localStorage.getItem('monk.soundPack');
     soundPack.value = validPacks.includes(savedPack) ? savedPack : 'auto';
-    soundPack.addEventListener('change', () => {
-      const next = validPacks.includes(soundPack.value) ? soundPack.value : 'auto';
-      if (next === 'auto') localStorage.removeItem('monk.soundPack');
-      else localStorage.setItem('monk.soundPack', next);
-      playSample();
-    });
+    effects.checked = root.dataset.effects !== 'off';
+    haptics.checked = localStorage.getItem('monk.haptics') !== 'off';
+    const value = Number(localStorage.getItem('monk.volume') ?? 40);
+    volume.value = Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 40;
+    updateLevel();
+    document.querySelector('#feedback-audio').hidden = !sound.checked;
   }
-  effects.checked = root.dataset.effects !== 'off';
-  haptics.checked = localStorage.getItem('monk.haptics') !== 'off';
-  const storedVolume = localStorage.getItem('monk.volume');
-  const value = storedVolume === null ? 40 : Number(storedVolume);
-  volume.value = Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 40;
-  updateLevel();
-  document.querySelector('#feedback-haptics-row').hidden = !window.AndroidRetiro?.haptic;
-  document.querySelector('#feedback-audio').hidden = !sound.checked;
 
+  function saveFeedback(key, value) {
+    if (window.saveMonkPreference(key, value)) return true;
+    syncFeedbackInputs();
+    return false;
+  }
+  document.querySelector('#feedback-haptics-row').hidden = !window.AndroidRetiro?.haptic;
+  syncFeedbackInputs();
+  soundPack.addEventListener('change', () => {
+    const next = validPacks.includes(soundPack.value) ? soundPack.value : 'auto';
+    if (saveFeedback('monk.soundPack', next === 'auto' ? null : next)) playSample();
+  });
   sound.addEventListener('change', () => {
-    localStorage.setItem('monk.sound', sound.checked ? 'on' : 'off');
+    if (!saveFeedback('monk.sound', sound.checked ? 'on' : 'off')) return;
     document.querySelector('#feedback-audio').hidden = !sound.checked;
     if (sound.checked) playSample();
     else stopSound();
   });
   effects.addEventListener('change', () => {
-    root.dataset.effects = effects.checked ? 'on' : 'off';
-    localStorage.setItem('monk.effects', root.dataset.effects);
+    const next = effects.checked ? 'on' : 'off';
+    if (!saveFeedback('monk.effects', next)) return;
+    root.dataset.effects = next;
     if (!effects.checked) cancelMotion();
   });
   haptics.addEventListener('change', () => {
-    localStorage.setItem('monk.haptics', haptics.checked ? 'on' : 'off');
+    if (!saveFeedback('monk.haptics', haptics.checked ? 'on' : 'off')) return;
     if (haptics.checked) window.AndroidRetiro?.haptic?.();
   });
   volume.addEventListener('input', updateLevel);
   volume.addEventListener('change', () => {
-    localStorage.setItem('monk.volume', volume.value);
+    if (!saveFeedback('monk.volume', volume.value)) return;
     playSample();
   });
   document.querySelector('#preview-sound')?.addEventListener('click', e => {

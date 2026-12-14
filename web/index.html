@@ -44,48 +44,52 @@
   </details>
 </dialog>
 <dialog id="appearance" aria-labelledby="appearance-title">
-  <div class="modal-head"><h2 id="appearance-title">Aparência</h2><button id="close-appearance-x" type="button" class="iconbtn" aria-label="Fechar"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12m0-12L6 18"/></svg></button></div>
-  <fieldset><legend>Tema</legend>
-    <div class="theme-grid">
-      <label class="style-option"><span class="sample sample-prism" aria-hidden="true">◒</span><span class="style-meta"><strong>Prisma</strong><small>Grafite · Violeta e cores por hábito</small></span><span class="swatches" aria-hidden="true"><i class="sw-prism-1"></i><i class="sw-prism-2"></i><i class="sw-prism-3"></i></span><input type="radio" name="style" value="prism"></label>
-      <label class="style-option"><span class="sample sample-glass" aria-hidden="true"></span><span class="style-meta"><strong>Glass</strong><small>Vidro líquido · Claro e escuro translúcido</small></span><span class="swatches" aria-hidden="true"><i class="sw-glass-1"></i><i class="sw-glass-2"></i><i class="sw-glass-3"></i></span><input type="radio" name="style" value="glass"></label>
-      <label class="style-option"><span class="sample sample-studio" aria-hidden="true"></span><span class="style-meta"><strong>Studio</strong><small>Marfim tátil · Azul-violeta e pastel</small></span><span class="swatches" aria-hidden="true"><i class="sw-studio-1"></i><i class="sw-studio-2"></i><i class="sw-studio-3"></i></span><input type="radio" name="style" value="studio"></label>
+  <div class="modal-head"><h2 id="appearance-title" tabindex="-1">Aparência</h2><button id="close-appearance-x" type="button" class="iconbtn" aria-label="Fechar"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12m0-12L6 18"/></svg></button></div>
+  <div data-panel="appearance" data-title="Aparência">
+    <fieldset><legend>Tema</legend>
+      <div class="theme-grid">
+        <label class="style-option"><span class="sample sample-prism" aria-hidden="true">◒</span><span class="style-meta"><strong>Prisma</strong><small>Grafite · Violeta e cores por hábito</small></span><span class="swatches" aria-hidden="true"><i class="sw-prism-1"></i><i class="sw-prism-2"></i><i class="sw-prism-3"></i></span><input type="radio" name="style" value="prism"></label>
+        <label class="style-option"><span class="sample sample-glass" aria-hidden="true"></span><span class="style-meta"><strong>Glass</strong><small>Vidro líquido · Claro e escuro translúcido</small></span><span class="swatches" aria-hidden="true"><i class="sw-glass-1"></i><i class="sw-glass-2"></i><i class="sw-glass-3"></i></span><input type="radio" name="style" value="glass"></label>
+        <label class="style-option"><span class="sample sample-studio" aria-hidden="true"></span><span class="style-meta"><strong>Studio</strong><small>Marfim tátil · Azul-violeta e pastel</small></span><span class="swatches" aria-hidden="true"><i class="sw-studio-1"></i><i class="sw-studio-2"></i><i class="sw-studio-3"></i></span><input type="radio" name="style" value="studio"></label>
+      </div>
+    </fieldset>
+    <fieldset><legend>Modo</legend><div class="mode-options">
+      <label><input type="radio" name="theme" value="system">Sistema</label>
+      <label><input type="radio" name="theme" value="light">Claro</label>
+      <label><input type="radio" name="theme" value="dark">Escuro</label>
+    </div></fieldset>
+    <fieldset class="accent-options"><legend>Cor de destaque · <output data-accent-label>Do tema</output></legend>
+      <div class="habit-choices accent-choices">
+        <label class="habit-choice" title="Do tema"><input type="radio" name="accent" value="" aria-label="Do tema"><span><i aria-hidden="true"></i></span></label>
+        <label class="habit-choice" title="Azul" data-habit-color="blue"><input type="radio" name="accent" value="blue" aria-label="Azul"><span><i aria-hidden="true"></i></span></label>
+        <label class="habit-choice" title="Turquesa" data-habit-color="teal"><input type="radio" name="accent" value="teal" aria-label="Turquesa"><span><i aria-hidden="true"></i></span></label>
+        <label class="habit-choice" title="Verde" data-habit-color="green"><input type="radio" name="accent" value="green" aria-label="Verde"><span><i aria-hidden="true"></i></span></label>
+        <label class="habit-choice" title="Menta" data-habit-color="mint"><input type="radio" name="accent" value="mint" aria-label="Menta"><span><i aria-hidden="true"></i></span></label>
+        <label class="habit-choice" title="Dourado" data-habit-color="gold"><input type="radio" name="accent" value="gold" aria-label="Dourado"><span><i aria-hidden="true"></i></span></label>
+        <label class="habit-choice" title="Âmbar" data-habit-color="amber"><input type="radio" name="accent" value="amber" aria-label="Âmbar"><span><i aria-hidden="true"></i></span></label>
+        <label class="habit-choice" title="Laranja" data-habit-color="orange"><input type="radio" name="accent" value="orange" aria-label="Laranja"><span><i aria-hidden="true"></i></span></label>
+        <label class="habit-choice" title="Coral" data-habit-color="coral"><input type="radio" name="accent" value="coral" aria-label="Coral"><span><i aria-hidden="true"></i></span></label>
+        <label class="habit-choice" title="Vermelho" data-habit-color="red"><input type="radio" name="accent" value="red" aria-label="Vermelho"><span><i aria-hidden="true"></i></span></label>
+        <label class="habit-choice" title="Rosa" data-habit-color="rose"><input type="radio" name="accent" value="rose" aria-label="Rosa"><span><i aria-hidden="true"></i></span></label>
+        <label class="habit-choice" title="Violeta" data-habit-color="violet"><input type="radio" name="accent" value="violet" aria-label="Violeta"><span><i aria-hidden="true"></i></span></label>
+        <label class="habit-choice" title="Índigo" data-habit-color="indigo"><input type="radio" name="accent" value="indigo" aria-label="Índigo"><span><i aria-hidden="true"></i></span></label>
+      </div>
+    </fieldset>
+    <fieldset><legend>Diário</legend>
+      <div class="mode-options">
+        <label><input type="radio" name="layout" value="list">Lista</label>
+        <label><input type="radio" name="layout" value="grid">Grade</label>
+        <label><input type="radio" name="layout" value="compact">Compacto</label>
+      </div>
+      <label class="feedback-option diary-pref-toggle">Mover concluídos para baixo<input type="checkbox" role="switch" id="pref-completed-bottom"></label>
+    </fieldset>
+    <div class="preference-links">
+      <button type="button" class="secondary" data-panel-link="feedback">Sons e efeitos</button>
+      <button type="button" class="secondary" data-panel-link="widgets" hidden>Widgets</button>
     </div>
-  </fieldset>
-  <fieldset><legend>Modo</legend><div class="mode-options">
-    <label><input type="radio" name="theme" value="system">Sistema</label>
-    <label><input type="radio" name="theme" value="light">Claro</label>
-    <label><input type="radio" name="theme" value="dark">Escuro</label>
-  </div></fieldset>
-  <fieldset class="accent-options"><legend>Cor de destaque · <output data-accent-label>Do tema</output></legend>
-    <div class="habit-choices accent-choices">
-      <label class="habit-choice" title="Do tema"><input type="radio" name="accent" value="" aria-label="Do tema"><span><i aria-hidden="true"></i></span></label>
-      <label class="habit-choice" title="Azul" data-habit-color="blue"><input type="radio" name="accent" value="blue" aria-label="Azul"><span><i aria-hidden="true"></i></span></label>
-      <label class="habit-choice" title="Turquesa" data-habit-color="teal"><input type="radio" name="accent" value="teal" aria-label="Turquesa"><span><i aria-hidden="true"></i></span></label>
-      <label class="habit-choice" title="Verde" data-habit-color="green"><input type="radio" name="accent" value="green" aria-label="Verde"><span><i aria-hidden="true"></i></span></label>
-      <label class="habit-choice" title="Menta" data-habit-color="mint"><input type="radio" name="accent" value="mint" aria-label="Menta"><span><i aria-hidden="true"></i></span></label>
-      <label class="habit-choice" title="Dourado" data-habit-color="gold"><input type="radio" name="accent" value="gold" aria-label="Dourado"><span><i aria-hidden="true"></i></span></label>
-      <label class="habit-choice" title="Âmbar" data-habit-color="amber"><input type="radio" name="accent" value="amber" aria-label="Âmbar"><span><i aria-hidden="true"></i></span></label>
-      <label class="habit-choice" title="Laranja" data-habit-color="orange"><input type="radio" name="accent" value="orange" aria-label="Laranja"><span><i aria-hidden="true"></i></span></label>
-      <label class="habit-choice" title="Coral" data-habit-color="coral"><input type="radio" name="accent" value="coral" aria-label="Coral"><span><i aria-hidden="true"></i></span></label>
-      <label class="habit-choice" title="Vermelho" data-habit-color="red"><input type="radio" name="accent" value="red" aria-label="Vermelho"><span><i aria-hidden="true"></i></span></label>
-      <label class="habit-choice" title="Rosa" data-habit-color="rose"><input type="radio" name="accent" value="rose" aria-label="Rosa"><span><i aria-hidden="true"></i></span></label>
-      <label class="habit-choice" title="Violeta" data-habit-color="violet"><input type="radio" name="accent" value="violet" aria-label="Violeta"><span><i aria-hidden="true"></i></span></label>
-      <label class="habit-choice" title="Índigo" data-habit-color="indigo"><input type="radio" name="accent" value="indigo" aria-label="Índigo"><span><i aria-hidden="true"></i></span></label>
-    </div>
-  </fieldset>
-  <fieldset><legend>Diário</legend>
-    <div class="mode-options">
-      <label><input type="radio" name="layout" value="list">Lista</label>
-      <label><input type="radio" name="layout" value="grid">Grade</label>
-      <label><input type="radio" name="layout" value="compact">Compacto</label>
-    </div>
-    <label class="feedback-option diary-pref-toggle">Mover concluídos para baixo<input type="checkbox" id="pref-completed-bottom"></label>
-  </fieldset>
-  <fieldset class="feedback-options"><legend>Efeitos e Sons</legend>
-    <label class="feedback-option">Efeitos visuais personalizados<input type="checkbox" id="feedback-effects"></label>
-    <label class="feedback-option" hidden id="feedback-haptics-row">Vibração<input type="checkbox" id="feedback-haptics"></label>
-    <label class="feedback-option">Sons do tema e hábitos<input type="checkbox" id="feedback-sound" aria-controls="feedback-audio"></label>
+  </div>
+  <div class="feedback-options" data-panel="feedback" data-title="Sons e efeitos" hidden>
+    <label class="feedback-option">Sons dos hábitos<input type="checkbox" role="switch" id="feedback-sound" aria-controls="feedback-audio"></label>
     <div id="feedback-audio" hidden>
       <label class="sound-pack-label" for="feedback-sound-pack">Pacote de sons
         <select id="feedback-sound-pack">
@@ -102,9 +106,11 @@
       <input id="feedback-volume" type="range" min="0" max="100" step="5">
       <button type="button" id="preview-sound" class="secondary">Testar efeito e som</button>
     </div>
-  </fieldset>
-  <fieldset id="android-widgets-box" class="widget-pin-box" hidden><legend>Widgets na tela inicial</legend>
-    <p class="sub">Adicione atalhos para falar ou marcar hábitos com 1 toque:</p>
+    <label class="feedback-option">Efeitos visuais<input type="checkbox" role="switch" id="feedback-effects"></label>
+    <label class="feedback-option" hidden id="feedback-haptics-row">Vibração<input type="checkbox" role="switch" id="feedback-haptics"></label>
+  </div>
+  <div id="android-widgets-box" class="widget-pin-box" data-panel="widgets" data-title="Widgets" hidden>
+    <p class="sub">Escolha um atalho para a tela inicial.</p>
     <div class="widget-pin-actions">
       <button type="button" class="secondary" data-pin-widget="diary">Diário interativo</button>
       <button type="button" class="secondary" data-pin-widget="rings">Anéis da semana</button>
@@ -112,7 +118,8 @@
       <button type="button" class="secondary" data-pin-widget="quick">Painel Voz + Hábitos</button>
       <button type="button" class="secondary" data-pin-widget="water">Dose de água</button>
     </div>
-  </fieldset>
+  </div>
+  <p id="preference-error" role="alert" hidden></p>
   <button id="close-appearance" class="primary" type="button">Concluir</button>
 </dialog>
 <div id="notice" role="status"></div></body></html>

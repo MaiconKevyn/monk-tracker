@@ -174,21 +174,51 @@
 
 /* Appearance modal additions */
 #appearance .accent-choices {
-  grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 2px;
   margin: 4px 0 0;
 }
 #appearance .accent-choices label.habit-choice {
-  min-height: 40px; padding: 0; background: transparent; border: 0;
+  min-height: 44px; padding: 0; background: transparent; border: 0; justify-content:center;
 }
 #appearance .accent-choices .habit-choice span {
   min-width: 34px; height: 34px; border-radius: 50%;
 }
+/* Keep scrolling and pinch zoom while avoiding the WebView double-tap delay. */
+#appearance label, #appearance input, .perfect-icon-picker label, .perfect-icon-picker input {touch-action:manipulation}
 #appearance .diary-pref-toggle {margin-top: 8px}
 #appearance .sound-pack-label {
-  display: grid; gap: 6px; font-size: 13.5px; font-weight: 600;
+  display: grid; gap: 6px; font-size: .875rem; font-weight: 600;
   margin-bottom: 10px;
 }
-#appearance .sound-pack-label select {min-height: 40px; font-size: 14px}
+#appearance .sound-pack-label select {width:100%; min-height:44px; min-width:0; font-size:.9rem}
+#appearance .modal-head {gap:10px; margin-bottom:10px}
+#appearance .modal-head .iconbtn {flex:0 0 44px; min-width:44px; padding:6px}
+#appearance-title {min-width:0; overflow-wrap:anywhere}
+#appearance .style-meta strong {font-size:.875rem}
+#appearance .style-meta small, #appearance legend {font-size:.75rem}
+#appearance .mode-options {grid-template-columns:repeat(auto-fit,minmax(min(4.6rem,100%),1fr))}
+#appearance .feedback-option, #appearance .volume-label, #appearance .widget-pin-actions button {font-size:.875rem}
+:root[data-style] #appearance .volume-label {background:transparent;border:0;box-shadow:none}
+#appearance .widget-pin-actions button {flex:auto;min-width:0;overflow-wrap:anywhere}
+#appearance fieldset {margin:10px 0}
+#appearance .style-option {padding-block:5px}
+#appearance .preference-links {display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px}
+#appearance .preference-links button {flex:auto}
+#appearance .feedback-options {margin-bottom:16px}
+#appearance #feedback-audio {grid-template-columns:minmax(0,1fr); padding:12px 0}
+#appearance #feedback-volume {box-sizing:border-box}
+#appearance #preview-sound {width:100%}
+#appearance button, #space-form .primary, #dialog:has(#space-form) .modal-head button {min-height:44px}
+#appearance [data-panel], #appearance fieldset, #appearance label {min-width:0; overflow-wrap:anywhere}
+#appearance #preference-error {padding:12px; font-weight:600}
+.space-preview {
+  display:grid; gap:4px; padding:12px 14px; border-inline-start:3px solid var(--accent);
+  background:var(--action-surface); border-radius:8px; overflow-wrap:anywhere;
+}
+.space-preview[hidden],.space-preview p:empty {display:none}
+.space-preview small,.space-preview p {color:var(--muted); font-size:.875rem}
+.space-preview p {margin:0; font-style:italic}
 
 /* Space greeting banner & personal mantra */
 .space-banner {
