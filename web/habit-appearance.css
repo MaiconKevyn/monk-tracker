@@ -414,7 +414,29 @@
 #quick-add-form .quick-mode {display:flex;flex-wrap:wrap;gap:0 16px}
 #quick-add-form .quick-mode label {display:flex;align-items:center;min-height:48px;gap:8px;font-weight:500}
 #quick-add-form .quick-mode input {width:18px;height:18px;min-height:0;accent-color:var(--accent)}
-#snapshot-notice,#sync-notice {position:fixed;z-index:6;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));background:var(--surface);border:1px solid var(--edge);color:var(--ink);border-radius:22px;padding:8px 16px;box-shadow:0 4px 18px #0002}
+/* A retry belongs in the page flow, away from the calendar and habit controls. */
+.diary-notices {display:grid;gap:8px;grid-template-columns:minmax(0,1fr);max-width:var(--measure);padding-inline:var(--space-4)}
+.diary-notices:has(button:not([hidden])) {padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:6px}
+@media(min-width:741px) {
+  .diary-notices {margin-left:var(--rail);padding-inline:var(--page-gutter)}
+}
+:root[data-platform="android"] .diary-notices {max-width:42rem;margin:0 auto;padding-inline:var(--phone-gutter)}
+.quick-voice .diary-notices {visibility:hidden}
+#snapshot-notice,#sync-notice {
+  min-height:48px;max-width:100%;padding:10px 14px;height:auto;
+  border-radius:14px;border:1px solid var(--rule);background:var(--surface);
+  color:var(--ink);white-space:normal;overflow-wrap:anywhere;line-height:1.4
+}
+#snapshot-notice {border-inline-start:4px solid var(--accent)}
+:root[data-style] body:has(.diary-recovery) > aside {display:none}
+:root .config.diary-recovery {max-width:32rem;overflow-wrap:anywhere}
+.diary-recovery p {margin:0 0 18px}
+.recovery-actions {display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+:root[data-style] .recovery-actions button {
+  height:auto;min-height:48px;width:100%;padding:12px;line-height:1.4;
+  white-space:normal;overflow-wrap:anywhere
+}
+:root[data-style] .recovery-actions .secondary {border:1px solid var(--rule);color:var(--ink)}
 :root[data-style] :is(.pr-list,.gl-list,.st-list) :is(.pr-step,.gl-step,.st-step) {
   gap:2px;display:flex;align-items:center;justify-content:center;
 }
@@ -533,8 +555,6 @@
   background:color-mix(in srgb,var(--mark) 74%,white);color:#111116;
 }
 .save-error {font-weight:600;color:var(--ink);padding:12px;border-left:3px solid var(--accent);background:var(--soft)}
-
-#snapshot-notice {top:calc(8px + env(safe-area-inset-top));bottom:auto;max-width:calc(100% - 24px)}
 
 /* Opening the week is a separate action alongside the three layout choices. */
 :root[data-style] :is(.gl-views,.st-views,.pr-views) :is([data-act="diaryWeek"],[data-act="toggleCalendar"]) {

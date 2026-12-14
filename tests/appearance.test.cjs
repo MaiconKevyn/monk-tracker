@@ -397,3 +397,36 @@ test('direct and typed suggestions agree and matching active or archived names a
   assert.equal(win.matchingHabit(win.parseQuickHabit('Ler um livro')).id,'x');
   assert.equal(vm.runInContext('presets.every(p=>JSON.stringify(presetHabit(p))===JSON.stringify(parseQuickHabit(p[1])))',win),true);
 });
+
+test('recovery offers an intact local copy first and keeps external import and original export', () => {
+  const key = 'log/gym/' + require('../web/model.js').day();
+  const broken = {readDiarySnapshot: () => '{', saveDiarySnapshot: () => assert.fail()};
+  for (const data of [{[key]:{device:'dev',n:1,value:1}}, {}]) {
+    const {main} = openDiary(data,broken);
+    const actions = [...main.innerHTML.matchAll(/data-act="([^"]+)"/g)].map(match => match[1]);
+    assert.deepEqual(actions, data[key] ? ['deviceBackup','importDiary','exportDiary'] : ['importDiary','exportDiary']);
+    assert.equal(main.innerHTML.match(/class="primary"/g).length,1);
+    assert.ok(main.innerHTML.includes('class="primary" data-act="' + actions[0] + '"'));
+  }
+});
+
+test('retrying an Android snapshot restores focus only when the focused action disappears', () => {
+  let ready = false;
+  const {win,tap} = openDiary({}, {saveDiarySnapshot: () => ready});
+  const button = win.document.querySelector('#snapshot-notice');
+  const focus = [];
+  win.document.querySelector('.diary-notices button:not([hidden])').focus = () => focus.push('sync');
+  win.document.activeElement = button;
+  tap('retrySnapshot');
+  assert.equal(button.hidden,false);
+  assert.deepEqual(focus,[]);
+  ready = true;
+  tap('retrySnapshot');
+  assert.equal(button.hidden,true);
+  assert.deepEqual(focus,['sync']);
+  win.document.activeElement = win.document.querySelector('#main');
+  button.hidden = false;
+  tap('retrySnapshot');
+  assert.equal(button.hidden,true);
+  assert.deepEqual(focus,['sync']);
+});

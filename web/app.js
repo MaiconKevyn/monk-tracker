@@ -43,7 +43,7 @@ const nav = [
 const newId = () => crypto.randomUUID();
 const device = localStorage.retiroDevice || (localStorage.retiroDevice = newId());
 const diaryStorage = createDiaryStorage(localStorage, window.AndroidRetiro, merge, saved => {
-  $('#snapshot-notice').hidden = saved;
+  updateDiaryNotice($('#snapshot-notice'), saved);
 });
 
 function readDiary() {
@@ -302,7 +302,10 @@ class DiarySaveError extends Error {}
 // Stop the current operation before any success feedback or sync is scheduled.
 function handleDiaryError(error) {
   if (!(error instanceof DiarySaveError)) throw error;
-  const message = 'Não foi possível salvar. Confira o espaço livre no aparelho e tente novamente.';
+  showSaveError('Não foi possível salvar. Confira o espaço livre no aparelho e tente novamente.');
+}
+
+function showSaveError(message) {
   const panel = document.querySelector('dialog[open]');
   if (!panel) { toast(message); return; }
   let alert = panel.querySelector('.save-error');
@@ -310,7 +313,7 @@ function handleDiaryError(error) {
     alert = document.createElement('p');
     alert.className = 'save-error';
     alert.setAttribute('role','alert');
-    const submit = panel.querySelector('#habit-form button[type="submit"]');
+    const submit = panel.querySelector('#habit-form button[type="submit"], #restore-diary button.primary');
     if (submit) submit.before(alert);
     else (panel.querySelector('form') || panel).append(alert);
   }
@@ -1002,13 +1005,24 @@ function recordExchange(channel,start,revision,sent,received) {
   samples.push({ms:Math.round(Date.now()-start),revision,sent,received});
   if (samples.length>50) samples.shift();
 }
+function updateDiaryNotice(button, hidden, label) {
+  if (hidden === button.hidden && (hidden || !label || label === button.textContent)) return;
+  const moveFocus = hidden && button === document.activeElement;
+  if (label && !hidden && label !== button.textContent) button.textContent = label;
+  button.hidden = hidden;
+  if (moveFocus) {
+    const next = $('.diary-notices button:not([hidden])') || $('#main h1');
+    next?.focus({preventScroll:true});
+  }
+}
+
 function syncNotice() {
   const el=$('#sync-notice');
   if (!el) return;
   const failed=cloudFailures>=2 || localFailures>=2;
   const pending=(cloud && cloudFailures && cloudChanged) || (localFailures && localSnapshot !== data && (pair || isMac));
-  el.hidden=!(failed || pending) || tab!=='diary' || !!recoveryState;
-  el.textContent=failed?'Sincronização pendente · Tentar novamente':'Salvo aqui · Envio pendente';
+  updateDiaryNotice(el, !(failed || pending) || tab!=='diary' || !!recoveryState,
+    failed ? 'Sincronização pendente · Tentar novamente' : 'Salvo aqui · Envio pendente');
 }
 function scheduleLocalSync() {
   clearTimeout(localTimer);
@@ -1078,11 +1092,13 @@ window.monkBackupResult = (kind, value) => {
 };
 function recoveryScreen() {
   $('nav').innerHTML='';
-  $('#main').innerHTML=header('Recuperar diário') + '<section class="config"><p role="alert">Não foi possível ler o diário. A sincronização está suspensa e os dados originais foram preservados.</p>' +
-    btn('exportDiary','Exportar original','secondary') +
-    (isMac ? btn('latestBackup','Usar última cópia válida','secondary') :
-      isAndroid && Object.keys(data).length ? btn('deviceBackup','Usar cópia do aparelho','secondary') : '') +
-    btn('importDiary','Escolher outro arquivo','primary') + '</section>';
+  const local = isMac ? btn('latestBackup','Usar última cópia válida','primary') :
+    isAndroid && Object.keys(data).length ? btn('deviceBackup','Usar cópia do aparelho','primary') : '';
+  $('#main').innerHTML = header('Recuperar diário') +
+    '<section class="config diary-recovery"><p role="alert">Não foi possível ler o diário. A sincronização está pausada. Seus dados originais foram preservados.</p>' +
+    '<div class="recovery-actions">' + local +
+    btn('importDiary',local ? 'Escolher outro arquivo' : 'Escolher arquivo de backup',local ? 'secondary' : 'primary') +
+    btn('exportDiary','Exportar original','secondary') + '</div></section>';
 }
 async function backupAction(exporting) {
   if (isMac) {
@@ -1892,7 +1908,7 @@ async function submitForm(e) {
         void initCloud().catch(()=>cloudStatus('Confira o código de recuperação.'));
       } catch {
         button.disabled=false;
-        toast('Não foi possível concluir. Exporte o original e confira o espaço livre.');
+        showSaveError('Não foi possível restaurar o diário. Volte para exportar o original e confira o espaço livre.');
         return;
       }
     } else store(merge(data, pendingRestore));

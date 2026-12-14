@@ -9,8 +9,10 @@
   <div class="brand"><span class="brandmark"><img src="assets/monkey.png" alt="" width="36" height="32"></span><span class="wordmark">Monk <small>Habit Tracker</small></span></div>
   <nav aria-label="Principal"></nav>
 </aside>
-<button id="sync-notice" class="text-button" data-act="retrySync" hidden></button>
-<button id="snapshot-notice" class="text-button" data-act="retrySnapshot" hidden>Falha na cópia local · Tentar novamente</button>
+<div class="diary-notices" aria-live="polite" aria-relevant="additions text">
+  <button id="snapshot-notice" class="text-button" data-act="retrySnapshot" hidden>Falha na cópia local · Tentar novamente</button>
+  <button id="sync-notice" class="text-button" data-act="retrySync" hidden></button>
+</div>
 <main id="main"></main>
 <dialog id="dialog" aria-labelledby="modal-title"><div id="panel"></div></dialog>
 <dialog id="voice-dialog" aria-labelledby="voice-title">
