@@ -38,10 +38,24 @@
   const validDay = d => typeof d === 'string' && dayPattern.test(d) && d >= '1000-01-01' && offset(d, 0) === d;
   const signedAmount = n => typeof n === 'number' && amount(Math.abs(n));
 
+  function validRegisterDay(date, verifiedDays) {
+    if (verifiedDays?.has(date)) return true;
+    if (!validDay(date)) return false;
+    verifiedDays?.add(date);
+    return true;
+  }
+
   function valid(key, record, verifiedDays) {
     if (!record || !Number.isSafeInteger(record.n) || record.n < 1 || !idPattern.test(record.device)) return false;
-    const parts = key.split('/');
     const v = record.value;
+    // Numeric daily totals dominate large backups. Validate the same ID and
+    // date without allocating an array for every dated register.
+    if (amount(v) && key.startsWith('log/')) {
+      const separator = key.length - 11; // slash followed by YYYY-MM-DD
+      return key[separator] === '/' && idPattern.test(key.slice(4, separator)) &&
+        validRegisterDay(key.slice(separator + 1), verifiedDays);
+    }
+    const parts = key.split('/');
     if (key === 'schema') return v === 2;
     if (key === 'routineOrder') return Array.isArray(v) && new Set(v).size === v.length &&
       v.every(id => typeof id === 'string' && idPattern.test(id));
@@ -52,10 +66,7 @@
       (v.perfectIcon === undefined || Object.hasOwn(perfectIcons, v.perfectIcon)) &&
       (v.weekStart === undefined || v.weekStart === 0 || v.weekStart === 1));
     if (parts.length !== 3 || !idPattern.test(parts[1])) return false;
-    if (!verifiedDays?.has(parts[2])) {
-      if (!validDay(parts[2])) return false;
-      verifiedDays?.add(parts[2]);
-    }
+    if (!validRegisterDay(parts[2], verifiedDays)) return false;
     if (parts[0] === 'voice') return v && typeof v.id === 'string' && idPattern.test(v.id) &&
       (v.afterFloor === undefined || (Array.isArray(v.afterFloor) && v.afterFloor.every(s => typeof s === 'string' && idPattern.test(s)))) &&
       text(v.unit,24) && signedAmount(v.amount) && v.amount !== 0 && (!v.floor || v.amount > 0) && typeof v.cancelled === 'boolean' && (v.floor===undefined || v.floor===true);
@@ -82,9 +93,9 @@
   // Only locally produced, immutable maps inherit indexes. Every external map
   // still crosses the validation boundary in merge, including restored files.
   const indexes = new WeakMap();
-  function buildIndex(map) {
-    const index = {clock:0, definitions:[], voices:new Map(), past:new Map()};
-    for (const key of Object.keys(map)) {
+  function buildIndex(map, keys = Object.keys(map), clock = 0) {
+    const index = {clock, definitions:[], voices:new Map(), past:new Map()};
+    for (const key of keys) {
       const record = map[key];
       index.clock = Math.max(record.n, index.clock);
       if (key.startsWith('habit/')) index.definitions.push(key);
@@ -103,17 +114,24 @@
     const result = Object.create(null);
     // Many habits share each date. Validate its calendar arithmetic once per import.
     const verifiedDays = new Set();
+    let clock = 0;
+    // Collect each indexed key once. Build from the winning revisions only
+    // after reconciling all sources, without revisiting every daily log.
+    const indexed = [];
     for (const map of maps) {
       if (!map || Array.isArray(map) || typeof map !== 'object') throw Error('Dados inválidos');
-      for (const [key, rec] of Object.entries(map)) {
+      for (const key of Object.keys(map)) {
+        const rec = map[key];
         // A pre-0.18 client can still sync its retired challenge register.
         if (key === 'focus') continue;
         if (!valid(key, rec, verifiedDays)) throw Error('Registro inválido');
         const old = result[key];
+        clock = Math.max(clock, rec.n);
+        if (!old && (key.startsWith('habit/') || key.startsWith('voice/'))) indexed.push(key);
         if (!old || rec.n > old.n || (rec.n === old.n && rec.device > old.device)) result[key] = rec;
       }
     }
-    buildIndex(result);
+    buildIndex(result, indexed, clock);
     return result;
   }
   function change(map, device, key, value, edits) {

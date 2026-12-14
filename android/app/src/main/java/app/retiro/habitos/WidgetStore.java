@@ -150,7 +150,7 @@ final class WidgetStore {
         if ("quick".equals(source)) {
             // A stale "mark" must never undo a more recent tap or apply a changed dose.
             if (!QuickHabitWidget.actionUri(item, day, current >= goal).equals(quickAction)) return false;
-            if (uncheck && !"check".equals(item.optString("mode", "check"))) return false;
+            if (uncheck && !QuickHabitWidget.isBinary(item.optString("mode", "check"))) return false;
         } else if (uncheck && !"diary".equals(source)) return false;
         double amount = complete ? goal : dose ? item.getDouble("amount") : count ? 1 : goal;
         if (!complete && (dose || count) && current + amount > 1000000) return false;

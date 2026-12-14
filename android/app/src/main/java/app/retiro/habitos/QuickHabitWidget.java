@@ -53,10 +53,14 @@ public class QuickHabitWidget extends AppWidgetProvider {
         }
     }
 
+    static boolean isBinary(String mode) {
+        return "check".equals(mode) || "avoid".equals(mode);
+    }
+
     // PendingIntent identity includes the action the user saw, even after a refresh.
     static Uri actionUri(JSONObject item, String day, boolean done) throws JSONException {
         String mode = item.optString("mode", "check");
-        String action = "check".equals(mode) && done ? "undo" : mode;
+        String action = isBinary(mode) && done ? mode + "-undo" : mode;
         return new Uri.Builder().scheme("monk").authority("quick").appendPath(item.getString("id"))
                 .appendPath(day).appendPath(action).appendPath(item.getString("unit"))
                 .appendPath(item.getString("goal")).appendPath(item.optString("amount")).build();
@@ -94,7 +98,7 @@ public class QuickHabitWidget extends AppWidgetProvider {
             String badge;
             String description;
             PendingIntent tap = open;
-            if ("check".equals(mode)) {
+            if (isBinary(mode)) {
                 badge = done ? c.getString(R.string.quick_undo)
                         : tracking ? "Registrar" : c.getString(R.string.quick_widget_mark);
                 description = (done ? "Desfazer registro de " : badge + " ") + name;

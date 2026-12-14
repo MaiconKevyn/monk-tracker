@@ -56,3 +56,17 @@ test('a quick panel batch can undo a check and an occurrence while keeping both 
   assert.deepEqual(Object.fromEntries(habits(saved, day).map(h => [h.id, h.total])), {agua:1, alongar:0, cafe:0});
   assert.deepEqual(applyWidgetTaps(saved, phone, taps), saved);
 });
+
+test('an avoid goal can be checked and undone from the same widget batch', () => {
+  const day = '2026-12-14';
+  const goal = {name:'Dia sem videogame', type:'avoid', unit:'dia', goal:1};
+  const diary = change({}, 'phone', 'habit/jogos/' + day, goal);
+  const item = {id:'jogos', day, unit:'dia'};
+  const taps = [
+    {...item, key:'voice/mark/' + day, amount:1, floor:true},
+    {...item, key:'uncheck/revert/' + day, amount:0, uncheck:true}
+  ];
+  const saved = applyWidgetTaps(diary, 'phone', taps);
+  assert.equal(habits(saved, day)[0].total, 0);
+  assert.deepEqual(applyWidgetTaps(saved, 'phone', taps), saved);
+});

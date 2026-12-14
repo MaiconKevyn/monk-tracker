@@ -1099,10 +1099,13 @@ function readBackup(raw) {
   if (typeof raw !== 'string') return;
   try {
     const restored = merge(JSON.parse(raw));
-    if (!Object.keys(restored).length) throw Error();
+    const count = Object.keys(restored).length;
+    if (!count) throw Error();
     pendingRestore = restored;
     modal('Restaurar histórico', 'restore-diary',
-      '<p>O arquivo tem ' + Object.keys(restored).length + ' registros. Para cada alteração, será mantida a versão mais recente entre o arquivo e este aparelho.</p><button class="primary">Restaurar histórico</button>');
+      '<p><strong>' + number(count) + (count === 1 ? ' registro' : ' registros') + ' no arquivo</strong></p>' +
+      '<p>O Monk combina o arquivo com este diário e mantém a versão mais recente de cada registro.</p>' +
+      '<button class="primary">Restaurar histórico</button>');
   } catch { toast('Arquivo inválido ou vazio. Seu diário foi preservado.'); }
 }
 window.monkBackupResult = (kind, value) => {
@@ -1284,6 +1287,7 @@ dialog.addEventListener('input', e => {
 });
 
 function modal(title, form, body) {
+  if (form !== 'restore-diary') pendingRestore = null;
   if (!dialog.open) {
     MonkFeedback.clear?.();
     modalOrigin = document.activeElement.dataset.act;
@@ -1294,6 +1298,9 @@ function modal(title, form, body) {
 }
 
 dialog.addEventListener('close', () => {
+  // A newer dialog may already be open when the queued close event arrives.
+  if (dialog.open) return;
+  pendingRestore = null;
   const target = actionElement(modalOrigin) || $('nav [aria-current]');
   target?.focus({preventScroll: true});
 });
