@@ -110,6 +110,13 @@
     return index;
   }
   const indexOf = map => indexes.get(map) || buildIndex(map);
+  function registerKeys(map) {
+    if (!map || Array.isArray(map) || typeof map !== 'object') throw Error('Dados inválidos');
+    return Object.keys(map);
+  }
+  function wins(rec, old) {
+    return !old || rec.n > old.n || (rec.n === old.n && rec.device > old.device);
+  }
   function merge(...maps) {
     const result = Object.create(null);
     // Many habits share each date. Validate its calendar arithmetic once per import.
@@ -119,8 +126,7 @@
     // after reconciling all sources, without revisiting every daily log.
     const indexed = [];
     for (const map of maps) {
-      if (!map || Array.isArray(map) || typeof map !== 'object') throw Error('Dados inválidos');
-      for (const key of Object.keys(map)) {
+      for (const key of registerKeys(map)) {
         const rec = map[key];
         // A pre-0.18 client can still sync its retired challenge register.
         if (key === 'focus') continue;
@@ -128,11 +134,39 @@
         const old = result[key];
         clock = Math.max(clock, rec.n);
         if (!old && (key.startsWith('habit/') || key.startsWith('voice/'))) indexed.push(key);
-        if (!old || rec.n > old.n || (rec.n === old.n && rec.device > old.device)) result[key] = rec;
+        if (wins(rec, old)) result[key] = rec;
       }
     }
     buildIndex(result, indexed, clock);
     return result;
+  }
+  // The app's local map is immutable. Validate every incoming register, even
+  // when an older revision will lose. Copy the base only on the first win.
+  async function prepareRestore(current, incoming, checkpoint) {
+    if (!indexes.has(current)) current = merge(current);
+    const keys = registerKeys(incoming);
+    const verifiedDays = new Set();
+    let diary = current, edits = Object.create(null);
+    let count = 0, added = 0, updated = 0;
+    for (let i = 0; i < keys.length; i++) {
+      if (checkpoint && i % 4096 === 0 && !await checkpoint()) return null;
+      const key = keys[i];
+      if (key === 'focus') continue;
+      const rec = incoming[key];
+      if (!valid(key, rec, verifiedDays)) throw Error('Registro inválido');
+      count++;
+      if (!wins(rec, current[key])) continue;
+      if (diary === current) diary = {__proto__:null, ...current};
+      if (current[key]) updated++;
+      else added++;
+      diary[key] = rec;
+      // Large imports use a full snapshot. The storage layer still enforces
+      // its byte budget for small edits, including any pending journal.
+      if (added + updated <= 128) edits[key] = rec;
+      else edits = null;
+    }
+    if (diary !== current) buildIndex(diary);
+    return {diary, edits, count, added, updated};
   }
   function change(map, device, key, value, edits) {
     if (!indexes.has(map)) map = merge(map);
@@ -551,7 +585,7 @@
   function streak(map, date) {
     return overallStats(map, date).current;
   }
-  const api = {archived,definition,paused,convert,validDay,goalProgress, isGoalDay, merge, change, applyWidgetTaps, day, offset, routine, reorderedRoutine, inRoutineOrder, habits, streak, contributions, entryMode, doseAmount, volumeScale, weekStart, historyPeriod, habitHistory, weekReport, overallStats, spaceProfile, validIcons, habitIcons, habitColors, habitPeriods, perfectIcons, validBadge};
+  const api = {archived,definition,paused,convert,validDay,goalProgress, isGoalDay, merge, prepareRestore, change, applyWidgetTaps, day, offset, routine, reorderedRoutine, inRoutineOrder, habits, streak, contributions, entryMode, doseAmount, volumeScale, weekStart, historyPeriod, habitHistory, weekReport, overallStats, spaceProfile, validIcons, habitIcons, habitColors, habitPeriods, perfectIcons, validBadge};
   root.Retiro = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);

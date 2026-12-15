@@ -26,26 +26,48 @@ function fileTooLarge() {
 // Leave a frame for feedback before validating or merging a large file.
 const backupFrame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
+function restoreSummary({added, updated, count}) {
+  if (recoveryState) return '<p>O Monk vai recuperar o diário e manter a versão mais recente de cada registro.</p>';
+  if (!added && !updated) return '<p>Seu diário já tem versões iguais ou mais recentes de todos os registros da cópia.</p>';
+  const row = (label, value) => value ? '<div><dt>' + label + '</dt><dd>' + number(value) + '</dd></div>' : '';
+  return '<dl class="backup-changes">' + row('Novos', added) + row('A atualizar', updated) +
+    row('Sem alteração', count - added - updated) + '</dl>' +
+    '<p>As edições mais recentes do seu diário serão mantidas.</p>';
+}
+
 async function readBackup(raw) {
   if (raw?.tooLarge) return fileTooLarge();
   if (typeof raw !== 'string') return;
   const slow = raw.length >= largeBackup;
+  let panel;
   if (slow) {
     modal('Conferindo cópia', 'backup-review', '<p role="status">Verificando os registros do arquivo…</p>');
-    const panel = $('#backup-review');
+    panel = $('#backup-review');
     await backupFrame();
     if (!dialog.open || !panel.isConnected) return;
   }
   try {
-    const restored = merge(JSON.parse(raw));
-    const count = Object.keys(restored).length;
+    const base = data;
+    let last = performance.now();
+    const checkpoint = async () => {
+      if (performance.now() - last >= 12) {
+        if (window.scheduler?.yield) await window.scheduler.yield();
+        else await new Promise(resolve => setTimeout(resolve, 0));
+        last = performance.now();
+      }
+      return dialog.open && panel.isConnected;
+    };
+    const plan = await Retiro.prepareRestore(base, JSON.parse(raw), slow ? checkpoint : null);
+    if (!plan || (slow && (!dialog.open || !panel.isConnected))) return;
+    const {count} = plan;
     if (!count) throw Error();
-    pendingRestore = {restored, slow};
-    modal('Restaurar histórico', 'restore-diary',
+    const unchanged = !recoveryState && !plan.added && !plan.updated;
+    pendingRestore = {base, plan, raw, slow, unchanged};
+    modal(unchanged ? 'Diário já atualizado' : 'Restaurar histórico', 'restore-diary',
       '<div class="backup-details"><strong>' + number(count) + (count === 1 ? ' registro' : ' registros') +
       '</strong><span>' + fileSize(new Blob([raw]).size) + '</span></div>' +
-      '<p>O Monk reúne os históricos e mantém a versão mais recente de cada registro.</p>' +
-      '<button class="primary" aria-live="polite">Restaurar histórico</button>');
+      restoreSummary(plan) +
+      '<button class="primary" aria-live="polite">' + (unchanged ? 'Concluir' : 'Restaurar histórico') + '</button>');
     if (slow) $('#dialog [data-act="close"]').focus();
   } catch {
     backupError('Cópia inválida ou vazia',
@@ -93,6 +115,11 @@ async function restoreDiary(form) {
   const backup = pendingRestore;
   const button = form.querySelector('button.primary');
   if (!backup || button.disabled) return;
+  if (backup.unchanged) {
+    pendingRestore = null;
+    dialog.close();
+    return;
+  }
   button.disabled = true;
   form.querySelector('.save-error')?.remove();
   if (backup.slow || recoveryState) {
@@ -102,9 +129,10 @@ async function restoreDiary(form) {
     if (!dialog.open || !form.isConnected || pendingRestore !== backup) return;
   }
   try {
-    // Use live data, including edits received while the preview was open.
+    // A sync or widget edit invalidates both the preview and its journal.
+    const unchangedBase = data === backup.base;
+    let restored = unchangedBase ? backup.plan.diary : merge(data, JSON.parse(backup.raw));
     if (recoveryState) {
-      let restored = merge(data, backup.restored);
       if (recoveryState.raw != null) localStorage.setItem('monk.original.' + Date.now(), recoveryState.raw);
       if (recoveryState.widget && !AndroidRetiro.isolateWidgetData()) throw Error('Falha ao preservar a fila.');
       if (isMac) restored = merge(await MacRetiro.restoreDiary(restored));
@@ -116,7 +144,7 @@ async function restoreDiary(form) {
       if (isMac) updateWidgets();
       void initCloud().catch(()=>cloudStatus('Confira o código de recuperação.'));
     } else {
-      store(merge(data, backup.restored));
+      store(restored, null, unchangedBase ? backup.plan.edits : null);
     }
   } catch (error) {
     button.disabled = false;

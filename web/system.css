@@ -658,3 +658,7 @@ dialog summary {cursor:pointer;min-height:44px;align-content:center;font-weight:
   .stats-today .stats-ring {width:min(54vw,13rem)}
   .stats-today .stats-subtitle {margin-top:16px}
 }
+.backup-changes {display:grid;margin:0;border-block:1px solid var(--rule);font-variant-numeric:tabular-nums}
+.backup-changes div {display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 14px;padding:9px 0}
+.backup-changes div+div {border-top:1px solid var(--rule)}
+.backup-changes dd {margin:0 0 0 auto;font-weight:700}

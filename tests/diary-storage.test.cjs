@@ -243,3 +243,23 @@ test('a damaged compressed base preserves the original and exposes the intact na
     assert.equal(result.consolidate,false);
   }
 });
+
+test('an imported revision shares the journal with newer local edits on both copies',async()=>{
+  const {prepareRestore}=require('../web/model.js');
+  const {diary,db,storage,native,open}=setup();
+  const local=mark(db,diary,4);
+  const revised='log/h0/'+date;
+  const incoming={...diary,[revised]:{n:9000,device:'mac',value:2}};
+  const {edits,diary:combined}=await prepareRestore(local,incoming);
+  db.persist(combined,edits);
+  assert.equal(storage.retiroData,base);
+  assert.equal(native.base,base);
+  assert.equal(native.changes,storage[journal]);
+  assert.deepEqual(Object.keys(JSON.parse(native.changes)),[log,revised]);
+  assert.deepEqual(open().read().diary,combined);
+  assert.equal(combined[log].value,4);
+  assert.equal(combined[revised].value,2);
+  const final=mark(db,combined,5,revised);
+  assert.equal(final[revised].n,9001);
+  assert.deepEqual(open().read().diary,final);
+});
