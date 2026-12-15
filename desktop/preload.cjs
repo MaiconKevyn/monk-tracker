@@ -16,7 +16,7 @@ contextBridge.exposeInMainWorld('MacRetiro',{
   needsRecovery: () => ipcRenderer.sendSync('needs-recovery'),
   latestBackup: () => ipcRenderer.invoke('latest-backup'),
   restoreDiary: data => ipcRenderer.invoke('restore-diary',data),
-  exchange: (data,revision) => ipcRenderer.invoke('exchange',data,revision),
+  exchangeJSON: (text,revision) => ipcRenderer.invoke('exchange-json',text,revision),
   importDiary: () => ipcRenderer.invoke('import-diary'),
   pairing: () => ipcRenderer.invoke('pair')
 });

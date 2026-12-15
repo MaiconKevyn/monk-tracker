@@ -376,6 +376,12 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 :root[data-platform="android"] #notice:not(:empty) {bottom:calc(68px + env(safe-area-inset-bottom));pointer-events:none}
 
 /* Statistics share habit colours across the ring, weekly checks and calendar. */
+#dialog:has(:is(#restore-diary,#backup-error,#backup-archive,#backup-review)) button {min-height:48px;min-width:48px}
+#dialog:has(:is(#restore-diary,#backup-error,#backup-archive,#backup-review)) .modal-head h2 {min-width:0;overflow-wrap:anywhere}
+#dialog :is(#restore-diary,#backup-error,#backup-archive,#backup-review) {grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+.backup-details {display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
+.backup-details span {color:var(--muted);font-variant-numeric:tabular-nums}
+
 .stats-view {min-width:0;container-type:inline-size}
 .stats-view .history-mode {flex-wrap:wrap;width:100%;max-width:32rem;margin:0 auto 1.25rem}
 .stats-view .history-mode button {min-height:44px}

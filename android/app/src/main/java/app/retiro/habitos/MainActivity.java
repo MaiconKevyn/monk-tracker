@@ -46,6 +46,7 @@ public class MainActivity extends Activity {
     private boolean pageReady, quickRequested, resumed;
     private static final int EXPORT_DIARY = 203, IMPORT_DIARY = 204;
     private String backupEvent, backupValue;
+    private volatile String selectedDiary;
     private WebView web;
     private FrameLayout frame;
     private static final String ORIGIN = "https://appassets.androidplatform.net/";
@@ -75,6 +76,7 @@ public class MainActivity extends Activity {
         Map.entry("reminders.js", "application/javascript"),
         Map.entry("statistics.js", "application/javascript"),
         Map.entry("app.js", "application/javascript"),
+        Map.entry("backup.js", "application/javascript"),
         Map.entry("diary-storage.js", "application/javascript"),
         Map.entry("model.js", "application/javascript"),
         Map.entry("icons.js", "application/javascript"),
@@ -465,7 +467,9 @@ public class MainActivity extends Activity {
 
     private void deliverBackup() {
         if (backupEvent == null || !pageReady || isDestroyed()) return;
-        web.evaluateJavascript("window.monkBackupResult(" + JSONObject.quote(backupEvent) + "," + JSONObject.quote(backupValue) + ")", null);
+        // Avoid quoting and compiling a multi-megabyte JSON file as JavaScript.
+        if ("import".equals(backupEvent)) selectedDiary = backupValue;
+        web.evaluateJavascript("window.monkBackupResult(" + JSONObject.quote(backupEvent) + ")", null);
         backupEvent = null;
         backupValue = null;
     }
@@ -485,7 +489,7 @@ public class MainActivity extends Activity {
             intent.addCategory(Intent.CATEGORY_OPENABLE);
             if (exporting) intent.putExtra(Intent.EXTRA_TITLE, "diario-monk-" + java.time.LocalDate.now() + ".json");
             try { startActivityForResult(intent, exporting ? EXPORT_DIARY : IMPORT_DIARY); }
-            catch (android.content.ActivityNotFoundException e) { backupResult("error", ""); }
+            catch (android.content.ActivityNotFoundException e) { backupResult(exporting ? "exportError" : "error", ""); }
         });
     }
 
@@ -497,7 +501,8 @@ public class MainActivity extends Activity {
             return;
         }
         android.net.Uri uri = result.getData();
-        if (!"content".equals(uri.getScheme())) { backupResult("error", ""); return; }
+        String failure = requestCode == EXPORT_DIARY ? "exportError" : "error";
+        if (!"content".equals(uri.getScheme())) { backupResult(failure, ""); return; }
         worker.execute(() -> {
             try {
                 if (requestCode == EXPORT_DIARY) {
@@ -510,19 +515,14 @@ public class MainActivity extends Activity {
                     }
                     backupResult("saved", "");
                 } else {
-                    try (InputStream in = getContentResolver().openInputStream(uri);
-                         ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                    try (InputStream in = getContentResolver().openInputStream(uri)) {
                         if (in == null) throw new IOException();
-                        byte[] buf = new byte[8192];
-                        int count;
-                        while ((count = in.read(buf)) != -1) {
-                            if (out.size() + count > 8 * 1024 * 1024) throw new IOException();
-                            out.write(buf, 0, count);
-                        }
-                        backupResult("import", out.toString("UTF-8"));
+                        backupResult("import", DiaryFiles.read(in, DiaryFiles.MAX_IMPORT));
                     }
                 }
-            } catch (IOException | RuntimeException e) { backupResult("error", ""); }
+            } catch (DiaryFiles.TooLarge e) {
+                backupResult("tooLarge", "");
+            } catch (IOException | RuntimeException e) { backupResult(failure, ""); }
             finally { if (requestCode == EXPORT_DIARY) stagedBackup().delete(); }
         });
     }
@@ -543,11 +543,18 @@ public class MainActivity extends Activity {
                 else reminderPermission(true);
             });
         }
+        @JavascriptInterface public String takeSelectedDiary() {
+            String text = selectedDiary;
+            selectedDiary = null;
+            return text;
+        }
+        @JavascriptInterface public String packDiary(String json) { return DiaryFiles.pack(json); }
+        @JavascriptInterface public String unpackDiary(String encoded) { return DiaryFiles.unpack(encoded); }
         @JavascriptInterface public void importDiary() { pickDiary(false); }
         @JavascriptInterface public void exportDiary(String raw) {
             try (FileOutputStream out = new FileOutputStream(stagedBackup())) {
                 out.write(raw.getBytes(StandardCharsets.UTF_8));
-            } catch (IOException e) { backupResult("error", ""); return; }
+            } catch (IOException e) { backupResult("exportError", ""); return; }
             pickDiary(true);
         }
         @JavascriptInterface public String readDiarySnapshot() {

@@ -4,6 +4,7 @@
 // a new base and removing its journal leaves redundant, replayable registers.
 (function (root) {
   const BASE = 'retiroData';
+  const PACKED = 'gzip:';
   const JOURNAL = 'monk.diaryChanges';
   const LARGE_DIARY = 128 * 1024;
   const MAX_JOURNAL = 16 * 1024;
@@ -21,6 +22,19 @@
         needsSnapshot = true;
       }
       reportSnapshot(!needsSnapshot);
+    }
+
+    function writeBase(text) {
+      // Preserve both copies. Only the WebView copy can be compressed, and
+      // setItem replaces the previous base atomically even at quota.
+      try {
+        storage.setItem(BASE, text);
+      } catch (error) {
+        if (error.name !== 'QuotaExceededError' || !bridge?.packDiary || !bridge.unpackDiary) throw error;
+        const encoded = bridge.packDiary(text);
+        if (!encoded || encoded.length + PACKED.length >= text.length) throw error;
+        storage.setItem(BASE, PACKED + encoded);
+      }
     }
 
     function persist(diary, edits) {
@@ -42,7 +56,7 @@
         }
       }
       const text = JSON.stringify(diary);
-      storage.setItem(BASE, text);
+      writeBase(text);
       baseLength = text.length;
       pending = {};
       // A failed cleanup cannot undo a committed base. Old revisions are
@@ -52,7 +66,13 @@
     }
 
     function read() {
-      const raw = storage.retiroData ?? '{}';
+      const stored = storage.retiroData ?? '{}';
+      let raw = stored;
+      if (stored.startsWith(PACKED)) {
+        // On failure keep the unreadable original for the recovery screen.
+        try { raw = bridge?.unpackDiary?.(stored.slice(PACKED.length)) || stored; }
+        catch { /* The native copy can still be read independently. */ }
+      }
       const changes = storage.getItem(JOURNAL) ?? '{}';
       const backup = bridge?.readDiarySnapshot ? bridge.readDiarySnapshot() : '{}';
       const extra = bridge?.readDiaryChanges ? bridge.readDiaryChanges() : '{}';

@@ -66,7 +66,10 @@ else {
       }
     });
     ipcMain.handle('sync',(_,data) => store.update(data));
-    ipcMain.handle('exchange',(_,data,revision)=>store.exchange(data,revision));
+    ipcMain.handle('exchange-json', (_,text,revision) => {
+      const data = text === null ? null : JSON.parse(text);
+      return JSON.stringify(store.exchange(data,revision));
+    });
     ipcMain.on('needs-recovery',e=>{e.returnValue=store.damaged();});
     ipcMain.handle('latest-backup',()=>store.latestBackup());
     ipcMain.handle('restore-diary',(_,input)=>store.restore(input));
@@ -82,8 +85,7 @@ else {
     ipcMain.handle('import-diary', async () => {
       const {filePaths} = await dialog.showOpenDialog(win, {properties:['openFile'], filters:[{name:'Diário JSON',extensions:['json']}]});
       if (!filePaths.length) return null;
-      if ((await fs.promises.stat(filePaths[0])).size > 8 * 1024 * 1024) throw Error('Arquivo muito grande');
-      return fs.promises.readFile(filePaths[0],'utf8');
+      return require('./backup.cjs').readBackupFile(filePaths[0]);
     });
     ipcMain.handle('pair',() => ({
       addresses: Object.values(os.networkInterfaces()).flat().filter(i=>i.family === 'IPv4' && !i.internal).map(i=>i.address),

@@ -177,3 +177,69 @@ test('desktop can reopen unsynced edits and consolidate them on an external merg
   assert.equal(storage[journal],undefined);
   assert.deepEqual(open().read().diary,synced);
 });
+
+function limitedWebView() {
+  const {gzipSync, gunzipSync} = require('node:zlib');
+  const env = setup();
+  const {storage, native} = env;
+  native.packDiary = text => gzipSync(text).toString('base64');
+  native.unpackDiary = encoded => gunzipSync(Buffer.from(encoded,'base64')).toString();
+  const write = storage.setItem;
+  storage.setItem = function(k,v) {
+    if (v.length > 50000) throw Object.assign(Error('full'),{name:'QuotaExceededError'});
+    write.call(this,k,v);
+  };
+  return env;
+}
+
+test('quota keeps two independent copies and replays journal changes over the packed base',()=>{
+  const {storage,native,open,db,diary}=limitedWebView();
+  const updated=change(diary,'mac','habit/x/'+date,{name:'Água 💧',type:'count',unit:'ml',goal:2000});
+  db.persist(updated);
+  const saved=storage.retiroData;
+  assert.match(saved,/^gzip:/);
+  assert.equal(native.base,JSON.stringify(updated));
+  assert.equal(open().read().consolidate,false);
+  const resumed=open();
+  const latest=mark(resumed,resumed.read().diary,500);
+  assert.equal(storage.retiroData,saved);
+  assert.equal(storage[journal],native.changes);
+  assert.deepEqual(open().read().diary,latest);
+  native.base=native.changes='{}';
+  const recovered=open().read();
+  assert.equal(recovered.consolidate,true);
+  assert.deepEqual(recovered.diary,latest);
+});
+
+test('a rejected compact write leaves the old base, unsynced journal and native mirror untouched',()=>{
+  for(const failure of ['pack','write','access']){
+    const {storage,native,db,open,diary}=limitedWebView();
+    const current=mark(db,diary,1);
+    const old=[storage.retiroData,storage[journal],native.base,native.changes];
+    let tried=false;
+    if(failure==='pack')native.packDiary=()=>null;
+    if(failure==='write')storage.setItem=()=>{throw Object.assign(Error('full'),{name:'QuotaExceededError'});};
+    if(failure==='access'){
+      native.packDiary=()=>{tried=true;};
+      storage.setItem=()=>{throw Error('denied');};
+    }
+    assert.throws(()=>db.persist(change(current,'mac',log,2)),/full|denied/);
+    assert.equal(tried,false);
+    assert.deepEqual([storage.retiroData,storage[journal],native.base,native.changes],old);
+    assert.deepEqual(open().read().diary,current);
+  }
+});
+
+test('a damaged compressed base preserves the original and exposes the intact native diary for recovery',()=>{
+  for(const fail of [()=>null,()=>{throw Error('invalid gzip')},undefined]) {
+    const {storage,native,db,open,diary}=limitedWebView();
+    db.persist(diary);
+    storage.retiroData='gzip:damaged';
+    native.unpackDiary=fail;
+    const result=open().read();
+    assert.equal(result.recovery.raw,'gzip:damaged');
+    assert.equal(result.recovery.snapshot,false);
+    assert.deepEqual(result.diary,diary);
+    assert.equal(result.consolidate,false);
+  }
+});

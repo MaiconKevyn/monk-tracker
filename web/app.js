@@ -1045,7 +1045,7 @@ function cloudControls() {
     (cloud ? 'Aparelho vinculado. Os registros também ficam salvos aqui para uso sem internet.' :
       'Use o mesmo código no Galaxy e no Mac. Ao vincular, os históricos dos aparelhos serão reunidos.') +
     '</p>' + form + '<p id="cloud-status" class="status" role="status">' + esc(cloudMessage) + '</p></section>' +
-    '<section class="config"><h2>Cópia do histórico</h2><p>Guarde o arquivo JSON em um lugar privado. Ele contém seus hábitos e registros e pode ser restaurado em outro aparelho.</p>' +
+    '<section class="config"><h2>Cópia do histórico</h2><p>Guarde o arquivo JSON em um lugar privado. Você pode restaurar cópias de até 16 MiB.</p>' +
     '<button class="secondary" data-act="exportDiary">Exportar cópia</button> <button class="secondary" data-act="importDiary">Restaurar arquivo</button></section>';
 }
 let cloudTimer, localTimer, localSnapshot, localRevision='', localFailures=0, cloudFailures=0;
@@ -1127,23 +1127,6 @@ async function initCloud() {
     await syncCloud(true);
   }
 }
-function readBackup(raw) {
-  if (typeof raw !== 'string') return;
-  try {
-    const restored = merge(JSON.parse(raw));
-    const count = Object.keys(restored).length;
-    if (!count) throw Error();
-    pendingRestore = restored;
-    modal('Restaurar histórico', 'restore-diary',
-      '<p><strong>' + number(count) + (count === 1 ? ' registro' : ' registros') + ' no arquivo</strong></p>' +
-      '<p>O Monk combina o arquivo com este diário e mantém a versão mais recente de cada registro.</p>' +
-      '<button class="primary">Restaurar histórico</button>');
-  } catch { toast('Arquivo inválido ou vazio. Seu diário foi preservado.'); }
-}
-window.monkBackupResult = (kind, value) => {
-  if (kind === 'import') readBackup(value);
-  else toast(kind === 'saved' ? 'Cópia do histórico exportada.' : 'Não foi possível acessar o arquivo.');
-};
 function recoveryScreen() {
   $('nav').innerHTML='';
   const local = isMac ? btn('latestBackup','Usar última cópia válida','primary') :
@@ -1153,18 +1136,6 @@ function recoveryScreen() {
     '<div class="recovery-actions">' + local +
     btn('importDiary',local ? 'Escolher outro arquivo' : 'Escolher arquivo de backup',local ? 'secondary' : 'primary') +
     btn('exportDiary','Exportar original','secondary') + '</div></section>';
-}
-async function backupAction(exporting) {
-  if (isMac) {
-    try {
-      if (exporting) {
-        if (await MacRetiro.exportDiary(recoveryState ? recoveryState.raw : JSON.stringify(data),!!recoveryState)) toast('Cópia do histórico exportada.');
-      } else readBackup(await MacRetiro.importDiary());
-    } catch { toast('Não foi possível acessar o arquivo.'); }
-  } else if (isAndroid) {
-    if (exporting) AndroidRetiro.exportDiary(recoveryState?.raw ?? JSON.stringify(data));
-    else AndroidRetiro.importDiary();
-  }
 }
 function connection() {
   const heading = header('Sincronizar', btn('backSettings','Ajustes','text-button','left'));
@@ -1918,6 +1889,7 @@ function handleAction(e) {
     field.value = linkedCode; field.focus(); field.select();
   }
   if (action === 'cloudSync') void syncCloud(true);
+  if (action === 'exportArchive') { dialog.close(); void backupAction(true, true); return; }
   if (action === 'exportDiary' || action === 'importDiary') void backupAction(action === 'exportDiary');
   if (action === 'backSettings') { void navigate('settings'); actionElement('pairing')?.focus(); return; }
   if (action === 'pairing') {dialog.close(); void navigate('sync');}
@@ -2063,34 +2035,7 @@ async function submitForm(e) {
     } finally { button.disabled = false; }
     return;
   }
-  if (f.id === 'restore-diary' && pendingRestore) {
-    if (recoveryState) {
-      const button=f.querySelector('button');
-      if (button.disabled) return;
-      button.disabled=true;
-      try {
-        let restored=merge(data,pendingRestore);
-        if (recoveryState.raw!=null) localStorage.setItem('monk.original.'+Date.now(),recoveryState.raw);
-        if (recoveryState.widget && !AndroidRetiro.isolateWidgetData()) throw Error('Falha ao preservar a fila.');
-        if (isMac) restored=merge(await MacRetiro.restoreDiary(restored));
-        if (recoveryState.snapshot && !AndroidRetiro.isolateDiarySnapshot()) throw Error('Falha ao preservar a cópia.');
-        diaryStorage.persist(restored);
-        data=restored;
-        recoveryState=null;
-        importWidgetTaps(true);
-        if (isMac) updateWidgets();
-        void initCloud().catch(()=>cloudStatus('Confira o código de recuperação.'));
-      } catch {
-        button.disabled=false;
-        showSaveError('Não foi possível restaurar o diário. Volte para exportar o original e confira o espaço livre.');
-        return;
-      }
-    } else store(merge(data, pendingRestore));
-    pendingRestore = null;
-    dialog.close(); render(); void sync(); queueCloud();
-    toast('Histórico restaurado.');
-    return;
-  }
+  if (f.id === 'restore-diary') return restoreDiary(f);
   if (f.id === 'space-form') {
     const next = {
       perfectIcon: Object.hasOwn(Retiro.perfectIcons, v.perfectIcon) ? v.perfectIcon : 'flame',
@@ -2248,7 +2193,7 @@ function status(s) {
 function sync(candidate = pair) {
   if (recoveryState) return Promise.resolve(false);
   if (syncJob) return syncJob;
-  if (isMac && !window.MacRetiro.exchange && !window.MacRetiro.sync) return Promise.resolve(false);
+  if (isMac && !window.MacRetiro.exchangeJSON && !window.MacRetiro.sync) return Promise.resolve(false);
   if (!isMac && (!isAndroid || !candidate)) return Promise.resolve(false);
   const snapshot=data;
   const revision=candidate===pair ? localRevision : '';
@@ -2256,9 +2201,15 @@ function sync(candidate = pair) {
   const started=Date.now();
   syncJob = (async () => {
     try {
-      const result=isMac
-        ? MacRetiro.exchange ? await MacRetiro.exchange(payload,revision) : {data:await MacRetiro.sync(snapshot)}
-        : await runAndroid(candidate,{data:payload,revision});
+      // Passing one string keeps Electron from cloning every register at
+      // each process boundary. An unchanged revision still sends no diary.
+      let result, sentText;
+      if (isMac && MacRetiro.exchangeJSON) {
+        sentText = payload ? JSON.stringify(payload) : null;
+        result = JSON.parse(await MacRetiro.exchangeJSON(sentText, revision));
+      } else {
+        result = isMac ? {data:await MacRetiro.sync(snapshot)} : await runAndroid(candidate,{data:payload,revision});
+      }
       if (!result || (result.data==null && !result.revision)) throw Error('Resposta inválida');
       const received=result.data;
       const next=received ? merge(data,received) : data;
@@ -2270,8 +2221,8 @@ function sync(candidate = pair) {
       }
       localRevision=result.revision || '';
       localSnapshot=concurrent ? snapshot : data;
-      const bytes=map=>map ? new TextEncoder().encode(JSON.stringify(map)).length : 0;
-      recordExchange('local',started,localRevision,bytes(payload),bytes(received));
+      const bytes=(map, text)=>map ? new TextEncoder().encode(text ?? JSON.stringify(map)).length : 0;
+      recordExchange('local',started,localRevision,bytes(payload,sentText),bytes(received));
       localFailures=0;
       const time=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
       status((isMac?'Diário salvo no Mac às ':'Última sincronização às ')+time+'.');
