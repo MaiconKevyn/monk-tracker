@@ -1256,23 +1256,30 @@
 
 /* Mobile WebView GPU budget: keep frosted blur on the fixed dock and dialogs,
    and use crisp translucent surfaces without per-card backdrop-filter while scrolling. */
+:root[data-platform="android"][data-style="glass"] {
+  --gl-card-depth: 0 6px 16px;
+  --gl-card-shade: rgba(20, 44, 78, .08);
+}
+:root[data-platform="android"][data-style="glass"][data-theme="dark"] {
+  --gl-card-depth: 0 8px 20px;
+  --gl-card-shade: rgba(0, 0, 0, .34);
+}
 :root[data-platform="android"][data-style="glass"] .gl-panel,
 :root[data-platform="android"][data-style="glass"] :is(.option-card, .stats-card, .stats-list li, .stats-figure, .config, .stats-empty, .history-mode),
 :root[data-platform="android"][data-style="glass"] .gl-week .mw-row {
   background: var(--gl-surface-solid);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  box-shadow: 0 6px 16px rgba(20, 44, 78, .08), inset 0 1px 0 var(--gl-inner-top);
+  box-shadow: var(--gl-card-depth) var(--gl-card-shade), inset 0 1px 0 var(--gl-inner-top);
 }
 :root[data-platform="android"][data-style="glass"] .stats-metrics div {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  box-shadow: 0 6px 16px rgba(20, 44, 78, .08), inset 0 1px 0 var(--gl-inner-top);
+  box-shadow: var(--gl-card-depth) var(--gl-card-shade), inset 0 1px 0 var(--gl-inner-top);
 }
-:root[data-platform="android"][data-style="glass"][data-theme="dark"] .gl-panel,
-:root[data-platform="android"][data-style="glass"][data-theme="dark"] :is(.option-card, .stats-card, .stats-list li, .stats-metrics div, .stats-figure, .config, .stats-empty, .history-mode),
-:root[data-platform="android"][data-style="glass"][data-theme="dark"] .gl-week .mw-row {
-  box-shadow: 0 8px 20px rgba(0, 0, 0, .34), inset 0 1px 0 var(--gl-inner-top);
+/* Wide shadows here can squash adjacent text in Android WebView. */
+:root[data-platform="android"][data-style="glass"] :is(.history-mode, .gl-week .mw-row) {
+  box-shadow: 0 3px 8px var(--gl-card-shade), inset 0 1px 0 var(--gl-inner-top);
 }
 :root[data-platform="android"][data-style="glass"] :is(.secondary, .iconbtn, .chip, .type-card, .icon-pick) {
   backdrop-filter: none;

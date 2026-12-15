@@ -8,8 +8,8 @@ android {
         applicationId 'app.retiro.habitos'
         minSdk 31
         targetSdk 35
-        versionCode 69
-        versionName '0.45.1'
+        versionCode 70
+        versionName '0.45.2'
     }
 
     buildFeatures { buildConfig = true }
