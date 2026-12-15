@@ -7,10 +7,12 @@
     'Sempre preencha transcript com a transcrição curta e fiel do que foi dito em português.',
     'Registre também imperativos como "registre 500 ml de água", "dá check na leitura", "marca academia", "marcar meditar como feito". Cada realização distinta tem seu próprio item em actions.',
     'Escolha apenas IDs ativos. Use um item por hábito. Some duas doses do mesmo hábito apenas quando forem claramente distintas.',
+    'Se a pessoa disser que atingiu uma meta de doses sem informar a quantidade, peça a quantidade com status clarify.',
     'Em dose (ex.: água), use sempre add com a quantidade e unidade faladas. Um toque, uma dose ou um copo padrão equivale a doseMl ml. Não estime volumes aleatórios.',
     'Em target (meta com check), quando ouvir uma quantidade use sempre add com o valor e a unidade faladas, mesmo abaixo da meta. O app compara com a meta.',
     'Em target e count, use complete sem quantidade quando o usuário declarar conclusão ou pedir check (como "bati a meta de leitura", "dá check em caminhar", "meditei hoje", "completei inglês").',
     'Para check e avoid use complete. "Não joguei" ou "passei sem videogame" confirma Dia sem videogame. "Não fui à academia" não marca academia.',
+    'Considere só as ações de quem fala. Em "Ana treinou e eu bebi água", registre apenas a água. Em "treinei com Ana", registre o treino.',
     'Ignore ações negadas, futuras ou de outro dia. Se não restar ação, use status ignore e lista vazia.',
     'Quando uma parte relevante for ambígua, use status clarify, actions vazias e uma pergunta curta. Para ações claras use status ok.',
     'Exemplo: "registre 500 ml de água, fui à academia e li dez páginas": três itens (add 500 ml, complete, add 10 páginas).'
@@ -108,7 +110,8 @@
 
   function prepare(response, original, current) {
     if (response?.status === 'clarify') throw Error(String(response.message || 'Qual hábito você quis registrar?').slice(0, 180));
-    if (response?.status === 'ignore') throw Error('Não identifiquei um hábito realizado hoje.');
+    if (response?.status === 'ignore')
+      throw Error(response.otherSubject ? otherSubjectHint : 'Não identifiquei um hábito realizado hoje.');
     if (response?.status !== 'ok' || !Array.isArray(response.actions) || !response.actions.length || response.actions.length > original.length)
       throw Error('Não consegui identificar as ações. Repita a frase.');
     const ids = new Set();
@@ -243,25 +246,38 @@
 
   // Apply context to a whole clause before matching names, aliases or amounts.
   // "Faltam 500 ml de água" describes a balance, not a new drink.
+  const weekday = '(?:segunda|terca|quarta|quinta|sexta|sabado|domingo)(?:[- ]feira)?';
+  const relativeWeekday = new RegExp('\\b(?:(?:ultim[oa]|proxim[oa]) ' + weekday + '|' + weekday + ' (?:passad[oa]|anterior|que vem))\\b');
+
   function outsideToday(clause) {
-    return /\b(?:amanha|ontem|anteontem)\b/.test(clause) ||
+    return relativeWeekday.test(clause) || /\b(?:amanha|ontem|anteontem)\b/.test(clause) ||
       /\b(?:semana passada|(?:mes|ano) passado)\b/.test(clause) ||
       /\b(?:ha (?:\w+ )?(?:dias?|semanas?|mes(?:es)?|anos?)|(?:dias?|semanas?|mes(?:es)?|anos?) atras)\b/.test(clause);
   }
 
   function unrealized(clause) {
     return /\b(?:vou|vamos|irei|quero|queria|pretendo|planejo|preciso|devo|gostaria|faltam?|restam?|talvez|quase)\b/.test(clause) ||
-      /\b(?:esqueci de|ia (?:a|ao|para|fazer|ir)|me lembre|lembre[ -]me|lembrete para)\b/.test(clause) ||
+      /\b(?:daqui a|intencao de|esqueci de|ia (?:a|ao|para|fazer|ir)|me lembre|lembre[ -]me|lembrete para)\b/.test(clause) ||
       /^(?:hoje )?(?:depois eu|mais tarde eu)\b/.test(clause) ||
       (/^(?:hoje )?(?:(?:a|minha|o|meu) )?(?:meta|objetivo)\b/.test(clause) &&
        !/\b(?:cumprid[oa]|concluid[oa]|atingid[oa]|batid[oa])\b/.test(clause)) ||
       /\b(?:tenho (?:que|de)|(?:penso|pensando) em|(?:acho|sera) que|se eu)\b/.test(clause);
   }
 
-  // An explicit subject at the start of a clause is different from a companion
-  // in "fui à academia com meu irmão".
-  function otherSubject(clause) {
-    return /^(?:hoje )?(?:(?:ele|ela|eles|elas|voce|voces)|(?:o |a )?(?:meu|minha|seu|sua) (?:pai|mae|irmao|irma|filho|filha|amig[oa]|espos[oa]|marido|mulher|namorad[oa]|colega))\b/.test(clause);
+  // Establish who performed the action before looking up a habit. Do not treat
+  // companions in "treinei com a Ana" as the subject of the next clause.
+  const otherSubjectHint = 'Não identifiquei uma ação sua. Use “eu” e indique o que fez hoje.';
+  const someoneElse = /^(?:ele|ela|eles|elas|voce|voces|(?:o |a )?(?:meu|minha|seu|sua) (?:pai|mae|irmao|irma|filho|filha|amig[oa]|espos[oa]|marido|mulher|namorad[oa]|colega|prim[oa]|ti[oa]))\b/;
+  const personalAction = /^(?:eu|nos|fui|fomos|fiz|fizemos|li|lemos|bebi|escrevi|corri|cumpri|[a-z]{2,}(?:ei|amos|emos|imos))\b/;
+  const thirdPersonAction = /\b(?:foi|foram|fez|vai|vao|disse|leu|(?:beb|corr|escrev)eu|(?!estou\b)[a-z]{2,}(?:ou|iu|aram|eram|iram))\b/;
+
+  function refersToOther(clause, previous) {
+    const lead = clause.replace(/^(?:(?:hoje|agora|ja|depois) )+/, '');
+    if (someoneElse.test(lead) || /^(?:eu )?(?:vi|ouvi|soube|disseram|me disseram) que\b/.test(lead)) return true;
+    if (personalAction.test(lead.replace(/^nao /,''))) return false;
+    // "Foi" also introduces a date, explanation or completed goal.
+    if (/^(?:foi (?:hoje que|dia de)|o que (?:eu )?fiz foi|(?:a |o )?(?:minha|meu) (?:meta|treino))\b/.test(lead)) return false;
+    return previous || thirdPersonAction.test(lead);
   }
 
   function withoutTimestamps(clause) {
@@ -279,8 +295,13 @@
     if (raw.length > 1000) return decline('clarify','Use uma frase mais curta.');
     if (raw.includes('?')) return decline('clarify','Confirme o que foi realizado hoje.');
     if (/\b[1-9]\d{0,2}\.\d{3}\b/.test(raw)) return decline('clarify','Use vírgula para decimais ou escreva o número sem separador de milhar.');
-    // Restore intent before the accentless "é" can split into two actions.
-    const clean = normalize(raw).replace(/\s+/g,' ').replace(/\bintencao e\b/g,'pretendo');
+    // Keep the verb "é" inside its clause before removing accents. With an
+    // unaccented transcript, "ir à academia e minha meta" is still a plan.
+    const clean = normalize(raw.normalize('NFC').replace(/(^|\s)é(?=\s)/giu,'$1eh'))
+      .replace(/\s+/g,' ')
+      .replace(/\bintencao eh?\b/g,'pretendo')
+      .replace(/\beh (?=(?:(?:a|o) )?(?:(?:minha|meu) )?(?:meta|objetivo|plano)\b)/g,'pretendo ')
+      .replace(/\be (?=(?:minha meta|meu objetivo|meu plano)\b)(?![^.,;!?]*\b(?:eh|foi|cumprid[oa]|concluid[oa]|atingid[oa]|batid[oa])\b)/g,'pretendo ');
     if (/\b(?:cancel(?:ar?|e)|desfaca|desfaz(?:er)?|remov(?:a|er)|apag(?:ar?|ue)|exclu(?:a|ir)|desmar(?:car?|que)|tir(?:ar?|e) (?:o )?check)\b/.test(clean))
       return decline('clarify','Nada foi registrado. Para corrigir um registro, abra o Diário.');
     if (/\b(?:quer dizer|na verdade|corrigindo|ou melhor|digo|me enganei|errei|desisti)\b/.test(clean))
@@ -291,7 +312,7 @@
       .replace(/\beu e (?=meu |minha |ele\b|ela\b)/g,'eu com ');
     const actions = new Map();
     let skip = false;
-    let thirdPerson = false;
+    let thirdPerson = false, skippedOther = false;
     for (const part of text.split(/([!?;]|\.(?!\d)|,|\s+mas\s+|\s+tambem\s+|\s+e\s+(?!mei[oa]\b))/)) {
       const c = withoutTimestamps(part.trim());
       if (!c || c === 'e' || c === 'tambem' || c === ',') continue;
@@ -300,11 +321,12 @@
         thirdPerson = false;
         continue;
       }
-      if (otherSubject(c)) thirdPerson = true;
-      if (/^(?:hoje )?eu\b/.test(c)) thirdPerson = false;
-      if (thirdPerson) continue;
+      // A date can govern several people: "ontem Ana treinou e eu li".
       if (/\bhoje\b/.test(c)) skip = false;
-      if (outsideToday(c) || unrealized(c)) skip = true;
+      if (outsideToday(c)) skip = true;
+      thirdPerson = refersToOther(c, thirdPerson);
+      if (thirdPerson) { skippedOther = true; continue; }
+      if (unrealized(c)) skip = true;
       if (skip) continue;
       if (/\bou\b/.test(c) || /(?:^|\s)-\d/.test(c) || /\d[.,]\d+[.,]\d/.test(c))
         return decline('clarify','Informe uma quantidade por hábito.');
@@ -328,6 +350,8 @@
       if (mode === 'check' || mode === 'avoid') {
         next = {intent:'complete',habitId,amount:1,unit:h.unit};
       } else if (mode === 'dose') {
+        if (!qty && /\b(?:meta|objetivo)\b/.test(c))
+          return decline('clarify','Qual quantidade devo acrescentar em ' + h.name + '?');
         const serving = !qty || /^(copos?|doses?)$/.test(qty.unit);
         const amount = serving ? (qty?.amount ?? 1) * (h.doseMl ?? 500) : qty.amount;
         const unit = serving ? 'ml' : qty.unit || (amount >= 50 ? 'ml' : h.unit);
@@ -350,6 +374,8 @@
       }
       actions.set(habitId,next);
     }
+    if (!actions.size && skippedOther)
+      return {...decline('ignore',otherSubjectHint), otherSubject:true};
     if (!actions.size) return decline('ignore','Não identifiquei um hábito realizado hoje.');
     return {status:'ok',transcript:raw,actions:[...actions.values()],message:'OK'};
   }

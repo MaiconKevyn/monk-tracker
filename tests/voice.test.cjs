@@ -303,3 +303,62 @@ test('distingue a pessoa que realizou o hábito de quem a acompanhou', () => {
   assert.deepEqual(interpret('Meu irmão foi à academia e eu bebi 300 ml de água'), {agua:.3});
   assert.deepEqual(interpret('Meta de leitura cumprida'), {leitura:10});
 });
+
+test('relatos de outras pessoas não criam registros nem confirmam abstinência', () => {
+  for (const text of [
+    'Ana foi à academia', 'O Bruno leu dez páginas', 'O João bebeu 400 ml de água',
+    'Hoje às 8h Marta estudou inglês', 'Luiz e Clara foram à academia',
+    'O Rafael não jogou videogame', 'A Isa fez academia e depois bebeu água',
+    'Eu soube que Pedro treinou na academia'
+  ]) {
+    const result = localVoice.parseText(text, commands);
+    assert.equal(result.status, 'ignore', text);
+    assert.deepEqual(result.actions, [], text);
+    assert.throws(() => localVoice.prepare(result, commands, commands), /ação sua/, text);
+  }
+});
+
+test('cada oração pode mudar de pessoa sem perder a ação de quem fala', () => {
+  for (const [text, expected] of [
+    ['Ana foi à academia e eu bebi 250 ml de água', {agua:.25}],
+    ['Ana foi à academia, depois estudei inglês por quinze minutos', {ingles:15}],
+    ['Estudei inglês por 15 minutos e o Paulo bebeu água', {ingles:15}],
+    ['Bebi 250 ml de água e João bebeu um litro de água', {agua:.25}],
+    ['Minha prima leu um livro e nós fomos à academia', {academia:1}],
+    ['Ana e eu fomos à academia', {academia:1}],
+    ['Fui à academia com a Ana e li um livro', {academia:1, leitura:10}],
+    ['Foi hoje que fui à academia', {academia:1}],
+    ['Meu treino foi na academia', {academia:1}]
+  ]) assert.deepEqual(interpret(text), expected, text);
+});
+
+test('o período permanece independente da pessoa e volta a hoje explicitamente', () => {
+  for (const text of [
+    'Na terça-feira passada fui à academia', 'Bebi água no último domingo',
+    'Li um livro no sábado anterior', 'Na próxima segunda estudar inglês',
+    'Academia daqui a pouco', 'Semana passada Ana treinou e eu li um livro'
+  ]) assert.deepEqual(interpret(text), {}, text);
+  assert.deepEqual(interpret('Ontem li um livro e hoje Ana treinou e eu bebi água'), {agua:.4});
+});
+
+test('planos futuros não se tornam ações quando a transcrição perde o acento de é', () => {
+  for (const text of [
+    'Ir à academia é minha meta de amanhã', 'Ir a academia e minha meta para amanha',
+    'Beber água é a minha meta', 'Tenho a intenção de estudar inglês por 20 min'
+  ]) assert.deepEqual(interpret(text), {}, text);
+  assert.deepEqual(interpret('Fui à academia e meta de leitura cumprida'), {academia:1, leitura:10});
+  assert.deepEqual(interpret('Minha meta de leitura foi cumprida'), {leitura:10});
+  assert.deepEqual(interpret('Fui à academia e minha meta de hoje é beber água'), {academia:1});
+  assert.deepEqual(interpret('Bebi 200 ml de água e a meta é um litro'), {agua:.2});
+});
+
+test('meta de doses sem volume pede esclarecimento antes de aplicar qualquer item', () => {
+  for (const text of ['Cumpri a meta de água', 'Treinei e bati a meta de água']) {
+    const decision = localVoice.parseText(text, commands);
+    assert.equal(decision.status, 'clarify');
+    assert.deepEqual(decision.actions, []);
+    assert.throws(() => localVoice.prepare(decision, commands, commands), /quantidade/);
+  }
+  assert.deepEqual(interpret('Bebi um copo de água'), {agua:.4});
+  assert.deepEqual(interpret('Bebi 250 ml de água'), {agua:.25});
+});
