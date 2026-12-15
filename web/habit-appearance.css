@@ -635,3 +635,28 @@
 :root[data-style] .stats-view .month-day:focus-visible {
   outline:2px solid var(--ink);outline-offset:-2px;border-radius:9px
 }
+
+/* Keep every destination readable when enlarged labels outgrow equal columns. */
+:root[data-platform="android"][data-style] aside nav button {
+  padding-inline:4px;min-width:48px;min-height:50px;box-shadow:none
+}
+:root[data-platform="mac"][data-style] aside nav button {min-height:48px;min-width:max-content}
+@media(max-width:740px) {
+  @container (max-width:23rem) {
+    :root[data-platform="mac"][data-style] aside nav button {padding-inline:4px}
+    :root[data-platform="mac"][data-style] aside nav button svg {display:none}
+  }
+}
+@container (max-width:17rem) {
+  :root[data-style] .diary-settings .option-card {grid-template-columns:minmax(0,1fr) auto;gap:6px;padding-inline:10px}
+  :root[data-style] .diary-settings .option-symbol {display:none}
+}
+@media (max-height:680px) {
+  :root[data-platform="android"][data-style] .diary-settings {gap:8px}
+  :root[data-platform="android"][data-style] .diary-settings .option-card {padding-block:8px;min-height:60px}
+  :root[data-platform="android"] .app-info {margin-top:12px}
+}
+/* Preserve the lower focus outline above Android's fixed navigation. */
+:root[data-platform="android"] .diary-settings .option-card {
+  scroll-margin-block-end:calc(76px + env(safe-area-inset-bottom))
+}

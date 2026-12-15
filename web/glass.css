@@ -241,34 +241,6 @@
 :root[data-style="glass"][data-theme="dark"] aside {
   box-shadow: 4px 0 32px rgba(0, 0, 0, .38), inset -1px 0 0 rgba(255, 255, 255, .08);
 }
-:root[data-style="glass"] .brandmark {
-  position: relative;
-  border-radius: 15px;
-  border: 1px solid var(--gl-border);
-  background: linear-gradient(145deg, rgba(110, 196, 255, .36), rgba(145, 134, 255, .24));
-  box-shadow: 0 6px 16px var(--gl-glow), inset 0 1.5px 0 rgba(255, 255, 255, .75);
-  overflow: hidden;
-}
-:root[data-style="glass"] .brandmark img {display: none}
-:root[data-style="glass"] .brandmark::before {
-  content: "";
-  width: 22px;
-  height: 22px;
-  border-radius: 8px;
-  transform: rotate(45deg);
-  background: linear-gradient(135deg, rgba(255, 255, 255, .95), rgba(110, 196, 255, .55));
-  box-shadow: 0 2px 10px var(--gl-glow);
-}
-:root[data-style="glass"] .brandmark::after {
-  content: "";
-  position: absolute;
-  inset: 3px 3px 50% 3px;
-  border-radius: 12px 12px 4px 4px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .45), transparent);
-}
-:root[data-style="glass"] .wordmark {font-weight: 700; font-size: 28px}
-:root[data-style="glass"] .wordmark small {font-family: var(--display); font-weight: 600; letter-spacing: .12em; color: var(--muted)}
-
 :root[data-style="glass"] nav button {
   border-radius: 999px;
   border: 1px solid transparent;
@@ -307,20 +279,9 @@
   :root[data-style="glass"][data-theme="dark"] aside {
     box-shadow: 0 4px 20px rgba(0, 0, 0, .34);
   }
-  :root[data-style="glass"]:not([data-platform="mac"]) nav,
-  :root[data-platform="android"][data-style="glass"] nav {
-    position: fixed;
-    top: auto;
-    left: 14px;
-    right: 14px;
-    bottom: max(10px, env(safe-area-inset-bottom));
-    padding: 5px 6px;
-    border-radius: 28px;
-    border: 1px solid var(--gl-border);
-    background: var(--gl-surface-strong);
-    box-shadow: var(--gl-shadow-lg), inset 0 1px 0 var(--gl-inner-top);
-    backdrop-filter: blur(28px) saturate(180%);
-    -webkit-backdrop-filter: blur(28px) saturate(180%);
+  :root[data-style="glass"]:not([data-platform="mac"]) nav {
+    border-top-color: var(--gl-border);
+    background: var(--gl-surface-solid);
     z-index: 20;
   }
   :root[data-style="glass"] nav button,
@@ -1317,10 +1278,6 @@
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   background: var(--gl-surface-solid);
-}
-:root[data-platform="android"][data-style="glass"] nav {
-  backdrop-filter: blur(14px) saturate(150%);
-  -webkit-backdrop-filter: blur(14px) saturate(150%);
 }
 :root[data-platform="android"][data-style="glass"] dialog {
   backdrop-filter: blur(16px) saturate(150%);

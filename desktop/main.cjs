@@ -91,7 +91,10 @@ else {
     }));
     function open() {
       win = new BrowserWindow({width:1080,height:790,minWidth:420,minHeight:520,backgroundColor:nativeTheme.shouldUseDarkColors?'#111116':'#f6f5f8',
-        webPreferences:{preload:path.join(__dirname,'preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false}});
+        webPreferences:{
+          preload:path.join(__dirname,'preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,
+          additionalArguments:['--monk-version=' + app.getVersion()]
+        }});
       win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
       win.webContents.on('will-navigate',e=>e.preventDefault());
       win.webContents.on('context-menu', (_, params) => {

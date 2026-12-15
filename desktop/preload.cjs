@@ -1,5 +1,7 @@
 const {contextBridge,ipcRenderer} = require('electron');
+const version = process.argv.find(arg => arg.startsWith('--monk-version='))?.split('=')[1];
 contextBridge.exposeInMainWorld('MacRetiro',{
+  appVersion: () => version,
   reminderMetrics: id => ipcRenderer.invoke('reminder-metrics',id),
   requestReminders: () => ipcRenderer.invoke('request-reminders'),
   scheduleReminders: batch => ipcRenderer.invoke('schedule-reminders',batch),

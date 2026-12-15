@@ -270,43 +270,6 @@
 :root[data-style="studio"][data-theme="dark"] aside {
   box-shadow: 4px 0 28px rgba(0, 0, 0, .42);
 }
-:root[data-style="studio"] .brandmark {
-  position: relative;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, .42);
-  background: var(--st-aura-bg);
-  box-shadow: 0 6px 16px rgba(62, 118, 246, .28), inset 0 1px 0 rgba(255, 255, 255, .45);
-  overflow: hidden;
-}
-:root[data-style="studio"] .brandmark img {display: none}
-:root[data-style="studio"] .brandmark::before {
-  content: "";
-  width: 18px;
-  height: 18px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, .94);
-  box-shadow: 0 2px 6px rgba(24, 48, 124, .22);
-}
-:root[data-style="studio"] .brandmark::after {
-  content: "";
-  position: absolute;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #3b82f6;
-}
-:root[data-style="studio"] .wordmark {
-  font-weight: 760;
-  font-size: 27px;
-  color: var(--ink);
-}
-:root[data-style="studio"] .wordmark small {
-  font-family: var(--display);
-  font-weight: 600;
-  letter-spacing: .10em;
-  color: var(--muted);
-}
-
 :root[data-style="studio"] nav button {
   border-radius: 999px;
   border: 1px solid transparent;
@@ -335,18 +298,9 @@
     background: var(--paper);
     box-shadow: none;
   }
-  :root[data-style="studio"]:not([data-platform="mac"]) nav,
-  :root[data-platform="android"][data-style="studio"] nav {
-    position: fixed;
-    top: auto;
-    left: 14px;
-    right: 14px;
-    bottom: max(10px, env(safe-area-inset-bottom));
-    padding: 6px;
-    border-radius: 30px;
-    border: 1px solid var(--st-clay-border);
+  :root[data-style="studio"]:not([data-platform="mac"]) nav {
+    border-top-color: var(--st-clay-border);
     background: var(--st-clay-strong);
-    box-shadow: var(--st-clay-shadow-lg);
     z-index: 20;
   }
   :root[data-style="studio"] nav button,

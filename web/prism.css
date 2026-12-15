@@ -24,7 +24,6 @@
 :root[data-style="prism"] :is([data-cat="flame"],[data-cat="crown"]) {--pr-color:var(--pr-amber)}
 :root[data-style="prism"] :is(h1,h2,h3,.wordmark) {font-family:var(--display)}
 :root[data-style="prism"] :is(aside,.option-card,.stats-card,.config,dialog,.voice-badge,.brandmark) {box-shadow:none}
-:root[data-style="prism"] .brandmark {background:var(--selected);border:0;border-radius:12px}
 :root[data-style="prism"] :is(.primary,.secondary,.text-button,.type-card,.chip,.mode-options label,.history-mode,nav button) {border-radius:24px}
 :root[data-style="prism"] .primary {background:var(--accent);color:var(--paper);border-color:transparent}
 :root[data-style="prism"] :is(.secondary,.iconbtn,.chip,.type-card) {border:1px solid var(--rule);background:var(--surface)}

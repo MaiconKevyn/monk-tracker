@@ -533,6 +533,7 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
+        @JavascriptInterface public String appVersion() { return BuildConfig.VERSION_NAME; }
         @JavascriptInterface public String reminderMetrics(String id) { return ReminderReceiver.metrics(MainActivity.this,id); }
         @JavascriptInterface public void requestReminders() {
             runOnUiThread(() -> {

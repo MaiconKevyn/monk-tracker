@@ -916,6 +916,16 @@ function feedbackSummary() {
   return (sound ? 'Volume ' + volume + '%' : 'Som desligado') + ' · Efeitos ' + (effects ? 'ligados' : 'desligados');
 }
 
+function appInfo() {
+  let version;
+  try { version = (window.MacRetiro || window.AndroidRetiro)?.appVersion?.(); }
+  catch { /* Settings remain usable without package metadata. */ }
+  const label = typeof version === 'string' && /^\d+\.\d+\.\d+$/.test(version)
+    ? '<span class="app-version">Versão ' + esc(version) + '</span>' : '';
+  return '<footer class="app-info"><span class="brandmark"><img src="assets/monkey.png" width="27" height="24" alt=""></span>' +
+    '<div><span class="app-name">Monk Habit Tracker</span>' + label + '</div></footer>';
+}
+
 function settingsScreen() {
   const style = {prism:'Prisma', glass:'Glass', studio:'Studio'}[document.documentElement.dataset.style];
   const layout = {list:'Lista',grid:'Grade',compact:'Compacto'}[diaryLayout()];
@@ -925,7 +935,7 @@ function settingsScreen() {
     optionCard('feedback', 'Sons e efeitos', 'headphones', feedbackSummary()) +
     optionCard('space', 'Meu espaço', perfectDayIcon(), spaceSummary()) +
     (window.AndroidRetiro?.canPinWidget?.() ? optionCard('widgets', 'Widgets', 'widget', 'Atalhos na tela inicial') : '') +
-    optionCard('pairing', 'Sincronização e backup', 'sync', 'Vincular, exportar ou restaurar o diário') + '</div>';
+    optionCard('pairing', 'Sincronização e backup', 'sync', 'Vincular, exportar ou restaurar o diário') + '</div>' + appInfo();
 }
 
 function editRoutine() {

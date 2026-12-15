@@ -241,6 +241,19 @@
     return score;
   }
 
+  // Apply context to a whole clause before matching names, aliases or amounts.
+  // "Faltam 500 ml de água" describes a balance, not a new drink.
+  function outsideToday(clause) {
+    return /\b(?:amanha|ontem|anteontem)\b/.test(clause) ||
+      /\b(?:semana passada|(?:mes|ano) passado)\b/.test(clause) ||
+      /\b(?:ha (?:\w+ )?(?:dias?|semanas?|mes(?:es)?|anos?)|(?:dias?|semanas?|mes(?:es)?|anos?) atras)\b/.test(clause);
+  }
+
+  function unrealized(clause) {
+    return /\b(?:vou|vamos|irei|quero|queria|pretendo|planejo|preciso|devo|gostaria|faltam?|restam?|talvez|quase)\b/.test(clause) ||
+      /\b(?:tenho (?:que|de)|(?:penso|pensando) em|(?:acho|sera) que|se eu)\b/.test(clause);
+  }
+
   function parseText(transcript, list) {
     const raw = String(transcript || '').trim();
     const decline = (status,message) => ({status, transcript:raw, actions:[], message});
@@ -248,7 +261,9 @@
     if (raw.length > 1000) return decline('clarify','Use uma frase mais curta.');
     if (raw.includes('?')) return decline('clarify','Confirme o que foi realizado hoje.');
     if (/\b[1-9]\d{0,2}\.\d{3}\b/.test(raw)) return decline('clarify','Use vírgula para decimais ou escreva o número sem separador de milhar.');
-    const text = spokenNumbers(normalize(raw).replace(/(\d),(?=\d)/g,'$1.'));
+    // Restore intent before the accentless "é" can split into two actions.
+    const clean = normalize(raw).replace(/\s+/g,' ').replace(/\bintencao e\b/g,'pretendo');
+    const text = spokenNumbers(clean.replace(/(\d),(?=\d)/g,'$1.'));
     const actions = new Map();
     let skip = false;
     for (const part of text.split(/([!?;]|\.(?!\d)|,|\s+mas\s+|\s+tambem\s+|\s+e\s+(?!mei[oa]\b))/)) {
@@ -256,13 +271,14 @@
       if (!c || c === 'e' || c === 'tambem' || c === ',') continue;
       if (/^([.!?;]|mas)$/.test(c)) { skip = false; continue; }
       if (/\bhoje\b/.test(c)) skip = false;
-      if (/\b(vou|vamos|irei|amanha|ontem|anteontem|quero|pretendo|planejo|preciso|devo|gostaria)\b/.test(c)) skip = true;
+      if (outsideToday(c) || unrealized(c)) skip = true;
       if (skip) continue;
       if (/\bou\b/.test(c) || /(?:^|\s)-\d/.test(c) || /\d[.,]\d+[.,]\d/.test(c))
         return decline('clarify','Informe uma quantidade por hábito.');
       const negated = /\b(nao|nunca|nem|sem)\b/.test(c);
       const words = new Set(c.split(/[^a-z0-9]+/).filter(Boolean));
-      const qty = extractNumberAndUnit(c);
+      // "Há dez minutos" timestamps the entry, even for a timed habit.
+      const qty = extractNumberAndUnit(c.replace(/\bha \w+ (?:minutos?|horas?)\b/g, ''));
       const matches = list.map(h => ({h, score:scoreHabit(c,words,qty,h)}))
         .filter(x => x.score > 0).sort((a,b) => b.score-a.score);
       if (!matches.length) continue;

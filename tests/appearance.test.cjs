@@ -696,3 +696,27 @@ test('six-week months keep the last day reachable and the diary choice local', (
   storage.set('monk.monthAction','diary');
   assert.match(month(),/value="diary" selected/);
 });
+
+test('Settings shows the native version for each theme without embedding a release number in the page', () => {
+  const {win,rootEl} = openDiary({}, {appVersion:()=>'1.23.456'});
+  for (const style of ['prism','glass','studio']) {
+    rootEl.dataset.style=style;
+    const html = win.settingsScreen();
+    assert.match(html,/Versão 1\.23\.456/);
+    assert.ok(html.indexOf('data-act="pairing"') < html.indexOf('app-version'));
+  }
+  win.AndroidRetiro = undefined;
+  win.MacRetiro = {appVersion:()=>'2.34.567'};
+  assert.match(win.settingsScreen(),/Versão 2\.34\.567/);
+});
+
+test('Settings keeps its actions when version information is missing, invalid or unavailable', () => {
+  const {win} = openDiary({});
+  for (const bridge of [undefined, {}, {appVersion:()=>'<img onerror=1>'}, {appVersion:()=>{throw Error('unavailable')}}]) {
+    win.AndroidRetiro = bridge;
+    const html = win.settingsScreen();
+    assert.doesNotMatch(html,/app-version|onerror/);
+    assert.match(html,/data-act="pairing"/);
+    assert.match(html,/data-act="appearance"/);
+  }
+});

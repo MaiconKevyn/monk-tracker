@@ -290,7 +290,7 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 @media(max-width:740px) {
   :root[data-platform="mac"] aside {display:grid;grid-template-columns:1fr auto;gap:var(--space-2)}
   :root[data-platform="mac"] aside nav {grid-column:1/-1;grid-row:2;position:static;background:transparent;
-    display:flex;justify-content:flex-start;flex-wrap:wrap;border:0;padding:0;gap:var(--space-1)}
+    display:grid;grid-template-columns:repeat(3,minmax(max-content,1fr));container-type:inline-size;border:0;padding:0;gap:var(--space-1)}
   :root[data-platform="mac"] nav button {display:flex;justify-content:center;gap:var(--space-1);min-width:0}
   :root[data-platform="mac"] nav [aria-current="page"] {background:var(--selected)}
   :root[data-platform="mac"] nav [aria-current="page"] svg {box-sizing:border-box;padding:0;background:none}
@@ -321,7 +321,6 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 :root[data-platform="android"] .brandmark {width:32px;height:32px;box-shadow:none}
 :root[data-platform="android"] .brandmark img {width:26px;height:auto}
 :root[data-platform="android"] .wordmark {font-size:23px}
-:root[data-platform="android"] .wordmark small {font-size:8px}
 :root[data-platform="android"] .aside-actions {margin:0}
 :root[data-platform="android"] #phone-settings-button {display:grid;place-items:center;width:48px;height:48px;padding:0}
 :root[data-platform="android"] #open-appearance {display:none}
@@ -497,11 +496,22 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 .daily-symbol svg {width:20px;height:20px}
 .daily-footer {justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
 .daily-footer .text-button {font-size:.8rem;color:var(--muted);font-weight:500}
-.diary-settings {display:grid}
+.diary-settings {display:grid;container-type:inline-size}
+.app-info {
+  display:flex;align-items:center;gap:12px;margin:20px auto 0;max-width:var(--page-max);
+  font-size:.875rem;color:var(--muted);line-height:1.5;overflow-wrap:anywhere
+}
+.app-info .app-name {display:block;font-weight:600;color:var(--ink)}
+.app-info .brandmark {width:36px;height:36px;border-radius:10px}
+.app-info .brandmark img {width:27px;height:24px}
+.app-version {font-variant-numeric:tabular-nums}
+@media(min-height:681px) {
+  :root[data-platform="mac"] .app-info :is(.brandmark,.app-name) {display:none}
+}
 :root[data-platform="android"] aside {display:contents}
 :root[data-platform="android"] aside :is(.brand,.aside-actions) {display:none}
 :root[data-platform="android"] .daily-view .diary-calendar {margin:-10px calc(-1 * var(--phone-gutter)) 0;border-radius:0;padding:8px var(--phone-gutter) 10px}
-:root[data-platform="android"] nav {grid-template-columns:repeat(3,minmax(0,1fr));padding:4px 6px max(4px,env(safe-area-inset-bottom))}
+:root[data-platform="android"] nav {grid-template-columns:repeat(3,minmax(max-content,1fr));padding:4px 4px max(4px,env(safe-area-inset-bottom))}
 :root[data-platform="android"] nav button {min-height:50px;gap:3px;font-size:.72rem}
 :root[data-platform="android"] nav button svg {width:20px;height:20px;padding:0;border-radius:0;background:transparent}
 :root[data-platform="android"] nav [aria-current="page"] svg {color:var(--ink);background:transparent;stroke-width:2.5}

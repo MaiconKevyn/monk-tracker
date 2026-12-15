@@ -220,3 +220,47 @@ test('não mistura a quantidade de um hábito com outro que tem nome semelhante'
   assert.deepEqual(interpret('Meditar 10 min',[a,b]),{meditar:10});
   assert.deepEqual(interpret('medicina',[a,b]),{});
 });
+
+test('pendências, hipóteses e outros períodos não viram registros de hoje', () => {
+  const {parseText} = require('../web/voice-model.js');
+  const list = [{...water, mode:'dose', doseMl:500}, gym];
+  for (const text of [
+    'Faltam 500 ml de água', 'Ainda falta ir à academia', 'Tenho que beber água e ir à academia',
+    'Estou pensando em ir à academia', 'Talvez eu beba água', 'Se eu beber água, aviso',
+    'Quase fui à academia', 'Será que bebi água', 'Há dois dias fui à academia',
+    'Bebi água na semana passada', 'No mês passado fui à academia',
+    'Minha intenção é beber água', 'Ainda restam 200 ml de água', 'Há duas semanas fui à academia'
+  ]) {
+    const result = parseText(text, list);
+    assert.equal(result.status, 'ignore', text);
+    assert.deepEqual(result.actions, [], text);
+  }
+});
+
+test('registra apenas a realização nas frases mistas', () => {
+  const {parseText, prepare} = require('../web/voice-model.js');
+  const list = [{...water, mode:'dose', doseMl:500}, gym];
+  for (const text of [
+    'Bebi 250 ml de água e falta ir à academia',
+    'Ainda tenho que ir à academia mas bebi 250 ml de água',
+    'Semana passada fui à academia e hoje bebi 250 ml de água',
+    'Quase fui à academia. Bebi 250 ml de água'
+  ]) {
+    const items = prepare(parseText(text, list), list, list);
+    assert.deepEqual(items.map(i=>[i.habitId, i.event.amount]), [['agua', .25]], text);
+  }
+});
+
+test('o tempo decorrido não substitui a quantidade realizada', () => {
+  const {parseText, prepare} = require('../web/voice-model.js');
+  const list = [{...water, mode:'dose', doseMl:500},
+    {id:'meditar', name:'Meditar', type:'count', mode:'count', unit:'min', goal:20, total:0}];
+  for (const [text, amount] of [
+    ['Bebi água há dez minutos', .5],
+    ['Há dez minutos bebi 250 ml de água', .25],
+    ['Há 10 minutos meditei por cinco minutos', 5]
+  ]) {
+    const [item] = prepare(parseText(text, list), list, list);
+    assert.equal(item.event.amount, amount, text);
+  }
+});
