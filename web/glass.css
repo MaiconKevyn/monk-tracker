@@ -1017,7 +1017,7 @@
 :root[data-style="glass"] .stats-metrics div {
   position: relative;
   overflow: hidden;
-  padding: 15px 16px;
+  padding: var(--metric-padding, 15px 16px);
   border-radius: 20px;
 }
 :root[data-style="glass"] .stats-metrics div:nth-child(1) {

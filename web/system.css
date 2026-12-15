@@ -424,9 +424,21 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 .stats-card.stats-week .history-cell svg {width:62%;height:62%;color:#242634}
 .stats-card .history-cell.empty {background:var(--sidebar);border-color:var(--rule)}
 .stats-metrics {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
-.stats-metrics div {border:1px solid var(--rule);background:var(--surface);border-radius:var(--radius-panel);padding:.85rem 1rem}
+.stats-metrics div {border:1px solid var(--rule);background:var(--surface);border-radius:var(--radius-panel);padding:var(--metric-padding,.85rem 1rem)}
 .stats-metrics dt {color:var(--muted);font-size:.84rem}
 .stats-metrics dd {font-size:1.65rem;font-weight:600;line-height:1.2;margin:.2rem 0 0;font-variant-numeric:tabular-nums}
+/* Android WebView text zoom enlarges digits (ch) independently of rem. */
+@container (min-width:max(38rem,65ch)) {
+  .stats-metrics {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@container (max-width:max(22rem,38ch)) {
+  .stats-metrics {--metric-padding:12px}
+}
+@container (max-width:max(17.5rem,30ch)) {
+  .stats-metrics {grid-template-columns:minmax(0,1fr)}
+  .stats-metrics div {display:flex;align-items:center;justify-content:space-between;gap:2px 12px;flex-wrap:wrap}
+  .stats-metrics dd {margin:0}
+}
 .stats-note {margin:.5rem 0 1rem}
 .stats-range {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:1rem}
 .stats-range + .stats-note {margin-top:0}
@@ -462,7 +474,6 @@ dialog input,dialog select,.config input {width:100%;max-width:100%}
 .heat-cell.future {fill:transparent;stroke:var(--muted);stroke-dasharray:3 2;opacity:.55}
 @media(min-width:800px) {
   .stats-today {display:grid;grid-template-columns:minmax(14rem,.8fr) minmax(0,1.2fr);gap:2rem;align-items:start}
-  .stats-metrics {grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 
 /* A calendar band, a tappable agenda, and persistent phone navigation. */

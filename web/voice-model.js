@@ -251,7 +251,25 @@
 
   function unrealized(clause) {
     return /\b(?:vou|vamos|irei|quero|queria|pretendo|planejo|preciso|devo|gostaria|faltam?|restam?|talvez|quase)\b/.test(clause) ||
+      /\b(?:esqueci de|ia (?:a|ao|para|fazer|ir)|me lembre|lembre[ -]me|lembrete para)\b/.test(clause) ||
+      /^(?:hoje )?(?:depois eu|mais tarde eu)\b/.test(clause) ||
+      (/^(?:hoje )?(?:(?:a|minha|o|meu) )?(?:meta|objetivo)\b/.test(clause) &&
+       !/\b(?:cumprid[oa]|concluid[oa]|atingid[oa]|batid[oa])\b/.test(clause)) ||
       /\b(?:tenho (?:que|de)|(?:penso|pensando) em|(?:acho|sera) que|se eu)\b/.test(clause);
+  }
+
+  // An explicit subject at the start of a clause is different from a companion
+  // in "fui à academia com meu irmão".
+  function otherSubject(clause) {
+    return /^(?:hoje )?(?:(?:ele|ela|eles|elas|voce|voces)|(?:o |a )?(?:meu|minha|seu|sua) (?:pai|mae|irmao|irma|filho|filha|amig[oa]|espos[oa]|marido|mulher|namorad[oa]|colega))\b/.test(clause);
+  }
+
+  function withoutTimestamps(clause) {
+    // Keep articles in quantities such as "li as 10 páginas".
+    return clause.replace(/\bha \w+ (?:minutos?|horas?)\b/g, ' ')
+      .replace(/\ba 1(?:h(?:[0-5]\d)?|:[0-5]\d)\b/g, ' ')
+      .replace(/\bas (?:[01]?\d|2[0-3])(?:(?:h|:)[0-5]\d|h| horas?)?\b(?!\s*(?:ml|litros?|l|paginas?|min(?:utos?)?|copos?|doses?|km)\b)/g, ' ')
+      .replace(/\s+/g, ' ').trim();
   }
 
   function parseText(transcript, list) {
@@ -263,13 +281,28 @@
     if (/\b[1-9]\d{0,2}\.\d{3}\b/.test(raw)) return decline('clarify','Use vírgula para decimais ou escreva o número sem separador de milhar.');
     // Restore intent before the accentless "é" can split into two actions.
     const clean = normalize(raw).replace(/\s+/g,' ').replace(/\bintencao e\b/g,'pretendo');
-    const text = spokenNumbers(clean.replace(/(\d),(?=\d)/g,'$1.'));
+    if (/\b(?:cancel(?:ar?|e)|desfaca|desfaz(?:er)?|remov(?:a|er)|apag(?:ar?|ue)|exclu(?:a|ir)|desmar(?:car?|que)|tir(?:ar?|e) (?:o )?check)\b/.test(clean))
+      return decline('clarify','Nada foi registrado. Para corrigir um registro, abra o Diário.');
+    if (/\b(?:quer dizer|na verdade|corrigindo|ou melhor|digo|me enganei|errei|desisti)\b/.test(clean))
+      return decline('clarify','Nada foi registrado. Informe apenas o que realizou e a quantidade final.');
+    if (/\b(?:das?|entre) \d{1,2}(?:(?:h|:)\d{0,2}| horas?)? (?:as?|e) \d{1,2}(?:(?:h|:)\d{0,2})?\b/.test(clean))
+      return decline('clarify','Informe a duração da atividade em vez dos horários de início e fim.');
+    const text = spokenNumbers(clean.replace(/(\d),(?=\d)/g,'$1.'))
+      .replace(/\beu e (?=meu |minha |ele\b|ela\b)/g,'eu com ');
     const actions = new Map();
     let skip = false;
+    let thirdPerson = false;
     for (const part of text.split(/([!?;]|\.(?!\d)|,|\s+mas\s+|\s+tambem\s+|\s+e\s+(?!mei[oa]\b))/)) {
-      const c = part.trim();
+      const c = withoutTimestamps(part.trim());
       if (!c || c === 'e' || c === 'tambem' || c === ',') continue;
-      if (/^([.!?;]|mas)$/.test(c)) { skip = false; continue; }
+      if (/^([.!?;]|mas)$/.test(c)) {
+        skip = false;
+        thirdPerson = false;
+        continue;
+      }
+      if (otherSubject(c)) thirdPerson = true;
+      if (/^(?:hoje )?eu\b/.test(c)) thirdPerson = false;
+      if (thirdPerson) continue;
       if (/\bhoje\b/.test(c)) skip = false;
       if (outsideToday(c) || unrealized(c)) skip = true;
       if (skip) continue;
@@ -277,8 +310,7 @@
         return decline('clarify','Informe uma quantidade por hábito.');
       const negated = /\b(nao|nunca|nem|sem)\b/.test(c);
       const words = new Set(c.split(/[^a-z0-9]+/).filter(Boolean));
-      // "Há dez minutos" timestamps the entry, even for a timed habit.
-      const qty = extractNumberAndUnit(c.replace(/\bha \w+ (?:minutos?|horas?)\b/g, ''));
+      const qty = extractNumberAndUnit(c);
       const matches = list.map(h => ({h, score:scoreHabit(c,words,qty,h)}))
         .filter(x => x.score > 0).sort((a,b) => b.score-a.score);
       if (!matches.length) continue;

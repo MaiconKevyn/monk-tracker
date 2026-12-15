@@ -138,3 +138,22 @@ test('Studio diary and weekly stats expose full feature parity across all states
     assert.ok(weekHtml.includes(required), `Studio weekly stats missing ${required}`);
   }
 });
+
+test('the Studio gradient keeps small white ring and metric labels readable', () => {
+  const studio = read('web/studio.css');
+  const gradients = [...studio.matchAll(/--st-aura-bg:\s*linear-gradient\(([^;]+)\);/g)];
+  assert.ok(gradients.length);
+  for (const [, gradient] of gradients) {
+    const stops = gradient.match(/#[0-9a-f]{6}/gi);
+    assert.ok(stops?.length >= 2);
+    for (const stop of stops) {
+      const [r, g, b] = stop.slice(1).match(/../g).map(hex => {
+        const c = parseInt(hex, 16) / 255;
+        return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+      });
+      const contrast = 1.05 / (.2126 * r + .7152 * g + .0722 * b + .05);
+      assert.ok(contrast >= 4.5, stop + ' against white has contrast ' + contrast);
+    }
+  }
+  assert.match(studio, /\.stats-metrics div:nth-child\(2\) dt\s*\{color: inherit\}/);
+});

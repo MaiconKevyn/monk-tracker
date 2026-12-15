@@ -384,7 +384,7 @@
 .pr-compare-btn svg,.dose-total svg {width:16px;height:16px;flex:none}
 .week-range,.weekly-summary {font-size:.9rem;line-height:1.6;text-align:center;color:var(--ink)}
 :root[data-style] .stats-view .history-mode button {min-width:0;padding-inline:2px;overflow-wrap:anywhere;flex:1 0 4.25rem}
-@container (max-width:17.75rem) {
+@container (max-width:max(17.75rem,30ch)) {
   :root[data-style] .stats-view .history-mode button {flex-basis:50%}
 }
 .stats-month .history-strip.month-grid {grid-auto-flow:row;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;contain-intrinsic-size:auto 240px}

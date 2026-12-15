@@ -264,3 +264,42 @@ test('o tempo decorrido não substitui a quantidade realizada', () => {
     assert.equal(item.event.amount, amount, text);
   }
 });
+
+test('cancelamentos e correções deixam a frase disponível sem registrar uma quantidade', () => {
+  for (const text of [
+    'Cancele o registro de água', 'Desfaça o check da academia', 'Desmarca a academia',
+    'Bebi água e apague a academia', 'Remova os 500 ml de água',
+    'Estudei inglês 10 minutos, na verdade foram 20 minutos',
+    'Bebi 400 ml de água, corrigindo, 250 ml', 'Bebi água, quer dizer, café'
+  ]) {
+    const decision = localVoice.parseText(text, commands);
+    assert.equal(decision.status, 'clarify', text);
+    assert.equal(decision.transcript, text);
+    assert.deepEqual(decision.actions, []);
+    assert.throws(() => localVoice.prepare(decision, commands, commands));
+  }
+});
+
+test('distingue horários de quantidades e pede a duração de intervalos', () => {
+  for (const text of [
+    'Às 18h estudei inglês por 20 minutos', 'Às 08:30 estudei inglês por vinte minutos',
+    'Estudei inglês 20 minutos à 1h', 'Hoje às 14h30 estudei inglês por 20 min'
+  ]) assert.deepEqual(interpret(text), {ingles:20}, text);
+  for (const text of ['Estudei inglês das 15h às 16h', 'Entre 10h e 11h estudei inglês'])
+    assert.equal(localVoice.parseText(text, commands).status, 'clarify', text);
+  assert.deepEqual(interpret('Bebi água às 9h'), {agua:.4});
+  assert.deepEqual(interpret('Li as 10 páginas'), {leitura:10});
+});
+
+test('distingue a pessoa que realizou o hábito de quem a acompanhou', () => {
+  for (const text of [
+    'Meu irmão foi à academia', 'Ele foi à academia e bebeu água',
+    'Hoje às 8h meu amigo foi à academia', 'Minha filha leu 20 páginas',
+    'Meu objetivo é estudar inglês por 30 minutos', 'Esqueci de beber água',
+    'A meta é ir à academia', 'Lembre-me de beber 200 ml de água'
+  ]) assert.deepEqual(interpret(text), {}, text);
+  assert.deepEqual(interpret('Fui à academia com meu irmão'), {academia:1});
+  assert.deepEqual(interpret('Eu e meu irmão fomos à academia'), {academia:1});
+  assert.deepEqual(interpret('Meu irmão foi à academia e eu bebi 300 ml de água'), {agua:.3});
+  assert.deepEqual(interpret('Meta de leitura cumprida'), {leitura:10});
+});
