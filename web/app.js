@@ -1304,6 +1304,12 @@ function updateAppearancePreview(form) {
 }
 
 dialog.addEventListener('keydown', e => {
+  if ($('#map-week') && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey &&
+      (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    e.preventDefault();
+    $('#map-week .map-period ' + (e.key === 'ArrowLeft' ? 'button:first-child' : 'button:last-child')).click();
+    return;
+  }
   if (e.key === 'Enter' && e.target.matches('[data-icon-search]') && !e.isComposing) {
     e.preventDefault();
     e.target.closest('fieldset').querySelector('.habit-choice:not([hidden]) input')?.focus();
@@ -1756,6 +1762,12 @@ function handleAction(e) {
   const button = e.target.closest('[data-act]');
   if (!button) return;
   const [action, id] = button.dataset.act.split(':');
+  if (action === 'mapWeek') {
+    if (tab === 'history' && historyMode === 'overall' && !showMonth) {
+      openMapWeek(button, id, e.detail ? e.clientX : null);
+    }
+    return;
+  }
   if (action === 'weekEntry') {
     const date = button.dataset.act.split(':')[2];
     const period = Retiro.historyPeriod(historyDate,'week',weekStartDay());

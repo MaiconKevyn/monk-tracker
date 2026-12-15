@@ -331,3 +331,50 @@ test('Priority 3 gates inactive theme stylesheets while preserving all appearanc
   assert.match(activity, /runWidgetTask\(\(\) -> \{\s*if \(!WidgetTheme\.save/);
   assert.match(activity, /web\.setOverScrollMode\(View\.OVER_SCROLL_NEVER\)/);
 });
+
+test('mapa de 12 semanas conserva as 84 datas, inclusive na virada de ano e em mapas adiados', () => {
+  const {offset} = require('../web/model.js');
+  const dates = Array.from({length:84}, (_, i) => offset('2026-11-16', i));
+  const states = ['partial','empty','done','weekly','optional','recorded','inactive','rest','weeklyPartial','future'];
+  const row = {name:'Leitura', days:dates.map((_,i) => states[i % states.length])};
+  const context = vm.createContext({
+    IntersectionObserver: function() {}, esc:String, shortDate:String, historyRowSummary:()=>'resumo',
+    historyLabels:Object.fromEntries(states.map(s=>[s,s]))
+  });
+  vm.runInContext(read('web/statistics.js'),context);
+  const svg = context.heatSvg(row,0,dates);
+  assert.ok(svg.includes(context.heatCells(row,dates)));
+  const lines = [...svg.matchAll(/<svg y="([^"]+)%"[^>]+>(.*?)<\/svg>/g)];
+  assert.equal(lines.length,7);
+  lines.forEach(([,y,html], weekday) => {
+    assert.equal(Number(y),100 * weekday / 7);
+    const cells = [...html.matchAll(/<rect x="(\d+)"[^>]+class="heat-cell (\w+)"><title>(.*?)<\/title>/g)];
+    assert.equal(cells.length,12);
+    cells.forEach(([,x,state,label],week) => {
+      const i = week * 7 + weekday;
+      assert.equal(Number(x),week * 24 + 5);
+      assert.equal(state,row.days[i]);
+      assert.equal(label, dates[i] + ' · ' + row.days[i]);
+    });
+    assert.equal((html.match(/class="heat-partial"/g)||[]).length,cells.filter(c=>c[2]==='partial').length);
+  });
+  const delayed = context.heatSvg(row,4,dates);
+  assert.match(delayed,/data-map-index="4"/);
+  assert.doesNotMatch(delayed,/<rect/);
+  assert.match(delayed,/aria-label="Leitura · resumo"/);
+});
+
+test('mapa direciona o toque à semana escolhida e o teclado à semana atual', () => {
+  const context = vm.createContext({});
+  vm.runInContext(read('web/statistics.js'),context);
+  const left = 37.2;
+  for (const width of [157.4,288,437]) {
+    for (let i = 0; i < 12; i++) {
+      assert.equal(context.mapWeekIndex(left + (i+.5)*width/12,left,width),i);
+    }
+    assert.equal(context.mapWeekIndex(left,left,width),0);
+    assert.equal(context.mapWeekIndex(left+width,left,width),11);
+    assert.equal(context.mapWeekIndex(null,left,width),11);
+    assert.equal(context.mapWeekIndex(left-10,left,width),11);
+  }
+});

@@ -93,26 +93,31 @@ function observeMaps() {
   pending.forEach(svg => mapObserver.observe(svg));
 }
 
+function mapPoint(state, x, date) {
+  const title = date ? `<title>${shortDate(date)} · ${historyLabels[state]}</title>` : '';
+  const dot = `<rect x="${x}" y="2" width="14" height="14" rx="7" class="heat-cell ${state}">${title}</rect>`;
+  return state === 'partial'
+    ? dot + `<path class="heat-partial" d="M${x + 7} 2A7 7 0 0 0 ${x + 7} 16Z"/>`
+    : dot;
+}
+
 function heatCells(row, dates) {
-  const shapes = [];
+  // Each weekday occupies a seventh of the available height. Keep its
+  // symbols circular when larger labels make the chart taller than usual.
+  const lines = Array.from({length:7}, () => []);
   for (let i = 0; i < row.days.length; i++) {
-    const state = row.days[i];
-    const col = Math.floor(i / 7);
-    const r = i % 7;
-    const x = col * 24 + 5;
-    const y = r * 18 + 2;
-    shapes.push(`<rect x="${x}" y="${y}" width="14" height="14" rx="7" class="heat-cell ${state}"><title>${shortDate(dates[i])} · ${historyLabels[state]}</title></rect>`);
-    if (state === 'partial') {
-      shapes.push(`<path class="heat-partial" d="M${x + 7} ${y}A7 7 0 0 0 ${x + 7} ${y + 14}Z"/>`);
-    }
+    const x = Math.floor(i / 7) * 24 + 5;
+    lines[i % 7].push(mapPoint(row.days[i], x, dates[i]));
   }
-  return shapes.join('');
+  return lines.map((cells, i) =>
+    `<svg y="${100 * i / 7}%" width="100%" height="${100 / 7}%" viewBox="0 0 288 18">${cells.join('')}</svg>`
+  ).join('');
 }
 
 function heatSvg(row, index, dates) {
   const defer = index >= 4 && typeof IntersectionObserver === 'function';
   const summary = esc(row.name) + ' · ' + historyRowSummary(row);
-  return `<svg class="heat-svg" viewBox="0 0 288 126" role="img" aria-label="${summary}"${defer ? ' data-map-index="' + index + '"' : ''}>${defer ? '' : heatCells(row, dates)}</svg>`;
+  return `<svg class="heat-svg" role="img" aria-label="${summary}"${defer ? ' data-map-index="' + index + '"' : ''}>${defer ? '' : heatCells(row, dates)}</svg>`;
 }
 
 const monthUnavailable = state => state === 'rest' || state === 'inactive' || state === 'future';
@@ -196,7 +201,8 @@ function historyCards(period, layout) {
     for (const state of row.days) states.add(state);
     let chart;
     if (layout === 'heat') {
-      chart = `<div class="stats-map"><div class="map-labels" aria-hidden="true">${labels}</div>${heatSvg(row, index, dates)}</div>`;
+      chart = `<button type="button" class="stats-map" data-act="mapWeek:${row.id}" aria-haspopup="dialog"
+        aria-label="Consultar semanas de ${esc(row.name)} · ${historyRowSummary(row)}"><span class="map-labels" aria-hidden="true">${labels}</span>${heatSvg(row, index, dates)}</button>`;
     } else {
       chart = monthGrid(row, dates, labels, pad);
     }
@@ -213,6 +219,54 @@ function recentWeeks() {
   return {start:offset(start,-77), end:offset(start,6)};
 }
 
+// A single focus stop per habit, with a full-week alternative to tiny targets.
+function mapWeekIndex(x, left, width) {
+  if (x == null || width <= 0 || x < left) return 11;
+  return Math.min(11, Math.floor((x - left) * 12 / width));
+}
+
+function openMapWeek(button, id, pointerX) {
+  const {dates,rows} = Retiro.habitHistory(data, recentWeeks(), today);
+  const row = rows.find(r => r.id === id);
+  if (!row) return;
+  const box = button.querySelector('.heat-svg').getBoundingClientRect();
+  let week = mapWeekIndex(pointerX, box.left, box.width);
+  button.focus({preventScroll:true});
+  modal(row.name, 'map-week', `
+    <div class="map-period">
+      <button type="button" class="iconbtn" aria-label="Semana anterior">${icon('left')}</button>
+      <strong aria-live="polite" aria-atomic="true"></strong>
+      <button type="button" class="iconbtn" aria-label="Próxima semana">${icon('right')}</button>
+    </div>
+    <ul class="map-days stats-view" ${appearanceAttributes(row,symbol(row))}></ul>`);
+  const form = $('#map-week');
+  const [previous, next] = form.querySelectorAll('button');
+  const labels = orderedWeekdays();
+  function show(index) {
+    week = Math.max(0, Math.min(index, 11));
+    const first = week * 7;
+    const end = dates[first + 6];
+    const startYear = dates[first].slice(0,4);
+    const endYear = end.slice(0,4);
+    const start = shortDate(dates[first]) + (startYear === endYear ? '' : ' ' + startYear);
+    form.querySelector('strong').textContent = start + ' – ' + shortDate(end) + ' ' + endYear;
+    form.querySelector('ul').innerHTML = labels.map((name, i) => {
+      const date = dates[first + i];
+      const state = row.days[first + i];
+      return `<li${date === today ? ' aria-current="date"' : ''}><time datetime="${date}">${name}, ${shortDate(date)}</time>
+        <span><svg aria-hidden="true" viewBox="0 0 18 18">${mapPoint(state,2)}</svg>${historyLabels[state]}</span></li>`;
+    }).join('');
+    const focused = document.activeElement;
+    previous.disabled = week === 0;
+    next.disabled = week === 11;
+    if (focused === previous && previous.disabled) next.focus({preventScroll:true});
+    if (focused === next && next.disabled) previous.focus({preventScroll:true});
+  }
+  previous.onclick = () => show(week - 1);
+  next.onclick = () => show(week + 1);
+  show(week);
+}
+
 function overallScreen() {
   const {current, best, done, eligible} = Retiro.overallStats(data, today);
   const days = n => number(n) + (n === 1 ? ' dia' : ' dias');
@@ -223,6 +277,6 @@ function overallScreen() {
   return `<dl class="stats-metrics">${metrics.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>
     <p class="stats-note">A sequência conta dias seguidos com todas as metas atingidas.</p>
     <div class="stats-range"><h2 class="stats-subtitle">${showMonth ? 'Histórico mensal' : title}</h2>${btn('statsRange', showMonth ? 'Ver 12 semanas' : 'Consultar mês', 'text-button')}</div>
-    ${showMonth ? periodControl(period, title) : '<p class="stats-note">' + shortDate(period.start) + ' – ' + shortDate(today) + '</p>'}
+    ${showMonth ? periodControl(period, title) : '<p class="stats-note">' + shortDate(period.start) + ' – ' + shortDate(today) + ' · Selecione uma semana no mapa para consultar os dias.</p>'}
     ${historyCards(period, showMonth ? 'month' : 'heat')}`;
 }
