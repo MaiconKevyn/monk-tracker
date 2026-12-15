@@ -1,0 +1,5 @@
+<resources>
+    <string name="recovery_title">O diário foi interrompido</string>
+    <string name="recovery_message">Alterações não salvas podem ter se perdido. Confira o último registro antes de repeti-lo.</string>
+    <string name="recovery_action">Reabrir diário</string>
+</resources>

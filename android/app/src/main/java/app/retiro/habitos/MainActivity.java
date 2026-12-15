@@ -6,8 +6,14 @@ import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.Insets;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.media.AudioManager;
 import android.Manifest;
 import android.os.Build;
@@ -20,7 +26,9 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.*;
+import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.TextView;
 import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
@@ -47,8 +55,12 @@ public class MainActivity extends Activity {
     private static final int EXPORT_DIARY = 203, IMPORT_DIARY = 204;
     private String backupEvent, backupValue;
     private volatile String selectedDiary;
+    private boolean recoveryVisible;
     private WebView web;
     private FrameLayout frame;
+    private final ColorDrawable pageBackground = new ColorDrawable();
+    private boolean darkPage;
+    private Insets navigationButtons = Insets.NONE;
     private static final String ORIGIN = "https://appassets.androidplatform.net/";
     private static final Map<String, String> ASSETS = Map.ofEntries(
         Map.entry("index.html", "text/html"),
@@ -92,21 +104,38 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         quickRequested = state == null ? VoiceWidget.isVoiceIntent(this, getIntent()) : state.getBoolean("quickRequested");
         frame = new FrameLayout(this);
+        boolean dark = isSystemDark();
+        // With three-button navigation, some system launchers tint the controls
+        // from the device theme even when the app uses a different appearance.
+        getWindow().setBackgroundDrawable(new ColorDrawable(dark ? 0xFF111116 : 0xFFF6F5F8));
+        // Keep the frame in charge of insets across recreation and accessibility changes.
+        getWindow().setDecorFitsSystemWindows(false);
+        getWindow().setNavigationBarContrastEnforced(false);
+        frame.setBackground(new InsetDrawable(pageBackground, 0));
+        setContentView(frame);
+        frame.setOnApplyWindowInsetsListener((view, insets) -> {
+            Insets buttons = Insets.min(insets.getInsets(WindowInsets.Type.navigationBars()),
+                    insets.getInsets(WindowInsets.Type.tappableElement()));
+            if (!navigationButtons.equals(buttons)) {
+                navigationButtons = buttons;
+                view.setBackground(new InsetDrawable(pageBackground, buttons.left, 0, buttons.right, buttons.bottom));
+                updateBarIcons();
+            }
+            Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return insets;
+        });
+        if (state != null && state.getBoolean("recoveryVisible")) {
+            showRecovery();
+            return;
+        }
         web = new WebView(this);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         if (isEmulator()) {
             web.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
         }
         frame.addView(web);
-        setContentView(frame);
-        getWindow().setNavigationBarContrastEnforced(false);
-        boolean dark = isSystemDark();
-        applyAppearance(dark, dark ? "#111116" : "#f6f5f8");
-        frame.setOnApplyWindowInsetsListener((view, insets) -> {
-            android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-            return insets;
-        });
+        applyAppearance(dark, dark ? 0xFF111116 : 0xFFF6F5F8);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setMediaPlaybackRequiresUserGesture(false);
@@ -138,9 +167,19 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView v, String url) {
+                if (v != web) return;
                 pageReady = (ORIGIN + "index.html").equals(url);
                 deliverBackup();
                 launchQuick();
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                if (view == web) {
+                    releasePage();
+                    if (!isFinishing() && !isDestroyed()) showRecovery();
+                }
+                return true;
             }
 
             @Override
@@ -164,9 +203,62 @@ public class MainActivity extends Activity {
         web.loadUrl(ORIGIN + "index.html");
     }
 
+    // A replacement page always belongs to a new Activity. Do not deliver old
+    // bridge work (especially voice and sync responses) to the replacement.
+    private void runWithPage(Runnable task) {
+        runOnUiThread(() -> {
+            if (web != null && !isDestroyed()) task.run();
+        });
+    }
+
+    private void releasePage() {
+        if (web == null) return;
+        pageReady = quickRequested = false;
+        pendingNativeSpeechId = null;
+        microphoneRequest = null;
+        selectedDiary = backupEvent = backupValue = null;
+        releaseRecognizer();
+        WebView old = web;
+        web = null;
+        if (spokenReply != null) {
+            spokenReply.close();
+            spokenReply = null;
+        }
+        frame.removeView(old);
+        old.destroy();
+    }
+
+    private void showRecovery() {
+        recoveryVisible = true;
+        WidgetTheme theme = WidgetTheme.current(this);
+        int background = WidgetTheme.blendAlpha(theme.bg, 255);
+        applyAppearance(theme.dark, background);
+        View content = getLayoutInflater().inflate(R.layout.diary_recovery, frame, false);
+        TextView title = content.findViewById(R.id.recovery_title);
+        TextView message = content.findViewById(R.id.recovery_message);
+        Button retry = content.findViewById(R.id.recovery_action);
+        title.setTextColor(theme.ink);
+        message.setTextColor(theme.ink);
+        GradientDrawable fill = new GradientDrawable();
+        fill.setCornerRadius(16 * getResources().getDisplayMetrics().density);
+        fill.setColor(theme.actionText(background));
+        retry.setBackgroundTintList(null);
+        retry.setBackground(new RippleDrawable(
+                ColorStateList.valueOf(WidgetTheme.blendAlpha(background, 56)), fill, null));
+        retry.setTextColor(background);
+        retry.setOnClickListener(button -> {
+            button.setEnabled(false);
+            recoveryVisible = false;
+            recreate();
+        });
+        frame.addView(content);
+        content.setAccessibilityPaneTitle(title.getText());
+    }
+
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] grants) {
         super.onRequestPermissionsResult(code, perms, grants);
+        if (web == null) return;
         boolean granted = grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED;
         if (code == 103) {
             reminderPermission(granted);
@@ -188,6 +280,7 @@ public class MainActivity extends Activity {
     protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         state.putBoolean("quickRequested", quickRequested);
+        state.putBoolean("recoveryVisible", recoveryVisible);
     }
 
     @Override
@@ -225,7 +318,7 @@ public class MainActivity extends Activity {
     }
 
     private void launchQuick() {
-        if (pageReady && quickRequested && resumed && hasWindowFocus()) {
+        if (web != null && pageReady && quickRequested && resumed && hasWindowFocus()) {
             quickRequested = false;
             web.evaluateJavascript("openVoice(true)", null);
         }
@@ -233,14 +326,12 @@ public class MainActivity extends Activity {
 
     private void deliverNativeSpeech(String id, String jsonPayload) {
         final String js = "window.finishAndroidNativeSpeech(" + JSONObject.quote(id) + "," + jsonPayload + ")";
-        runOnUiThread(() -> {
-            if (!isDestroyed()) web.evaluateJavascript(js, null);
-        });
+        runWithPage(() -> web.evaluateJavascript(js, null));
     }
 
     private void releaseRecognizer() {
         listeningId = null;
-        if (speechTimeout != null) web.removeCallbacks(speechTimeout);
+        if (speechTimeout != null && web != null) web.removeCallbacks(speechTimeout);
         speechTimeout = null;
         if (speechRecognizer != null) speechRecognizer.destroy();
         speechRecognizer = null;
@@ -276,7 +367,7 @@ public class MainActivity extends Activity {
     }
 
     private void startNativeSpeech(String id) {
-        if (isDestroyed()) return;
+        if (web == null || isDestroyed()) return;
         releaseRecognizer();
         listeningId = id;
         try {
@@ -399,14 +490,21 @@ public class MainActivity extends Activity {
         return mode == Configuration.UI_MODE_NIGHT_YES;
     }
 
-    private void applyAppearance(boolean dark, String background) {
-        int color = Color.parseColor(background);
-        frame.setBackgroundColor(color);
-        web.setBackgroundColor(color);
-        int bars = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+    private void applyAppearance(boolean dark, int color) {
+        // The app surface extends under the status bar and gesture indicator.
+        pageBackground.setColor(color);
+        if (web != null) web.setBackgroundColor(color);
+        darkPage = dark;
+        updateBarIcons();
+    }
+
+    private void updateBarIcons() {
+        int status = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
+        int navigation = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+        boolean darkNavigation = navigationButtons.equals(Insets.NONE) ? darkPage : isSystemDark();
+        int appearance = (darkPage ? 0 : status) | (darkNavigation ? 0 : navigation);
         WindowInsetsController controller = getWindow().getInsetsController();
-        if (controller != null) controller.setSystemBarsAppearance(dark ? 0 : bars, bars);
+        if (controller != null) controller.setSystemBarsAppearance(appearance, status | navigation);
     }
 
     private static String readText(InputStream input, int limit) throws IOException {
@@ -475,7 +573,7 @@ public class MainActivity extends Activity {
     }
 
     private void backupResult(String event, String value) {
-        runOnUiThread(() -> {
+        runWithPage(() -> {
             backupEvent = event;
             backupValue = value;
             deliverBackup();
@@ -483,7 +581,7 @@ public class MainActivity extends Activity {
     }
 
     private void pickDiary(boolean exporting) {
-        runOnUiThread(() -> {
+        runWithPage(() -> {
             Intent intent = new Intent(exporting ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
             intent.setType(exporting ? "application/json" : "*/*");
             intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -536,7 +634,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String appVersion() { return BuildConfig.VERSION_NAME; }
         @JavascriptInterface public String reminderMetrics(String id) { return ReminderReceiver.metrics(MainActivity.this,id); }
         @JavascriptInterface public void requestReminders() {
-            runOnUiThread(() -> {
+            runWithPage(() -> {
                 if (android.os.Build.VERSION.SDK_INT >= 33 &&
                         checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
                     requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 103);
@@ -587,7 +685,7 @@ public class MainActivity extends Activity {
             return awm != null && awm.isRequestPinAppWidgetSupported();
         }
         @JavascriptInterface public void pinWidget(String kind) {
-            runOnUiThread(() -> {
+            runWithPage(() -> {
                 AppWidgetManager awm = getSystemService(AppWidgetManager.class);
                 if (awm == null || !awm.isRequestPinAppWidgetSupported()) return;
                 Class<?> target = "water".equals(kind) ? WaterWidget.class
@@ -617,32 +715,32 @@ public class MainActivity extends Activity {
                     && notifications.getCurrentInterruptionFilter() == NotificationManager.INTERRUPTION_FILTER_ALL;
         }
         @JavascriptInterface public void haptic() {
-            runOnUiThread(() -> {
-                if (!isDestroyed() && web.hasWindowFocus()) {
+            runWithPage(() -> {
+                if (web.hasWindowFocus()) {
                     web.performHapticFeedback(HapticFeedbackConstants.CONFIRM);
                 }
             });
         }
         @JavascriptInterface public void speakReply(String id, String text) {
             if (id == null || id.length() > 64 || text == null || text.isEmpty() || text.length() > 500) return;
-            runOnUiThread(() -> {
-                if (isDestroyed() || !resumed || !canPlayFeedback()) return;
+            runWithPage(() -> {
+                if (!resumed || !canPlayFeedback()) return;
                 if (spokenReply == null) spokenReply = new SpokenReply(MainActivity.this,
                     failedId -> {
-                        if (!isDestroyed()) web.evaluateJavascript("window.voiceReplyUnavailable(" + JSONObject.quote(failedId) + ")", null);
+                        if (web != null) web.evaluateJavascript("window.voiceReplyUnavailable(" + JSONObject.quote(failedId) + ")", null);
                     },
                     (utteranceId, state) -> {
-                        if (!isDestroyed()) web.evaluateJavascript("window.voiceReplyState?.(" + JSONObject.quote(utteranceId) + "," + JSONObject.quote(state) + ")", null);
+                        if (web != null) web.evaluateJavascript("window.voiceReplyState?.(" + JSONObject.quote(utteranceId) + "," + JSONObject.quote(state) + ")", null);
                     });
                 spokenReply.speak(id, text);
             });
         }
         @JavascriptInterface public void stopReply() {
-            runOnUiThread(() -> { if (spokenReply != null) spokenReply.stop(); });
+            runWithPage(() -> { if (spokenReply != null) spokenReply.stop(); });
         }
         @JavascriptInterface public boolean voiceReady() { return !voiceKey().isEmpty(); }
         @JavascriptInterface public void nativeSpeech(String id) {
-            runOnUiThread(() -> {
+            runWithPage(() -> {
                 if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                     startNativeSpeech(id);
                 } else {
@@ -655,25 +753,25 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void cancelNativeSpeech(String id) {
-            runOnUiThread(() -> {
+            runWithPage(() -> {
                 if (id.equals(pendingNativeSpeechId)) pendingNativeSpeechId = null;
                 if (id.equals(listeningId)) releaseRecognizer();
             });
         }
-        @JavascriptInterface public void finishQuick() { runOnUiThread(() -> moveTaskToBack(true)); }
+        @JavascriptInterface public void finishQuick() { runWithPage(() -> moveTaskToBack(true)); }
         @JavascriptInterface public void voice(String id, String payload) {
             voiceWorker.execute(() -> {
                 String result;
                 try { result = callGemini(payload).toString(); }
                 catch (Exception e) { result = "{\"error\":\"Confira a conexão com a internet e tente novamente.\"}"; }
                 final String js = "window.finishAndroidVoice(" + JSONObject.quote(id) + "," + result + ")";
-                runOnUiThread(() -> { if (!isDestroyed()) web.evaluateJavascript(js, null); });
+                runWithPage(() -> web.evaluateJavascript(js, null));
             });
         }
         @JavascriptInterface public boolean systemDark() { return isSystemDark(); }
         @JavascriptInterface public void appearance(boolean dark, String background) {
             if (background == null || !background.matches("#[0-9a-fA-F]{6}")) return;
-            runOnUiThread(() -> { if (!isDestroyed()) applyAppearance(dark, background); });
+            runWithPage(() -> applyAppearance(dark, Color.parseColor(background)));
         }
         @JavascriptInterface public void sync(String host, String code, String data) {
             worker.execute(() -> {
@@ -681,7 +779,7 @@ public class MainActivity extends Activity {
                 try { result = JSONObject.quote(exchange(host, code, data)); }
                 catch (Exception e) { result = "null"; }
                 final String js = "window.finishAndroidSync(" + result + ")";
-                runOnUiThread(() -> { if (!isDestroyed()) web.evaluateJavascript(js, null); });
+                runWithPage(() -> web.evaluateJavascript(js, null));
             });
         }
     }
@@ -689,8 +787,12 @@ public class MainActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
+        if (web == null) {
+            super.onBackPressed();
+            return;
+        }
         web.evaluateJavascript("window.dismissRetiro ? window.dismissRetiro() : false", handled -> {
-            if (!"true".equals(handled)) super.onBackPressed();
+            if (web != null && !"true".equals(handled)) super.onBackPressed();
         });
     }
 
@@ -708,10 +810,7 @@ public class MainActivity extends Activity {
         worker.shutdownNow();
         voiceWorker.shutdownNow();
         widgetWorker.shutdown();
-        releaseRecognizer();
-        if (spokenReply != null) spokenReply.close();
-        web.removeJavascriptInterface("AndroidRetiro");
-        web.destroy();
+        releasePage();
         super.onDestroy();
     }
 }

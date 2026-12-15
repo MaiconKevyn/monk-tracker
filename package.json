@@ -1,6 +1,6 @@
 {
   "name": "monk-habit-tracker",
-  "version": "0.45.3",
+  "version": "0.45.4",
   "private": true,
   "description": "Diário pessoal de hábitos",
   "main": "desktop/main.cjs",

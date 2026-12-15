@@ -1,0 +1,48 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:padding="28dp">
+        <ImageView
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/monk" />
+        <TextView
+            android:id="@+id/recovery_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:accessibilityHeading="true"
+            android:gravity="center"
+            android:fontFamily="sans-serif-medium"
+            android:textSize="24sp"
+            android:text="@string/recovery_title" />
+        <TextView
+            android:id="@+id/recovery_message"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:maxWidth="360dp"
+            android:gravity="center"
+            android:lineSpacingMultiplier="1.2"
+            android:textSize="16sp"
+            android:text="@string/recovery_message" />
+        <Button
+            android:id="@+id/recovery_action"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:minWidth="200dp"
+            android:minHeight="60dp"
+            android:paddingHorizontal="24dp"
+            android:textAllCaps="false"
+            android:textSize="16sp"
+            android:text="@string/recovery_action" />
+    </LinearLayout>
+</ScrollView>
