@@ -274,3 +274,24 @@
 #voice-dialog #voice-title {min-width:0;text-align:left;overflow-wrap:anywhere}
 #voice-dialog .voice-tools button {flex-shrink:0}
 #voice-dialog #voice-status {text-wrap:pretty}
+
+/* Keep the correction field reachable with a short window or the keyboard open. */
+@media (max-height:600px) {
+  :root #voice-dialog:has(#voice-type[open]) {
+    max-height:98dvh;
+    scroll-padding-block:6px;
+    padding-block:6px max(8px,env(safe-area-inset-bottom));
+  }
+  #voice-dialog:has(#voice-type[open]) .voice-handle {display:none}
+  #voice-dialog:has(#voice-type[open]) .voice-tools {position:static;margin-bottom:0}
+  #voice-dialog:has(#voice-type[open]) #voice-status {margin:6px 0;line-height:1.28}
+  #voice-type[open] {margin-top:0;padding-top:0}
+  #voice-quick-input {min-height:3.55em;padding-block:6px}
+  #voice-local {grid-column:1/-1;grid-row:3;text-align:center}
+  #voice-dialog #voice-quick-form button {grid-column:1/-1;font-size:.9rem;line-height:1.2;padding-block:8px}
+}
+@media (max-height:600px) and (min-width:580px) {
+  #voice-quick-input {grid-column:1}
+  #voice-dialog #voice-quick-form button {grid-column:2;grid-row:1}
+  #voice-local {grid-row:2}
+}

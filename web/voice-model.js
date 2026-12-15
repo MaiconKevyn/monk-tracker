@@ -268,16 +268,55 @@
   // companions in "treinei com a Ana" as the subject of the next clause.
   const otherSubjectHint = 'Não identifiquei uma ação sua. Use “eu” e indique o que fez hoje.';
   const someoneElse = /^(?:ele|ela|eles|elas|voce|voces|(?:o |a )?(?:meu|minha|seu|sua) (?:pai|mae|irmao|irma|filho|filha|amig[oa]|espos[oa]|marido|mulher|namorad[oa]|colega|prim[oa]|ti[oa]))\b/;
-  const personalAction = /^(?:eu|nos|fui|fomos|fiz|fizemos|li|lemos|bebi|escrevi|corri|cumpri|[a-z]{2,}(?:ei|amos|emos|imos))\b/;
+  const personalAction = /^(?:eu|nos|estou|to|estamos|fui|fomos|fiz|fizemos|li|lemos|bebi|escrevi|corri|cumpri|bati|consegui|conclui|segui|acabo de|[a-z]{2,}(?:ei|amos|emos|imos))\b/;
   const thirdPersonAction = /\b(?:foi|foram|fez|vai|vao|disse|leu|(?:beb|corr|escrev)eu|(?!estou\b)[a-z]{2,}(?:ou|iu|aram|eram|iram))\b/;
+  // References to a habit as an object of a purchase, communication or
+  // observation do not imply completion. The verb may be a habit in its own right.
+  const indirectVerbs = new Map([
+    ['vi','ver'], ['vimos','ver'], ['ouvi','ouvir'], ['ouvimos','ouvir'],
+    ['assisti','assistir'], ['assistimos','assistir'], ['levei','levar'], ['recebi','receber'],
+    ['comprei','comprar'], ['compramos','comprar'], ['paguei','pagar'], ['pedi','pedir'],
+    ['liguei','ligar'], ['falei','falar'], ['mandei','mandar'], ['ensinei','ensinar'],
+    ['recomendei','recomendar'], ['mostrei','mostrar'], ['expliquei','explicar'],
+    ['observei','observar'], ['observamos','observar'], ['encontrei','encontrar'],
+    ['encontramos','encontrar'], ['lembrei','lembrar']
+  ]);
+  const reported = /^(?:viu|soube|sei que|disse|disseram|me disseram|tomei nota|passei (?:na|em) frente)\b/;
+  const requestPrefix = /^(?:pode )?(?:anotar?|anote|registrar?|registre|marcar?|marque|adicionar?|adicione|assinal[ae]|da check|check)(?: ai)?(?: que)? /;
+  const courtesy = /\b(?:por favor|por gentileza|(?:para|pra) mim)\b/g;
+  const shortcutWord = /^(?:ok|e|a|as|o|os|ao|na|no|em|de|do|da|por|para|hoje|agora|mais|meu|minha|meta|objetivo|habito|ida|aula|fazer|como|sem|nao|feito|feita|cumprid[ao]|concluid[ao]|atingid[ao]|batid[ao]|copos?|doses?|\d+(?:\.\d+)?(?:ml|l|km|h|min)?)$/;
 
-  function refersToOther(clause, previous) {
-    const lead = clause.replace(/^(?:(?:hoje|agora|ja|depois) )+/, '');
-    if (someoneElse.test(lead) || /^(?:eu )?(?:vi|ouvi|soube|disseram|me disseram) que\b/.test(lead)) return true;
-    if (personalAction.test(lead.replace(/^nao /,''))) return false;
-    // "Foi" also introduces a date, explanation or completed goal.
-    if (/^(?:foi (?:hoje que|dia de)|o que (?:eu )?fiz foi|(?:a |o )?(?:minha|meu) (?:meta|treino))\b/.test(lead)) return false;
-    return previous || thirdPersonAction.test(lead);
+  // A short entry such as "água 250 ml" needs no verb. Only accept words
+  // from this habit or its quantity, so a mention in a story is not enough.
+  function isShortcut(subject, habit) {
+    const label = normalize(habit.name).split(/\s+/);
+    if (subject.verb && !label.includes(subject.verb)) return false;
+    const aliases = Object.hasOwn(synonyms, habit.id) ? synonyms[habit.id] : [];
+    return subject.shortcut.split(' ').every(word => shortcutWord.test(word) || units.has(word) ||
+      Object.hasOwn(wordNumbers, word) || label.includes(word) || aliases.includes(word));
+  }
+
+  function clauseSubject(clause, previousOther) {
+    const start = clause.replace(courtesy, '').replace(/\s+/g,' ').trim()
+      .replace(/^(?:(?:(?:pra |para )?hoje|agora|ja|depois|tambem|so|(?:de|esta) (?:manha|tarde|noite)) )+/, '');
+    const lead = start.replace(requestPrefix, '');
+    // A first-person observer, or a person on their way, has not confirmed a habit.
+    const predicate = lead.replace(/^(?:eu|nos|a gente) /, '');
+    if (someoneElse.test(lead) || reported.test(predicate) || /\b(?:sobre|(?:to|estou|estamos) indo)\b/.test(lead))
+      return {other:true};
+    // "Ouvi o João tocar piano" is not piano practice. "Ouvi música"
+    // can itself be a habit when the user has configured "Ouvir música".
+    const verb = indirectVerbs.get(predicate.split(' ',1)[0]);
+    if (verb) {
+      const object = predicate.slice(predicate.indexOf(' ') + 1).split(' com ')[0];
+      return {verb, shortcut:verb + ' ' + object};
+    }
+    if (personalAction.test(lead.replace(/^nao /,'')) || /^(?:foi (?:hoje que|dia de)|o que (?:eu )?fiz foi|a gente|com .+ eu)\b/.test(lead))
+      return {personal:true};
+    if (previousOther && start === lead) return {other:true};
+    // "Minha leitura foi de onze páginas" describes my total.
+    const shortcut = lead.replace(/^(meu|minha) (.+?) foi /, '$1 $2 ');
+    return {other:thirdPersonAction.test(shortcut), shortcut};
   }
 
   function withoutTimestamps(clause) {
@@ -309,7 +348,7 @@
     if (/\b(?:das?|entre) \d{1,2}(?:(?:h|:)\d{0,2}| horas?)? (?:as?|e) \d{1,2}(?:(?:h|:)\d{0,2})?\b/.test(clean))
       return decline('clarify','Informe a duração da atividade em vez dos horários de início e fim.');
     const text = spokenNumbers(clean.replace(/(\d),(?=\d)/g,'$1.'))
-      .replace(/\beu e (?=meu |minha |ele\b|ela\b)/g,'eu com ');
+      .replace(/\beu e (?=[^,;.!?]*?\b(?:fomos|estamos|[a-z]{2,}(?:amos|emos|imos))\b)/g,'eu com ');
     const actions = new Map();
     let skip = false;
     let thirdPerson = false, skippedOther = false;
@@ -324,7 +363,8 @@
       // A date can govern several people: "ontem Ana treinou e eu li".
       if (/\bhoje\b/.test(c)) skip = false;
       if (outsideToday(c)) skip = true;
-      thirdPerson = refersToOther(c, thirdPerson);
+      const subject = clauseSubject(c, thirdPerson);
+      thirdPerson = Boolean(subject.other);
       if (thirdPerson) { skippedOther = true; continue; }
       if (unrealized(c)) skip = true;
       if (skip) continue;
@@ -336,6 +376,10 @@
       const matches = list.map(h => ({h, score:scoreHabit(c,words,qty,h)}))
         .filter(x => x.score > 0).sort((a,b) => b.score-a.score);
       if (!matches.length) continue;
+      if (!subject.personal && !isShortcut(subject, matches[0].h)) {
+        thirdPerson = skippedOther = true;
+        continue;
+      }
       if (matches[1]?.score === matches[0].score)
         return decline('clarify','Qual hábito você quis registrar, ' + matches[0].h.name + ' ou ' + matches[1].h.name + '?');
       const h = matches[0].h;

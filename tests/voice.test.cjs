@@ -362,3 +362,84 @@ test('meta de doses sem volume pede esclarecimento antes de aplicar qualquer ite
   assert.deepEqual(interpret('Bebi um copo de água'), {agua:.4});
   assert.deepEqual(interpret('Bebi 250 ml de água'), {agua:.25});
 });
+
+test('relatos no presente e observações não completam hábitos de quem fala', () => {
+  for (const text of [
+    'O Marcos está na academia', 'Sofia está estudando inglês há 20 minutos',
+    'Todo dia a minha mãe bebe um copo de água', 'Vi a Carla na academia',
+    'Eu observei o Pedro beber 500 ml de água', 'Meu vizinho trabalha na academia',
+    'A vizinha também bebe água', 'A diretora não joga videogame',
+    'Ouvi o João falar inglês', 'Tô indo pra academia', 'Ana correu e depois academia'
+  ]) {
+    const result = localVoice.parseText(text, commands);
+    assert.equal(result.status, 'ignore', text);
+    assert.deepEqual(result.actions, [], text);
+    assert.throws(() => localVoice.prepare(result, commands, commands), /ação sua/, text);
+  }
+});
+
+const countedPages = commands.map(h => h.id === 'leitura' ? {...h, mode:'count'} : h);
+
+test('a mudança de pessoa não soma uma quantidade nem apaga uma ação pessoal', () => {
+  for (const [text, expected] of [
+    ['A Lu está na academia mas eu bebi 250 ml de água', {agua:.25}],
+    ['Bebi 100 ml de água e a Joana mais 400 ml de água', {agua:.1}],
+    ['O guia lê um livro e eu já estudei inglês por 12 minutos', {ingles:12}],
+    ['Li 8 páginas e minha amiga está na academia', {leitura:8}],
+    ['A Bia bebe água e eu não joguei videogame', {jogos:1}],
+    ['Eu e a Julia estamos na academia', {academia:1}],
+    ['A gente bebeu 200 ml de água', {agua:.2}],
+    ['Fui à academia com meu irmão e li oito páginas', {academia:1,leitura:8}]
+  ]) assert.deepEqual(interpret(text, countedPages), expected, text);
+});
+
+test('a regra de autoria preserva pedidos e atalhos sem verbo', () => {
+  for (const [text, expected] of [
+    ['Por favor registra 350 ml de água', {agua:.35}],
+    ['Dá check na academia', {academia:1}],
+    ['Água 450ml', {agua:.45}],
+    ['Um litro e meio de água', {agua:1.5}],
+    ['Mais um copo', {agua:.4}],
+    ['Inglês por meia hora', {ingles:30}],
+    ['Minha leitura de hoje foi de oito páginas', {leitura:8}],
+    ['Agora de manhã bebi um copo de água', {agua:.4}]
+  ]) assert.deepEqual(interpret(text, countedPages), expected, text);
+});
+
+test('ouvir ou assistir pode ser a própria ação de um hábito personalizado', () => {
+  const list = [
+    {id:'musica', name:'Ouvir música', type:'check', unit:'vez', goal:1, total:0},
+    {id:'filme', name:'Assistir filme', type:'check', unit:'vez', goal:1, total:0}
+  ];
+  assert.deepEqual(interpret('Ouvi música', list), {musica:1});
+  assert.deepEqual(interpret('Assisti a um filme com a Ana', list), {filme:1});
+  assert.deepEqual(interpret('Minha irmã ouviu música', list), {});
+  assert.deepEqual(interpret('Vi a Ana assistir um filme', list), {});
+});
+
+test('a leitura abaixo da meta preserva a quantidade e respeita o modo de registro', () => {
+  const text = 'Minha leitura de hoje foi de oito páginas';
+  const result = localVoice.parseText(text, commands);
+  assert.equal(result.actions[0].amount, 8);
+  const [item] = localVoice.prepare(result, commands, commands);
+  assert.match(item.message, /abaixo da meta/);
+  assert.equal(item.event, undefined);
+  assert.deepEqual(interpret(text, countedPages), {leitura:8});
+});
+
+test('o objeto de uma compra ou de uma orientação não confirma o hábito', () => {
+  for (const text of [
+    'Eu comprei uma garrafa de água de 500 ml', 'Tomei nota de que ela bebeu água',
+    'Eu passei na frente da academia', 'Liguei para a academia', 'Recomendei ao Paulo fazer academia'
+  ]) assert.deepEqual(interpret(text), {}, text);
+  assert.deepEqual(interpret('Eu fui à academia e pedi para a Ana beber água'), {academia:1});
+  const errands = [{id:'feira', name:'Comprar frutas', type:'check', unit:'vez', goal:1, total:0}];
+  assert.deepEqual(interpret('Comprei frutas', errands), {feira:1});
+});
+
+test('a posição de uma expressão de cortesia não muda a autoria', () => {
+  for (const text of ['Academia ok', 'Assinala a academia pra mim', 'Pra hoje marca academia'])
+    assert.deepEqual(interpret(text), {academia:1}, text);
+  assert.deepEqual(interpret('Registra pra mim 200 ml de água'), {agua:.2});
+  assert.deepEqual(interpret('Registra pra mim que o Marcos foi à academia'), {});
+});

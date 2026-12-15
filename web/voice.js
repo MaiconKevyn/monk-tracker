@@ -549,8 +549,9 @@ if (voiceQuickForm) {
       voiceStatus.scrollIntoView({block:'nearest'});
     } catch (err) {
       voiceScreen(err.message || 'Não consegui interpretar o comando.', 'Gravar por voz');
-      voiceQuickInput.focus();
-      voiceStatus.scrollIntoView({block:'nearest'});
+      voiceQuickInput.focus({preventScroll:true});
+      voiceStatus.scrollIntoView({block:'nearest',behavior:'instant'});
+      voiceQuickInput.scrollIntoView({block:'nearest',behavior:'instant'});
     }
   });
 }
