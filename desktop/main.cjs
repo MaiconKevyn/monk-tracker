@@ -17,6 +17,17 @@ else {
     const modulePath = path.join(app.isPackaged ? process.resourcesPath : path.join(__dirname,'../dist'),'monk-reminders.node');
     const reminders = fs.existsSync(modulePath) ? require(modulePath) : null;
     reminders?.start(path.join(app.getPath('userData'),'reminder-actions.json'));
+    ipcMain.handle('app-update', async (_, action) => {
+      if (action === 'check') {
+        const response = await fetch('https://api.github.com/repos/MaiconKevyn/monk-tracker/releases/latest',
+          {redirect:'error', signal:AbortSignal.timeout(8000), headers:{'User-Agent':'Monk-Habit-Tracker'}});
+        if (!response.ok) throw Error('GitHub unavailable');
+        return (await response.json()).tag_name;
+      }
+      if (action === 'start' || action === 'store') {
+        await require('electron').shell.openExternal('https://github.com/MaiconKevyn/monk-tracker/releases/latest');
+      }
+    });
     ipcMain.handle('request-reminders',async () => {
       if (!reminders) return false;
       reminders.request();

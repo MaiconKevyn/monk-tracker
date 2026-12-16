@@ -57,6 +57,7 @@ public class MainActivity extends Activity {
     private volatile String selectedDiary;
     private boolean recoveryVisible;
     private WebView web;
+    private AppUpdates updates;
     private FrameLayout frame;
     private final ColorDrawable pageBackground = new ColorDrawable();
     private boolean darkPage;
@@ -87,6 +88,7 @@ public class MainActivity extends Activity {
         Map.entry("cloud.js", "application/javascript"),
         Map.entry("reminders.js", "application/javascript"),
         Map.entry("statistics.js", "application/javascript"),
+        Map.entry("updates.js", "application/javascript"),
         Map.entry("app.js", "application/javascript"),
         Map.entry("backup.js", "application/javascript"),
         Map.entry("diary-storage.js", "application/javascript"),
@@ -200,6 +202,9 @@ public class MainActivity extends Activity {
                 return new WebResourceResponse("text/plain", "UTF-8", 404, "Missing", Collections.emptyMap(), null);
             }
         });
+        updates = new AppUpdates(this, worker, (status, version) -> runWithPage(() ->
+            web.evaluateJavascript("window.MonkUpdates?.receive(" + JSONObject.quote(status) + "," +
+                JSONObject.quote(version) + ")", null)));
         web.loadUrl(ORIGIN + "index.html");
     }
 
@@ -218,6 +223,8 @@ public class MainActivity extends Activity {
         microphoneRequest = null;
         selectedDiary = backupEvent = backupValue = null;
         releaseRecognizer();
+        if (updates != null) updates.close();
+        updates = null;
         WebView old = web;
         web = null;
         if (spokenReply != null) {
@@ -631,6 +638,10 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
+        @JavascriptInterface public void updateApp(String action) {
+            runWithPage(() -> updates.action(action));
+        }
+        @JavascriptInterface public boolean playBuild() { return !BuildConfig.DEBUG; }
         @JavascriptInterface public String appVersion() { return BuildConfig.VERSION_NAME; }
         @JavascriptInterface public String reminderMetrics(String id) { return ReminderReceiver.metrics(MainActivity.this,id); }
         @JavascriptInterface public void requestReminders() {

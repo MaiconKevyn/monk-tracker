@@ -3,7 +3,7 @@
 <meta name="theme-color" content="#f6f5f8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self'; connect-src https://pmuyihfgnvgjkknbpwyy.supabase.co; form-action 'none'; base-uri 'none'">
 <title>Monk Habit Tracker · Diário de hábitos</title><script src="theme.js"></script><link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="themes.css"><link rel="stylesheet" href="system.css"><link rel="stylesheet" href="feedback.css"><link rel="stylesheet" href="monk-week.css"><link rel="stylesheet" href="prism.css" data-theme-sheet="prism"><link rel="stylesheet" href="glass.css" data-theme-sheet="glass"><link rel="stylesheet" href="studio.css" data-theme-sheet="studio"><link rel="stylesheet" href="habit-appearance.css"><link rel="stylesheet" href="voice.css">
-<script defer src="feedback.js"></script><script defer src="model.js"></script><script defer src="diary-storage.js"></script><script defer src="icons.js"></script><script defer src="monk-week.js"></script><script defer src="prism.js"></script><script defer src="glass.js"></script><script defer src="studio.js"></script><script defer src="cloud.js"></script><script defer src="reminders.js"></script><script defer src="statistics.js"></script><script defer src="app.js"></script><script defer src="backup.js"></script><script defer src="voice-model.js"></script><script defer src="voice-orb.js"></script><script defer src="voice.js"></script></head>
+<script defer src="feedback.js"></script><script defer src="model.js"></script><script defer src="diary-storage.js"></script><script defer src="icons.js"></script><script defer src="monk-week.js"></script><script defer src="prism.js"></script><script defer src="glass.js"></script><script defer src="studio.js"></script><script defer src="cloud.js"></script><script defer src="reminders.js"></script><script defer src="statistics.js"></script><script defer src="app.js"></script><script defer src="updates.js"></script><script defer src="backup.js"></script><script defer src="voice-model.js"></script><script defer src="voice-orb.js"></script><script defer src="voice.js"></script></head>
 <body>
 <aside>
   <div class="brand"><span class="brandmark"><img src="assets/monkey.png" alt="" width="36" height="32"></span><span class="wordmark">Monk <small>Habit Tracker</small></span></div>
@@ -12,8 +12,29 @@
 <div class="diary-notices" aria-live="polite" aria-relevant="additions text">
   <button id="snapshot-notice" class="text-button" data-act="retrySnapshot" hidden>Falha na cópia local · Tentar novamente</button>
   <button id="sync-notice" class="text-button" data-act="retrySync" hidden></button>
+  <div id="update-notice" hidden>
+    <strong id="update-message"></strong>
+    <button type="button" id="update-action"></button>
+    <button type="button" id="update-later">Mais tarde</button>
+  </div>
 </div>
 <main id="main"></main>
+<template id="privacy-policy">
+  <p>MaiconKevyn · 16 de dezembro de 2026</p>
+  <h3>Seu diário</h3>
+  <p>Você pode usar o diário sem criar uma conta. O Monk armazena no aparelho o nome que você escolher, hábitos, metas, datas, quantidades, preferências e registros de progresso. Esse conteúdo pode revelar informações sobre sua saúde e rotina. O app usa esses dados para exibir o diário, calcular estatísticas e, se você ativar, mostrar widgets e lembretes. Quem tiver acesso à tela poderá ver o conteúdo exibido nesses recursos.</p>
+  <h3>Voz opcional</h3>
+  <p>Você pode digitar ou tocar nos controles sem usar o microfone. Se escolher falar, o serviço de reconhecimento do aparelho poderá processar o áudio em servidores próprios. A leitura em voz alta usa o serviço de síntese de voz do sistema. Você pode revogar o acesso ao microfone nos ajustes do aparelho.</p>
+  <p>Quando o Gemini está configurado e você autoriza a gravação, o Monk envia ao Google por HTTPS o áudio e os identificadores, nomes, tipos, unidades, doses e metas dos hábitos ativos para interpretar o comando. O Monk não mantém um arquivo de áudio no diário. O registro resultante fica no diário. O processamento e a retenção pelo provedor seguem as condições do serviço utilizado. No plano gratuito, o Google pode usar o conteúdo para melhorar seus produtos. Evite gravar informações sensíveis.</p>
+  <h3>Sincronização e exportação</h3>
+  <p>A sincronização é opcional. Com o código de recuperação configurado, o Monk envia ao Supabase um identificador de acesso derivado do código, a revisão e uma cópia criptografada do diário. O app cifra o conteúdo no aparelho antes de enviá-lo. A sincronização local transfere o diário criptografado entre dispositivos pareados na rede local. Guarde seus códigos em segurança. O arquivo exportado por você é legível e deve ser guardado em um local protegido.</p>
+  <h3>Atualizações e conexões</h3>
+  <p>A versão do Google Play consulta a loja para verificar e instalar atualizações. O APK distribuído pelo GitHub e o app de Mac consultam o GitHub. Essas consultas não incluem o diário. Ao usar serviços de rede, o provedor pode receber dados técnicos como endereço IP e horário da conexão.</p>
+  <h3>Retenção e exclusão</h3>
+  <p>Os dados locais permanecem no armazenamento do app até sua remoção. Arquivar um hábito preserva o histórico. Para apagar os dados no Android, remova os dados do app nas configurações do sistema. No Mac, remova o perfil local do Monk com o app fechado. Exclua separadamente os arquivos exportados e as cópias dos demais dispositivos. Desvincular um aparelho ou remover o app não apaga o diário remoto. A cópia sincronizada permanece até ser removida pelo administrador do diário. Para solicitar a remoção, contate quem forneceu seu código de recuperação.</p>
+  <h3>Contato sobre privacidade</h3>
+  <p>O perfil do responsável pelo Monk é https://github.com/MaiconKevyn. Use o contato indicado no perfil para dúvidas ou pedidos sobre seus dados. Não publique dados pessoais, gravações, cópias do diário nem códigos de recuperação em fóruns ou chamados públicos.</p>
+</template>
 <dialog id="dialog" aria-labelledby="modal-title"><div id="panel"></div></dialog>
 <dialog id="voice-dialog" aria-labelledby="voice-title">
   <span class="voice-handle" aria-hidden="true"></span>

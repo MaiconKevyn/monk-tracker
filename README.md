@@ -4,6 +4,12 @@ Monk is a personal habit tracker for Android and macOS. Set goals for your habit
 
 The interface is in Brazilian Portuguese. The labels below match what you’ll see in the app.
 
+## App updates
+
+Play builds check Google Play when opened or brought back to the foreground. Tap **Atualizar agora** to approve a background download, then **Reiniciar e atualizar** when ready. **Mais tarde** hides the same notice for a day. **Ajustes → Verificar atualizações** bypasses that delay. When a flexible update is unavailable, use **Abrir Play Store**.
+
+The GitHub APK and macOS builds check the latest public GitHub release at startup and at most once per hour on return. They open the project release page for manual installation. Keep the original distribution channel to preserve Android signing compatibility. No diary data is sent with update checks.
+
 ## A day with Monk
 
 - **Reading and walking.** Set a goal, such as 10 pages or a 30-minute walk. Tap anywhere on the habit card when you reach it. Tap again to undo the check. Select a date in the weekly calendar to review or update that day. The selected perfect-day icon marks each day you met all its goals. With a day focused in the weekly calendar, use ← and → for one day, ↑ and ↓ for one week, or Home and End for the first and last available days of that week. Moving through dates never changes a habit or selects a future day.
@@ -47,7 +53,7 @@ open "dist/Monk Habit Tracker-darwin-arm64/Monk Habit Tracker.app"
 
 ## Install on Android over USB
 
-The app supports Android 12 and newer. On your Mac, install JDK 17 and the Android SDK with Platform 35, Build Tools 35.0.0, and Platform Tools. The Gradle wrapper is included.
+The app supports Android 12 and newer. On your Mac, install JDK 17 and the Android SDK with Platform 36, Build Tools 35.0.0, and Platform Tools. The Gradle wrapper is included.
 
 ```sh
 export JAVA_HOME="$(/usr/libexec/java_home -v 17)"

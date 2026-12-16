@@ -923,7 +923,9 @@ function appInfo() {
   const label = typeof version === 'string' && /^\d+\.\d+\.\d+$/.test(version)
     ? '<span class="app-version">Versão ' + esc(version) + '</span>' : '';
   return '<footer class="app-info"><span class="brandmark"><img src="assets/monkey.png" width="27" height="24" alt=""></span>' +
-    '<div><span class="app-name">Monk Habit Tracker</span>' + label + '</div></footer>';
+    '<div><span class="app-name">Monk Habit Tracker</span>' + label + '</div></footer>' +
+    (window.MonkUpdates ? '<button class="text-button" id="check-update" data-act="checkUpdate">Verificar atualizações</button>' : '') +
+    '<button type="button" class="text-button" data-act="privacy">Política de privacidade</button>';
 }
 
 function settingsScreen() {
@@ -1778,6 +1780,8 @@ function handleAction(e) {
       .catch(()=>toast('Não foi possível abrir a cópia.'));
     return;
   }
+  if (action === 'privacy') { modal('Política de privacidade', 'privacy-details', $('#privacy-policy').innerHTML); return; }
+  if (action === 'checkUpdate') { window.MonkUpdates.check(true); return; }
   if (action === 'retrySync') { void sync(); void syncCloud(true); return; }
   if (action === 'diaryLayout') {
     window.setMonkLayout?.(id);

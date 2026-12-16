@@ -448,7 +448,7 @@
 #quick-add-form .quick-mode input {width:18px;height:18px;min-height:0;accent-color:var(--accent)}
 /* A retry belongs in the page flow, away from the calendar and habit controls. */
 .diary-notices {display:grid;gap:8px;grid-template-columns:minmax(0,1fr);max-width:var(--measure);padding-inline:var(--space-4)}
-.diary-notices:has(button:not([hidden])) {padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:6px}
+.diary-notices:has(> :not([hidden])) {padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:6px}
 @media(min-width:741px) {
   .diary-notices {margin-left:var(--rail);padding-inline:var(--page-gutter)}
 }
@@ -660,3 +660,22 @@
 :root[data-platform="android"] .diary-settings .option-card {
   scroll-margin-block-end:calc(76px + env(safe-area-inset-bottom))
 }
+
+/* Keep update actions in the document flow, including at large font sizes. */
+#update-notice:not([hidden]) {
+  display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;padding:10px 12px;
+  background:var(--surface);color:var(--ink);border-radius:16px;border:1px solid var(--rule)
+}
+#update-message {flex:1 1 180px;font-size:.94rem;overflow-wrap:anywhere}
+#update-notice button,#check-update {min-height:48px;font-size:.9rem;font-weight:600;white-space:normal}
+#update-notice button {border:0;padding:8px 12px;border-radius:12px;color:var(--ink);background:transparent}
+#update-notice #update-action {color:var(--paper);background:var(--ink)}
+#update-notice[hidden],#update-notice button[hidden] {display:none}
+#check-update {color:var(--accent);margin-top:6px}
+@media(max-width:600px) {
+  #update-message {flex-basis:100%}
+  #update-notice:not([hidden]) {padding-top:14px}
+}
+#privacy-details {display:grid;gap:12px;overflow-wrap:anywhere}
+#privacy-details h3 {font-size:1rem;margin-top:6px}
+[data-act="privacy"] {min-height:48px;color:var(--muted)}
